@@ -1279,6 +1279,19 @@ func enhance_odds(id: String) -> Array:
         o[2] += o[3]; o[3] = 0
     return o
 
+# 강화 단계에 따른 빛깔: +4 푸른빛 · +7 보랏빛 · +10 무지개
+func enh_color(lv: int) -> Color:
+    if lv >= 10: return Color.from_hsv(fposmod(clock_time * 0.5, 1.0), 0.6, 1.0)
+    if lv >= 7: return Color("ff4fd8")
+    if lv >= 4: return Color("4fc3ff")
+    return Color("ffd84a")
+
+func enh_glow_name(lv: int) -> String:
+    if lv >= 10: return "무지개빛"
+    if lv >= 7: return "보랏빛"
+    if lv >= 4: return "푸른빛"
+    return ""
+
 func open_forge(id: String) -> void:
     if not owned_gear.has(id): return
     forge = { "id": id, "phase": "ready", "t": 0.0, "result": "", "from": enhance_lv(id), "to": enhance_lv(id), "name": String(gear_of(id).name), "entry": gear_of(id).duplicate()}

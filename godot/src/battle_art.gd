@@ -269,6 +269,15 @@ func draw(c: Control) -> void:
         else: sprite(c, CHEF, foe, 4, palette, flash)
     sprite(c, BOY, boy, 4, mine, ally_hit and fx_age < 0.1 and g.effects_on)
     job_gear(c, boy, g)
+    # 강화한 무기가 손에서 빛난다 (+4 푸른빛 · +7 보랏빛 · +10 무지개)
+    var wlv = g.enhance_lv(String(g.equipped[0]))
+    if wlv >= 4 and g.effects_on:
+        var wc = g.enh_color(wlv)
+        var hand0 = boy + Vector2(27, -48)
+        for i in range(4 + (wlv - 4)):
+            var a3 = g.clock_time * 3.0 + i * TAU / (4 + (wlv - 4))
+            var rr = 14.0 + 4.0 * sin(g.clock_time * 5.0 + i)
+            c.draw_rect(Rect2(hand0 + Vector2(cos(a3), sin(a3)) * rr - Vector2(2, 2), Vector2(4, 4)), Color(wc.r, wc.g, wc.b, 0.85))
     if active:
         if g.battle_bomb > 0:
             var st = g.tier("soak")

@@ -254,8 +254,17 @@ func draw_forge() -> void:
     var lv_now = int(f.to) if phase == "result" else lv_from
     # 대장간 불빛
     var heat = 0.35 + (minf(1.0, t / 2.4) * 0.5 if phase == "work" else 0.0) + 0.05 * sin(game.clock_time * 6.0)
+    var aim = game.enh_color(lv_from + 1)
+    var fire = Color(1.0, 0.5, 0.15).lerp(aim, 0.35 if lv_from + 1 >= 4 else 0.0)
+    if phase == "result" and result == "ok": fire = game.enh_color(lv_now).lerp(Color(1.0, 0.8, 0.3), 0.3)
     for k in range(6):
-        draw_circle(Vector2(cx, cy + 10), 190.0 - k * 28.0, Color(1.0, 0.45 + k * 0.06, 0.15, heat * 0.05 * (k + 1)))
+        draw_circle(Vector2(cx, cy + 10), 190.0 - k * 28.0, Color(fire.r, fire.g + k * 0.04, fire.b, heat * 0.05 * (k + 1)))
+    # 화로의 불씨가 위로 떠오른다
+    if game.effects_on:
+        for k in range(18):
+            var up = fposmod(game.clock_time * (40.0 + (k % 5) * 12.0) + k * 37.0, h * 0.6)
+            var ex = fposmod(k * 71.0 + sin(game.clock_time + k) * 20.0, w)
+            draw_rect(Rect2(ex, h * 0.72 - up, 3, 3), Color(fire.r, fire.g, fire.b, 0.7 * (1.0 - up / (h * 0.6))))
     txt("장비 강화", 0, safe_top + 40, 22, cream, w, HORIZONTAL_ALIGNMENT_CENTER)
     var title = String(f.name) + (" +" + str(lv_now) if lv_now > 0 else "")
     if phase == "result" and result == "boom" and int(f.to) < 0: title = String(f.name)
@@ -266,7 +275,27 @@ func draw_forge() -> void:
         for k in range(rays):
             var a0 = game.clock_time * 0.8 + k * TAU / rays
             var pts = PackedVector2Array([Vector2(cx, cy), Vector2(cx, cy) + Vector2.from_angle(a0 - 0.09) * 420.0, Vector2(cx, cy) + Vector2.from_angle(a0 + 0.09) * 420.0])
-            draw_colored_polygon(pts, Color(1.0, 0.85, 0.3, 0.16 if lv_now < 7 else 0.26))
+            var rc = game.enh_color(lv_now) if lv_now >= 4 else Color(1.0, 0.85, 0.3)
+            draw_colored_polygon(pts, Color(rc.r, rc.g, rc.b, 0.16 if lv_now < 7 else 0.26))
+        # 충격파 고리 세 겹 + 꽃가루
+        for k in range(3):
+            var age = t - k * 0.12
+            if age > 0.0 and age < 0.9:
+                var rc2 = game.enh_color(lv_now) if lv_now >= 4 else Color("ffd84a")
+                draw_arc(Vector2(cx, cy + 6), 30.0 + age * 380.0, 0, TAU, 48, Color(rc2.r, rc2.g, rc2.b, 0.9 - age), 6.0 - k)
+        if game.effects_on and t < 3.0:
+            for k in range(44):
+                var fall = t * (160.0 + (k % 7) * 30.0) - (k % 11) * 40.0
+                if fall < 0: continue
+                var fx = fposmod(k * 53.0 + sin(t * 3.0 + k) * 24.0, w)
+                var col = [Color("ffd84a"), Color("ff6ad5"), Color("4fc3ff"), Color("8fe36a"), Color("fff8e8")][k % 5]
+                draw_set_transform(shake_v + Vector2(fx, fall), t * 6.0 + k, Vector2.ONE)
+                draw_rect(Rect2(-4, -2, 8, 4), col)
+            draw_set_transform(shake_v, 0, Vector2.ONE)
+        # 빛깔이 바뀌는 단계
+        if lv_now in [4, 7, 10] and t < 0.35:
+            var nc = game.enh_color(lv_now)
+            draw_rect(Rect2(0, 0, w, h), Color(nc.r, nc.g, nc.b, 0.45 * (1.0 - t / 0.35)))
     # 모루
     var ay = cy + 46
     draw_rect(Rect2(cx - 92, ay, 184, 26), Color("4a4650"))
@@ -278,6 +307,10 @@ func draw_forge() -> void:
     var item_p = Vector2(cx, cy + 6)
     if phase == "work": item_p.y -= absf(sin(t * 7.0)) * 3.0
     if phase == "result" and result == "boom":
+        if t < 0.8: draw_rect(Rect2(0, 0, w, h), Color(1.0, 0.15, 0.1, 0.35 * (1.0 - t / 0.8)))
+        for k in range(26):
+            var ember_d = Vector2.from_angle(k * 2.4).normalized() * (60.0 + t * (180.0 + (k % 5) * 40.0))
+            draw_rect(Rect2(item_p + ember_d + Vector2(0, t * t * 180.0), Vector2(4, 4)), Color(1.0, 0.6 - (k % 3) * 0.15, 0.2, maxf(0.0, 1.0 - t * 0.8)))
         for k in range(12):
             var dir = Vector2.from_angle(k * TAU / 12.0 + 0.3).normalized()
             var fly = dir * (40.0 + t * 260.0) + Vector2(0, t * t * 260.0)
@@ -292,9 +325,41 @@ func draw_forge() -> void:
         elif lv_now >= 4: glow = Color("6fd8ff")
         if lv_now > 0:
             for k in range(3): draw_circle(item_p, 46.0 - k * 9.0 + sin(game.clock_time * 4.0) * 3.0, Color(glow.r, glow.g, glow.b, 0.10 + 0.04 * k))
-        draw_set_transform(shake_v + item_p * (1.0 - 2.4), 0, Vector2(2.4, 2.4))
-        gear_icon(f.entry, item_p)
+        var sc = 2.4
+        # 결과 직전 두근두근: 심장 박동처럼 커졌다 작아진다
+        if phase == "work":
+            var last_hit = 2.15 if bool(f.get("long", false)) else 1.25
+            if t > last_hit: sc += 0.25 * absf(sin((t - last_hit) * 11.0))
+            # 모여드는 기운
+            var charge = clampf(t / (last_hit + 0.5), 0.0, 1.0)
+            var cc = aim if lv_from + 1 >= 4 else Color("ffd84a")
+            for k in range(4):
+                var a1 = game.clock_time * (2.0 + k * 0.7) + k * 1.6
+                draw_arc(item_p, 58.0 - k * 6.0, a1, a1 + PI * (0.4 + charge), 20, Color(cc.r, cc.g, cc.b, 0.3 + charge * 0.6), 4.0)
+            if game.effects_on:
+                for k in range(14):
+                    var u0 = fposmod(t * 1.4 + k * 0.071, 1.0)
+                    var from = item_p + Vector2.from_angle(k * 2.7) * (150.0 * (1.0 - u0) + 20.0)
+                    draw_rect(Rect2(from - Vector2(2, 2), Vector2(5, 5)), Color(cc.r, cc.g, cc.b, u0))
+        if phase == "result" and result == "ok": sc += maxf(0.0, 0.35 - t) * 2.0
+        if phase == "result" and result == "drop": item_p.x += sin(t * 40.0) * maxf(0.0, 0.5 - t) * 12.0
+        draw_set_transform(shake_v + item_p * (1.0 - sc), 0, Vector2(sc, sc))
+        gear_icon(f.entry, item_p, lv_now)
         draw_set_transform(shake_v, 0, Vector2.ONE)
+        if phase == "result" and result == "keep":
+            # 회색 연기가 피식
+            for k in range(8):
+                var rise = t * 90.0 + k * 9.0
+                draw_circle(item_p + Vector2(sin(k * 1.7 + t * 2.0) * 30.0, -30.0 - rise), 10.0 + k * 1.5, Color(0.7, 0.7, 0.7, maxf(0.0, 0.45 - t * 0.2 - k * 0.03)))
+        if phase == "result" and result == "drop":
+            # 금이 가고 파란 화살표가 아래로
+            var cr = [Vector2(-30, -40), Vector2(-8, -12), Vector2(-20, 8), Vector2(6, 30), Vector2(-4, 50)]
+            for k in range(cr.size() - 1): draw_line(item_p + cr[k], item_p + cr[k + 1], Color("e8f4ff"), 3.0)
+            var bob = absf(sin(t * 5.0)) * 12.0
+            var ax = cx + 90.0
+            var ay2 = cy - 20.0 + bob
+            draw_rect(Rect2(ax - 6, ay2 - 30, 12, 30), Color("6fa8ff"))
+            draw_colored_polygon(PackedVector2Array([Vector2(ax - 18, ay2), Vector2(ax + 18, ay2), Vector2(ax, ay2 + 22)]), Color("6fa8ff"))
     # 망치질
     if phase == "work":
         var hits = [0.35, 0.8, 1.25, 1.7, 2.15] if bool(f.get("long", false)) else [0.35, 0.8, 1.25]
@@ -307,7 +372,8 @@ func draw_forge() -> void:
                     var ang = -PI * (0.1 + 0.8 * fposmod(s * 0.618 + k * 0.31, 1.0))
                     var sp = 120.0 + 160.0 * fposmod(s * 0.37 + k * 0.17, 1.0)
                     var sparkp = item_p + Vector2(cos(ang), sin(ang)) * sp * d + Vector2(0, d * d * 400.0)
-                    draw_rect(Rect2(sparkp, Vector2(4, 4)), Color(1.0, 0.85 - d, 0.3, 1.0 - d * 2.0))
+                    var sc2 = Color(1.0, 0.85 - d, 0.3).lerp(aim, 0.5 if (lv_from + 1 >= 4 and s % 2 == 0) else 0.0)
+                    draw_rect(Rect2(sparkp, Vector2(4, 4)), Color(sc2.r, sc2.g, sc2.b, 1.0 - d * 2.0))
                 if d < 0.08: draw_circle(item_p, 54, Color(1, 1, 0.8, 0.5))
         var pivot = Vector2(cx + 120, cy - 70)
         # swing 1 = 들어 올림, 0 = 내려친 순간
@@ -331,7 +397,7 @@ func draw_forge() -> void:
         match result:
             "ok":
                 big = "+" + str(lv_now) + " 강화 성공!" if lv_now < 10 else "+10 전설 달성!!!"
-                line = "효과 +" + str(game.ENHANCE_BONUS[lv_now]) + "%" + ("  · 빛이 달라졌어요!" if lv_now in [4, 7, 10] else "")
+                line = "효과 +" + str(game.ENHANCE_BONUS[lv_now]) + "%" + ("  · 장비가 " + game.enh_glow_name(lv_now) + "으로 물들었어요!" if lv_now in [4, 7, 10] else "")
             "keep":
                 big = "강화 실패"; line = "다행히 +" + str(lv_now) + " 그대로 유지돼요."
             "drop":
@@ -345,6 +411,8 @@ func draw_forge() -> void:
     else:
         txt("+" + str(lv_from) + "  →  +" + str(lv_from + 1), 0, y, 26, gold, w, HORIZONTAL_ALIGNMENT_CENTER)
         txt("효과 +" + str(game.ENHANCE_BONUS[lv_from]) + "%  →  +" + str(game.ENHANCE_BONUS[mini(lv_from + 1, game.ENHANCE_MAX)]) + "%", 0, y + 26, 13, cream, w, HORIZONTAL_ALIGNMENT_CENTER)
+        if lv_from + 1 in [4, 7, 10]:
+            txt("성공하면 " + game.enh_glow_name(lv_from + 1) + " 테두리!", 0, y + 46, 13, game.enh_color(lv_from + 1), w, HORIZONTAL_ALIGNMENT_CENTER); y += 18
         y += 40
     var id = String(f.id)
     var alive = game.owned_gear.has(id)
@@ -986,8 +1054,28 @@ func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:
             elif tier == 3:
                 draw_rect(Rect2(p.x - 20, p.y - 6, 7, 4), cream); draw_rect(Rect2(p.x - 22, p.y - 11, 8, 4), cream)
 
-func gear_icon(entry: Dictionary, p: Vector2) -> void:
+func gear_icon(entry: Dictionary, p: Vector2, lv_show: int = -1) -> void:
+    var lv = lv_show if lv_show >= 0 else game.enhance_lv(String(entry.get("id", "")))
+    # +4 이상이면 가장자리에 빛이 돈다 (+7 더 짙게, +10 무지개)
+    if lv >= 4:
+        var ec = game.enh_color(lv)
+        var pulse = 0.5 + 0.5 * sin(game.clock_time * (3.0 + lv * 0.3))
+        for k in range(3 if lv >= 7 else 2):
+            var grow = 3.0 + k * 3.0 + pulse * 2.0
+            draw_rect(Rect2(p.x - 22 - grow, p.y - 22 - grow, 44 + grow * 2, 44 + grow * 2), Color(ec.r, ec.g, ec.b, (0.32 if lv >= 7 else 0.22) - k * 0.08), false, 3.0)
     item_icon(String(entry.get("icon", "slot" + str(int(entry.slot)))), p, int(entry.get("icon_tier", entry.tier)))
+    if lv >= 4:
+        var ec2 = game.enh_color(lv)
+        draw_rect(Rect2(p.x - 22, p.y - 22, 44, 44), ec2, false, 3.0 if lv < 7 else 4.0)
+        if lv >= 7 and game.effects_on:
+            for k in range(2 if lv < 10 else 4):
+                var a = game.clock_time * 2.2 + k * TAU / (2 if lv < 10 else 4)
+                var sp = p + Vector2(cos(a), sin(a)) * 30.0
+                draw_rect(Rect2(sp - Vector2(2, 6), Vector2(4, 12)), Color("fff8e8")); draw_rect(Rect2(sp - Vector2(6, 2), Vector2(12, 4)), Color("fff8e8"))
+    if lv >= 1:
+        var bc = game.enh_color(lv) if lv >= 4 else Color("7a6a58")
+        panel(Rect2(p.x + 4, p.y + 10, 22, 14), bc, 4)
+        txt("+" + str(lv), p.x + 4, p.y + 21, 10, Color("1f1a22") if lv >= 4 else cream, 22, HORIZONTAL_ALIGNMENT_CENTER)
     if entry.has("grade"):
         var gr = int(entry.grade)
         var tone = game.grade_color(gr)
