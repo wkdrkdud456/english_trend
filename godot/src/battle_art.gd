@@ -235,7 +235,7 @@ func draw(c: Control) -> void:
     var mine = palette.duplicate()
     var lk = g.look(false)
     mine["T"] = lk.T.to_html(false); mine["D"] = lk.D.to_html(false); mine["E"] = lk.E.to_html(false)
-    var weapon_tier = int(g.slot_gear(0).tier)
+    var weapon_tier = mini(3, int(g.slot_gear(0).tier))
     if weapon_tier > 0:
         mine["B"] = ["", "7c8791", "d83d70", "c9951a"][weapon_tier]; mine["Y"] = ["", "c3ccd4", "ff7fa6", "ffe27a"][weapon_tier]
     if g.shadow_battle > 0 and g.state != "battle_won":

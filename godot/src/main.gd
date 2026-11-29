@@ -69,9 +69,11 @@ const SHADOW_TALK = [
 ]
 const FINAL_TALK = { "meet": [["망각", "나는 네가 미뤄 온 모든 ‘나중에’야. 생일 케이크, 불은 라면, 지운 문자."], ["동훈", "그럼 오늘 다 갚을게."], ["소현", "같이 갚자. 반반씩."]], "win": [["망각", "…‘오늘’이라는 말, 오랜만에 듣는군."], ["소현", "끝났어…?"], ["동훈", "아니. 이제 시작이야. 내일 아침은 내가 차릴게. 설거지도."], ["소현", "그 말, 이번엔 사진 말고 매일 확인할 거야."]]}
 # 장비 드롭 등급
-const LOOT_GRADES = [{ "tag": "일반", "color": "8d969e", "mul": 1.0}, { "tag": "희귀", "color": "3f8fd0", "mul": 1.35}, { "tag": "영웅", "color": "8a5fc0", "mul": 1.75}, { "tag": "전설", "color": "e0a020", "mul": 2.3}]
+const LOOT_GRADES = [{ "tag": "일반", "color": "8d969e", "mul": 1.0}, { "tag": "희귀", "color": "3f8fd0", "mul": 1.35}, { "tag": "영웅", "color": "8a5fc0", "mul": 1.75}, { "tag": "전설", "color": "e0a020", "mul": 2.3},
+    { "tag": "유니크", "color": "e0303c", "mul": 3.0}, { "tag": "신화", "color": "ff6ad5", "mul": 3.9}]
+const LOOT_PREFIX = ["", "빛나는 ", "영웅의 ", "전설의 ", "유니크 ", "신화의 "]
 const CITY_WORD = ["바게트", "대나무", "파피루스", "대리석", "네온", "빙하", "에게해", "안개", "파도", "한옥"]
-const BATTLE_ITEMS = ["candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot"]
+const BATTLE_ITEMS = ["candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot", "kimbap", "energybar", "tray", "pepper", "magnet", "bigfirework", "elixir", "goldbell"]
 # 약점과 저항 (포켓몬의 상성처럼): 연타 · 냄비 · 월급 중 하나에 약하고 하나에 강하다
 const CAT_NAME = { "dish": "연타", "soak": "냄비", "money": "월급"}
 # 여행 기념품 — 큰 승리 뒤 세 개 중 하나를 고른다 (한 번 고르면 계속 효과)
@@ -167,15 +169,22 @@ const GEAR = [
     { "id": "k7", "slot": 0, "icon": "slot3", "tier": 3, "cycle": 1, "name": "신화의 무쇠솥", "line": "냄비 불리기 +60% · 한 턴 만에 폭발 · 2회차 전용", "cost": 2800, "soak": 60, "fuse": 1},
     { "id": "a4", "slot": 1, "tier": 3, "cycle": 1, "name": "신화의 앞치마", "line": "최대 체력 +55 · 회복 +5 · 2회차 전용", "cost": 2600, "hp": 55, "heal": 5},
     { "id": "s4", "slot": 2, "tier": 3, "cycle": 1, "name": "구름 슬리퍼", "line": "이동 속도 +45% · 최대 체력 +12 · 2회차 전용", "cost": 2400, "spd": 45, "hp": 12},
+    { "id": "h0", "slot": 4, "tier": 0, "name": "맨머리", "line": "바람이 시원해요", "cost": 0},
+    { "id": "h1", "slot": 4, "tier": 1, "name": "밀짚모자", "line": "대결 여행비 +10%", "cost": 200, "gold": 10},
+    { "id": "h2", "slot": 4, "tier": 2, "name": "요리사 모자", "line": "여행비 +15% · 경험치 +15% · 체력 +6", "cost": 560, "gold": 15, "xp": 15, "hp": 6},
+    { "id": "h3", "slot": 4, "tier": 3, "name": "소현이 머리띠", "line": "여행비 +25% · 경험치 +25% · 치명타 +5%", "cost": 1200, "gold": 25, "xp": 25, "crit": 5},
+    { "id": "h4", "slot": 4, "tier": 3, "cycle": 1, "name": "신화의 티아라", "line": "여행비 +40% · 경험치 +40% · 기력 +1 · 2회차 전용", "cost": 2800, "gold": 40, "xp": 40, "en": 1},
 ]
-const SLOT_NAME = ["무기 (수세미 · 냄비)", "옷", "신발", "부엌 소품"]
+const SLOT_NAME = ["무기 (수세미 · 냄비)", "옷", "신발", "부엌 소품", "머리 (모자 · 머리띠)"]
+# 상점 장비가 풀리는 시점: 등급(tier)마다 몇 번째 도시부터인지
+const GEAR_UNLOCK = [0, 0, 3, 6]
 # ── 강화: 여행비와 강화석으로 장비를 +5 까지 올린다 (한 단계마다 효과 +20%) ──
 const ENHANCE_MAX = 10
 # 지금 단계에서 시도할 때: [성공, 유지, 하락, 파괴] %  (+7 부터 파괴 위험)
 const ENHANCE_ODDS = [[100, 0, 0, 0], [90, 10, 0, 0], [80, 20, 0, 0], [70, 30, 0, 0], [60, 40, 0, 0],
     [50, 35, 15, 0], [40, 35, 25, 0], [35, 30, 25, 10], [30, 25, 30, 15], [25, 20, 35, 20]]
 const ENHANCE_BONUS = [0, 20, 40, 60, 80, 100, 115, 130, 145, 160, 180]   # 효과 +%
-const BASE_GEAR = ["g0", "a0", "s0", "k0"]
+const BASE_GEAR = ["g0", "a0", "s0", "k0", "h0"]
 var forge: Dictionary = {}       # 강화 화면 (비어 있으면 닫힘)
 var forge_guard = false          # 파괴 방지권 쓰기
 var gear_lv: Dictionary = {}
@@ -359,19 +368,34 @@ var shake = 0.0
 var pops: Array = []            # 떠오르는 숫자 {"t","side","age","big","color"}
 var win_time = 0.0
 const ITEMS = [
-    { "id": "candy", "name": "뽀뽀사탕", "line": "대결에서 체력을 회복해요", "cost": 40, "cap": 9},
-    { "id": "drink", "name": "기력 드링크", "line": "다음 대결을 기력 1칸으로 시작", "cost": 70, "cap": 5},
-    { "id": "treat", "name": "펫 간식", "line": "동행의 친밀도를 1 올려요", "cost": 90, "cap": 5},
-    { "id": "film", "name": "기념 필름", "line": "추억 사진 보상 +30원", "cost": 110, "cap": 9},
-    { "id": "bread", "name": "붕어빵", "line": "대결 중 체력을 조금 회복", "cost": 20, "cap": 9},
-    { "id": "spicy", "name": "매운 떡볶이", "line": "3턴 동안 주는 피해 +40%", "cost": 90, "cap": 5},
-    { "id": "icewater", "name": "얼음물", "line": "기력 +2 · 안개와 중독을 씻어 내요", "cost": 70, "cap": 5},
-    { "id": "firework", "name": "폭죽", "line": "방어를 무시하는 고정 피해", "cost": 120, "cap": 5},
-    { "id": "charm", "name": "행운 부적", "line": "이번 대결 치명타 +25%", "cost": 100, "cap": 3},
-    { "id": "instantpot", "name": "즉석 냄비", "line": "기력 없이 냄비를 불려 둬요", "cost": 110, "cap": 5},
+    { "id": "candy", "name": "뽀뽀사탕", "line": "대결에서 체력을 회복해요", "cost": 40, "cap": 9, "unlock": 0},
+    { "id": "drink", "name": "기력 드링크", "line": "다음 대결을 기력 1칸으로 시작", "cost": 70, "cap": 5, "unlock": 0},
+    { "id": "treat", "name": "펫 간식", "line": "동행의 친밀도를 1 올려요", "cost": 90, "cap": 5, "unlock": 0},
+    { "id": "film", "name": "기념 필름", "line": "추억 사진 보상 +30원", "cost": 110, "cap": 9, "unlock": 1},
+    { "id": "bread", "name": "붕어빵", "line": "대결 중 체력을 조금 회복", "cost": 20, "cap": 9, "unlock": 0},
+    { "id": "spicy", "name": "매운 떡볶이", "line": "3턴 동안 주는 피해 +40%", "cost": 90, "cap": 5, "unlock": 1},
+    { "id": "icewater", "name": "얼음물", "line": "기력 +2 · 안개와 중독을 씻어 내요", "cost": 70, "cap": 5, "unlock": 1},
+    { "id": "firework", "name": "폭죽", "line": "방어를 무시하는 고정 피해", "cost": 120, "cap": 5, "unlock": 2},
+    { "id": "charm", "name": "행운 부적", "line": "이번 대결 치명타 +25%", "cost": 100, "cap": 3, "unlock": 3},
+    { "id": "instantpot", "name": "즉석 냄비", "line": "기력 없이 냄비를 불려 둬요", "cost": 110, "cap": 5, "unlock": 2},
+    { "id": "kimbap", "name": "참치 김밥", "line": "체력 35% 회복", "cost": 90, "cap": 5, "unlock": 3},
+    { "id": "energybar", "name": "에너지바", "line": "기력을 가득 (3칸) 채워요", "cost": 110, "cap": 4, "unlock": 4},
+    { "id": "tray", "name": "쟁반 방패", "line": "2턴 동안 받는 피해 −60%", "cost": 120, "cap": 3, "unlock": 4},
+    { "id": "pepper", "name": "후추 폭탄", "line": "상대가 재채기! 다음 반격을 못 해요", "cost": 140, "cap": 3, "unlock": 5},
+    { "id": "magnet", "name": "동전 자석", "line": "이번 대결 여행비 ×2", "cost": 150, "cap": 3, "unlock": 5},
+    { "id": "bigfirework", "name": "대형 불꽃놀이", "line": "방어를 무시하는 아주 큰 고정 피해", "cost": 260, "cap": 3, "unlock": 6},
+    { "id": "elixir", "name": "홍삼 엑기스", "line": "체력 가득 · 중독·안개 해제 · 기력 +1", "cost": 240, "cap": 3, "unlock": 7},
+    { "id": "goldbell", "name": "황금 종", "line": "이번 대결 경험치 ×2", "cost": 200, "cap": 3, "unlock": 8},
 ]
-var owned_gear: Array = ["g0", "a0", "s0", "k0"]
-var equipped: Array = ["g0", "a0", "s0", "k0"]
+var item_page = 0               # 상점 소모품 · 가방 쪽수
+var skill_page = 0
+var fight_page = 0
+var battle_tray = 0             # 쟁반 방패: 남은 턴
+var battle_stun = false         # 다음 반격을 건너뛴다 (다리미 · 후추)
+var battle_magnet = false
+var battle_bell = false
+var owned_gear: Array = ["g0", "a0", "s0", "k0", "h0"]
+var equipped: Array = ["g0", "a0", "s0", "k0", "h0"]
 var bag: Dictionary = { "candy": 3}
 var next_energy = 0
 var sheet_tab = 0               # 0 스텟 · 1 기술 · 2 가방 · 3 장비 · 4 동행
@@ -384,9 +408,14 @@ const SKILLS = [
     { "id": "soak", "name": "냄비 불리기", "need": 3, "energy": 1},
     { "id": "soap", "name": "퐁퐁 뿌리기", "need": 5, "energy": 1},
     { "id": "coffee", "name": "커피 수혈", "need": 8, "energy": 0},
+    { "id": "iron", "name": "다리미 누르기", "need": 12, "energy": 2},
+    { "id": "vacuum", "name": "청소기 흡입", "need": 15, "energy": 1},
+    { "id": "laundry", "name": "빨래 돌리기", "need": 18, "energy": 2},
+    { "id": "recycle", "name": "분리수거 폭탄", "need": 24, "energy": 3},
 ]
+const NEW_SKILLS = ["iron", "vacuum", "laundry", "recycle"]
 const TIER_NAME = ["", "숙련", "달인", "전설"]
-var skill_lv: Dictionary = { "strike": 1, "guard": 1, "team": 1, "soak": 1, "soap": 1, "coffee": 1}
+var skill_lv: Dictionary = { "strike": 1, "guard": 1, "team": 1, "soak": 1, "soap": 1, "coffee": 1, "iron": 1, "vacuum": 1, "laundry": 1, "recycle": 1}
 var skill_points = 0
 var battle_bomb = 0             # 냄비 불리기: 터지기까지 남은 턴 (0 = 없음)
 var battle_vuln = 0             # 퐁퐁: 상대가 미끄러운 남은 턴
@@ -655,8 +684,15 @@ func gear_of(id: String) -> Dictionary:
 
 func roll_grade(min_grade: int) -> int:
     var r = randf()
-    var grade = 3 if r < 0.04 else (2 if r < 0.16 else (1 if r < 0.45 else 0))
+    var grade = 5 if r < 0.003 else (4 if r < 0.013 else (3 if r < 0.05 else (2 if r < 0.17 else (1 if r < 0.45 else 0))))
+    # 전설 이상이 보장된 자리에서도 가끔 한 단계 더 뛴다
+    if min_grade >= 3 and grade <= min_grade and randf() < 0.12: grade = mini(5, min_grade + 1)
     return maxi(grade, min_grade)
+
+# 등급 색 (신화는 무지개로 반짝인다)
+func grade_color(g: int) -> Color:
+    if g >= 5: return Color.from_hsv(fposmod(clock_time * 0.35, 1.0), 0.55, 1.0)
+    return Color(String(LOOT_GRADES[clampi(g, 0, 4)].color))
 
 # 도시와 회차에 맞춰 장비 하나를 만든다. 등급이 높을수록 수치와 덤 효과가 붙는다.
 func make_loot(min_grade: int) -> String:
@@ -664,7 +700,7 @@ func make_loot(min_grade: int) -> String:
     var gm = float(LOOT_GRADES[grade].mul)
     var p = route_pos() + cycle * 10
     var word = String(CITY_WORD[city_index])
-    var kind = randi_range(0, 4)
+    var kind = randi_range(0, 5)
     loot_seq += 1
     var id = "r" + str(loot_seq)
     var e = { "id": id, "slot": 0, "tier": grade, "grade": grade, "cost": 0, "name": ""}
@@ -680,11 +716,20 @@ func make_loot(min_grade: int) -> String:
             if grade >= 1: e["hp"] = int(round((2.0 + p) * gm))
         3:
             e["slot"] = 3; e["icon"] = "slot3"; e["icon_tier"] = 6; e["crit"] = int(round((3.0 + p * 0.6) * gm)); e["name"] = word + " 부적"
-            if grade == 3: e["en"] = 1
+            if grade >= 3: e["en"] = 1
+        4:
+            e["icon"] = "slot3"; e["icon_tier"] = clampi(grade, 1, 3); e["soak"] = int(round((6.0 + p * 3.0) * gm)); e["name"] = word + " 냄비"
+            if grade >= 3: e["fuse"] = 1
         _:
-            e["icon"] = "slot3"; e["icon_tier"] = maxi(1, grade); e["soak"] = int(round((6.0 + p * 3.0) * gm)); e["name"] = word + " 냄비"
-            if grade == 3: e["fuse"] = 1
-    e["name"] = ["", "빛나는 ", "영웅의 ", "전설의 "][grade] + String(e["name"])
+            e["slot"] = 4; e["gold"] = int(round((5.0 + p * 0.8) * gm)); e["name"] = word + " 모자"
+            if grade >= 1: e["xp"] = int(round((3.0 + p * 0.6) * gm))
+    # 유니크·신화는 덤 효과가 하나씩 더 붙는다
+    if grade >= 4:
+        e["crit"] = int(e.get("crit", 0)) + 4 * (grade - 3)
+        e["hp"] = int(e.get("hp", 0)) + int(round((4.0 + p * 2.0) * (grade - 3)))
+    if grade >= 5:
+        e["en"] = 1; e["gold"] = int(e.get("gold", 0)) + 10
+    e["name"] = LOOT_PREFIX[clampi(grade, 0, 5)] + String(e["name"])
     e["line"] = loot_line(e)
     loot[id] = e; owned_gear.append(id)
     trim_loot()
@@ -692,8 +737,8 @@ func make_loot(min_grade: int) -> String:
 
 func loot_line(e: Dictionary) -> String:
     var parts: PackedStringArray = []
-    for pair in [["atk", "설거지 +"], ["soak", "냄비 +"], ["hp", "체력 +"], ["heal", "회복 +"], ["spd", "속도 +"], ["crit", "치명타 +"], ["en", "기력 +"]]:
-        if int(e.get(pair[0], 0)) > 0: parts.append(String(pair[1]) + str(int(e[pair[0]])) + ("%" if pair[0] in ["soak", "spd", "crit"] else ""))
+    for pair in [["atk", "설거지 +"], ["soak", "냄비 +"], ["hp", "체력 +"], ["heal", "회복 +"], ["spd", "속도 +"], ["crit", "치명타 +"], ["en", "기력 +"], ["gold", "여행비 +"], ["xp", "경험치 +"]]:
+        if int(e.get(pair[0], 0)) > 0: parts.append(String(pair[1]) + str(int(e[pair[0]])) + ("%" if pair[0] in ["soak", "spd", "crit", "gold", "xp"] else ""))
     if int(e.get("fuse", 0)) > 0: parts.append("1턴 폭발")
     return LOOT_GRADES[int(e.grade)].tag + " · " + " · ".join(parts)
 
@@ -714,7 +759,7 @@ func trim_loot() -> void:
 
 func salvage(id: String) -> void:
     if not loot.has(id) or equipped_has(id): return
-    var got = [1, 2, 4, 8][clampi(int(loot[id].grade), 0, 3)]
+    var got = [1, 2, 4, 8, 16, 30][clampi(int(loot[id].grade), 0, 5)]
     loot.erase(id); owned_gear.erase(id); gear_lv.erase(id); gain_stones(got)
     sfx("coin"); save_progress(); toast("분해했어요. 강화석 +" + str(got) + "  (보유 " + str(stones) + "개)")
 
@@ -957,7 +1002,7 @@ func pull_gacha(n: int, use_ticket: bool = false) -> void:
             var id = make_loot(floor_grade)
             var grade = int(loot[id].grade)
             best = maxi(best, grade)
-            gacha_results.append({ "t": String(loot[id].name), "c": String(LOOT_GRADES[grade].color), "g": grade})
+            gacha_results.append({ "t": String(loot[id].name), "c": String(LOOT_GRADES[clampi(grade, 0, 4)].color), "g": grade})
             if grade >= 3:
                 stat_add("drop_legend"); gacha_pity = 0
         elif r >= 0.4:
@@ -1013,11 +1058,12 @@ func ult_cat() -> String:
 func land_times() -> Array:
     var out = []
     if battle_phase != "player": return out
-    if battle_choice == "strike" or ult_kind() == "volley":
+    if battle_choice in ["strike", "laundry"] or ult_kind() == "volley":
         var first = 0.38 if battle_choice == "strike" else 0.3
-        var gap = 0.24 if battle_choice == "strike" else 0.15
+        var gap = 0.24 if battle_choice == "strike" else (0.17 if battle_choice == "laundry" else 0.15)
         for k in range(volley_total): out.append(first + gap * k)
-    elif battle_choice == "team" or ult_kind() == "blast": out.append(0.5)
+    elif battle_choice in ["team", "iron", "recycle"] or ult_kind() == "blast": out.append(0.5)
+    elif battle_choice == "vacuum": out.append(0.28)
     return out
 
 func enemy_land() -> float:
@@ -1308,7 +1354,20 @@ func team_max() -> int:
     return mini(6, 3 + int(power_stamps() / 5) + (1 if cycle >= 2 else 0))
 
 func slot_gear(slot: int) -> Dictionary:
-    return gear_of(String(equipped[clampi(slot, 0, 3)]))
+    return gear_of(String(equipped[clampi(slot, 0, equipped.size() - 1)]))
+
+# 몇 번째 도시까지 왔는지 (2회차부터는 전부 열림)
+func progress_step() -> int:
+    return 99 if cycle > 0 else maxi(route_pos(), stamps())
+
+func item_open(entry: Dictionary) -> bool:
+    return progress_step() >= int(entry.get("unlock", 0))
+
+func gear_open(entry: Dictionary) -> bool:
+    return progress_step() >= int(GEAR_UNLOCK[clampi(int(entry.tier), 0, 3)])
+
+func step_name(step: int) -> String:
+    return str(step + 1) + "번째 도시 (" + String(CityData.CITIES[route_city(clampi(step, 0, 9))].name) + ")"
 
 func item_of(id: String) -> Dictionary:
     for entry in ITEMS:
@@ -1538,7 +1597,39 @@ func skill_line(id: String) -> String:
         "team": return "기력 3 + 40원 · " + str(salary_damage()) + " 피해 · 방어 무시"
         "soak": return "기력 1 · " + str(fuse_turns()) + "턴 뒤 " + str(soak_damage()) + " 피해 폭발"
         "soap": return "기력 1 · 2턴간 주는 피해 +" + str(int((soap_mul() - 1.0) * 100)) + "%"
+        "iron": return "기력 2 · " + str(iron_damage()) + " 피해 · " + str(int(iron_stun() * 100)) + "% 확률로 다음 반격 봉쇄"
+        "vacuum": return "기력 1 · " + str(vacuum_damage()) + " 피해 · 준 피해의 " + str(int(vacuum_drain() * 100)) + "% 회복"
+        "laundry": return "기력 2 · 빨래 " + str(laundry_hits()) + "연타 · 한 벌 " + str(laundry_hit(0)) + " (냄비 계열)"
+        "recycle": return "기력 3 · " + str(recycle_damage()) + " 피해 · 방어 무시 (월급 계열)"
         _: return "기력 +2 · 다음 공격 " + str(snappedf(coffee_mul(), 0.1)) + "배"
+
+# ── 새 기본 기술 ──
+func three_sum() -> int:
+    return dish_base(0) + dish_base(1) + dish_base(2)
+
+func iron_damage() -> int:
+    return int(three_sum() * 1.5 * (1.0 + 0.08 * (sk("iron") - 1)))
+
+func iron_stun() -> float:
+    return 0.25 + 0.03 * (sk("iron") - 1)
+
+func vacuum_damage() -> int:
+    return int(three_sum() * 0.9 * (1.0 + 0.07 * (sk("vacuum") - 1)))
+
+func vacuum_drain() -> float:
+    return 0.4 + 0.03 * (sk("vacuum") - 1)
+
+func laundry_hits() -> int:
+    return 5 + (1 if sk("laundry") >= 7 else 0) + (1 if sk("laundry") >= SKILL_MAX else 0)
+
+func laundry_hit(k: int) -> int:
+    return maxi(1, int(dish_base(k % 3) * 0.75 * (1.0 + 0.06 * (sk("laundry") - 1))))
+
+func recycle_damage() -> int:
+    return int(three_sum() * 2.4 * (1.0 + 0.09 * (sk("recycle") - 1)))
+
+func skill_energy(id: String) -> int:
+    return int(skill_of(id).get("energy", 0)) if id in NEW_SKILLS or id in ["soak", "soap", "team"] else 0
 
 func fuse_turns() -> int:
     return 1 if gear_sum("fuse") > 0 or (job == 2 and job_rank() >= 3) or relic("sand_timer") else 2
@@ -1582,12 +1673,12 @@ func look(girl: bool) -> Dictionary:
         return { "O": Color("2a1c18"), "S": skin, "G": skin, "H": hair, "C": Color(row[1]) if row[1] != "" else hair, "T": Color(row[0]), "D": Color("3a4a6a"), "E": Color("46304e")}
     var hair2 = Color("5c3620")
     var top = Color(row[2])
-    var armor = int(slot_gear(1).tier)
+    var armor = mini(3, int(slot_gear(1).tier))
     if armor > 0: top = Color(["", "f3a6c0", "c8553d", "7a5fc0"][armor])
     var glove = skin
-    var weapon = int(slot_gear(0).tier)
+    var weapon = mini(3, int(slot_gear(0).tier))
     if weapon > 0: glove = Color(["", "9aa4ad", "ff5f8f", "ffcf3a"][weapon])
-    var shoes = Color(["46304e", "f2f2f2", "8a5a2c", "ffd84a"][int(slot_gear(2).tier)])
+    var shoes = Color(["46304e", "f2f2f2", "8a5a2c", "ffd84a"][mini(3, int(slot_gear(2).tier))])
     var cap = Color(row[3]) if row[3] != "" else hair2
     if job > 0:
         cap = Color([["", "f4f4f4", "7a4fc0", "9aa4ad"], ["", "ffd84a", "3a2a6a", "ffcf3a"], ["", "8fe8ff", "ff7ad0", "fff2a8"]][job_rank() - 1][job])
@@ -1602,6 +1693,8 @@ func pet_name(p: Dictionary) -> String:
 func gain_exp(amount: int) -> void:
     if level >= LEVEL_MAX: return
     if relic("norigae"): amount = int(amount * 1.25)
+    amount = int(amount * (1.0 + gear_sum("xp") / 100.0) * (2.0 if battle_bell else 1.0))
+    battle_bell = false
     xp += amount
     var gained = 0
     while level < LEVEL_MAX and xp >= exp_needed():
@@ -2216,7 +2309,13 @@ func action(id: String) -> void:
     if id.begins_with("tab_"):
         sheet_tab = clampi(int(id.trim_prefix("tab_")), 0, 7); sfx("click"); return
     if id.begins_with("gearslot_"):
-        gear_slot = clampi(int(id.trim_prefix("gearslot_")), 0, 3); gear_page = 0; sfx("click"); return
+        gear_slot = clampi(int(id.trim_prefix("gearslot_")), 0, 4); gear_page = 0; sfx("click"); return
+    if id == "fight_page":
+        fight_page += 1; sfx("click"); return
+    if id.begins_with("itempage_"):
+        item_page = maxi(0, item_page + (1 if id == "itempage_next" else -1)); sfx("click"); return
+    if id.begins_with("skillpage_"):
+        skill_page = maxi(0, skill_page + (1 if id == "skillpage_next" else -1)); sfx("click"); return
     if id == "job_advance":
         advance_job(); return
     if id.begins_with("job_"):
@@ -2340,8 +2439,9 @@ func action(id: String) -> void:
         "fight_menu", "bag_menu", "battle_back":
             if state == "battle" and battle_phase == "choose":
                 battle_menu = { "fight_menu": "fight", "bag_menu": "bag", "battle_back": "main"}[id]
+                fight_page = 0
                 if id == "fight_menu" and job > 0: battle_menu = "job"
-        "strike", "guard", "heal", "team", "soak", "soap", "coffee": choose_battle(id)
+        "strike", "guard", "heal", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle": choose_battle(id)
         "pet_menu":
             if state == "battle" and battle_phase == "choose": battle_menu = "pets"
         "final_battle":
@@ -2424,6 +2524,7 @@ func begin_battle() -> void:
     battle_bomb = 0; battle_vuln = 0; battle_charge = false; battle_reflect = false; ward_turns = 0; bomb_mul = 1.0; pops.clear(); shake = 0
     battle_poison = 0; battle_spicy = 0; battle_luck = 0.0; split_done = false; pet_used = []; last_drop = ""; last_item = ""
     survived_once = false; tap_marks = {}; guard_tap = 0.0
+    battle_tray = 0; battle_stun = false; battle_magnet = false; battle_bell = false; fight_page = 0
     battle_hp = battle_max_hp; health = PARTY_HP; perfects = 0; battle_hits = 0
     battle_turn = 1; battle_energy = mini(3, pet_bonus("energy") + next_energy + gear_sum("en") + (1 if relic("eiffel_key") else 0)); battle_berries = bag_count("candy"); battle_guard = false
     next_energy = 0
@@ -2484,10 +2585,15 @@ func choose_battle(choice: String) -> void:
         if bag_count(what) <= 0 or what not in BATTLE_ITEMS or what == "candy": return
         if what == "instantpot" and battle_bomb > 0: return
         if what == "charm" and battle_luck > 0: return
+        if what == "magnet" and battle_magnet: return
+        if what == "goldbell" and battle_bell: return
+        if what == "pepper" and battle_stun: return
+        if what == "energybar" and battle_energy >= 3: return
         battle_item = what; bag_add(what, -1); choice = "item"
     if choice == "ult" and (not ult_open(ult_index) or battle_energy < int(ult_info().energy)): return
-    if choice not in ["strike", "guard", "heal", "team", "soak", "soap", "coffee", "ult", "item"]: return
-    if choice in ["soak", "soap", "coffee"] and not skill_open(choice): return
+    if choice not in ["strike", "guard", "heal", "team", "soak", "soap", "coffee", "ult", "item"] + NEW_SKILLS: return
+    if choice in ["soak", "soap", "coffee"] + NEW_SKILLS and not skill_open(choice): return
+    if choice in NEW_SKILLS and battle_energy < skill_energy(choice): return
     if choice in ["soak", "soap"] and battle_energy < 1: return
     if choice == "soak" and battle_bomb > 0: return
     if choice == "coffee" and battle_charge: return
@@ -2497,19 +2603,20 @@ func choose_battle(choice: String) -> void:
         battle_energy -= 3; coins -= 0 if relic("kimchi") else 40; save_progress()
     if choice == "heal": battle_berries -= 1; bag_add("candy", -1)
     if choice in ["soak", "soap"]: battle_energy -= 1
-    volley_total = strike_hits() if choice == "strike" else int(ult_info().get("hits", 5))
+    if choice in NEW_SKILLS: battle_energy -= skill_energy(choice)
+    volley_total = strike_hits() if choice == "strike" else (laundry_hits() if choice == "laundry" else int(ult_info().get("hits", 5)))
     if choice == "ult":
         battle_energy -= int(ult_info().energy)
         if ult_kind() == "ward":
             battle_guard = true; battle_reflect = true; ward_turns = int(ult_info().get("hits", 1))
-    battle_result = { "item": String(item_of(battle_item).name) + "!", "ult": "「" + (String(ult_info().name) if job > 0 else "") + "」!  " + job_name() + "의 직업 기술!", "strike": "설거지 연타! 수세미 " + str(strike_hits()) + "개, 갑니다!", "guard": "야근 버티기! 방어하면서 체력을 채워요.", "heal": "뽀뽀사탕! 동훈의 체력을 회복해요.", "team": "월급 박치기! 여행비 40원을 던졌다!", "soak": "냄비 불리기! 눌어붙은 냄비를 물에 담가 둔다…", "soap": "퐁퐁 뿌리기! 바닥이 미끌미끌해졌다!", "coffee": "커피 수혈! 눈이 번쩍 뜨인다!"}[choice]
-    battle_quote = { "item": ["이럴 때 쓰려고 챙겼지.", "가방 정리한 보람이 있네.", "아껴 둔 거야!"], "ult": [["", "", ""], ["헹굼까지 한 번에!", "건조는 자연 건조야!", "그릇이 뽀득뽀득!"], ["뜸 들일 시간 없어!", "김 빠진다, 물러서!", "밥 다 됐다!"], ["저 먼저 들어가 보겠습니다!", "내일 하겠습니다!", "여섯 시 정각입니다!"]][job], "strike": ["이 정도 설거지는 매일 해!", "퐁퐁 묻었다!", "손목 나가겠네…"], "guard": ["야근보단 낫지.", "버티는 건 자신 있어.", "새벽 세 시도 버텼어."], "team": ["이번 달 월급이다!", "카드값… 아니, 받아라!", "돈으로 되는 일도 있어!"], "heal": ["당 충전 완료!", "하나만 더 먹을까…", "조금 살 것 같다."], "soak": ["불려야 잘 닦여.", "지금은 건드리지 마.", "기다림도 기술이야."], "soap": ["한 방울이면 충분해.", "거품 조심해!", "미끄러우니까 뛰지 마."], "coffee": ["샷 추가요.", "이제 좀 살겠다.", "오늘 세 잔째야…"]}[choice][randi_range(0, 2)]
+    battle_result = { "item": String(item_of(battle_item).name) + "!", "ult": "「" + (String(ult_info().name) if job > 0 else "") + "」!  " + job_name() + "의 직업 기술!", "strike": "설거지 연타! 수세미 " + str(strike_hits()) + "개, 갑니다!", "guard": "야근 버티기! 방어하면서 체력을 채워요.", "heal": "뽀뽀사탕! 동훈의 체력을 회복해요.", "team": "월급 박치기! 여행비 40원을 던졌다!", "soak": "냄비 불리기! 눌어붙은 냄비를 물에 담가 둔다…", "soap": "퐁퐁 뿌리기! 바닥이 미끌미끌해졌다!", "coffee": "커피 수혈! 눈이 번쩍 뜨인다!", "iron": "다리미 누르기! 뜨겁게 달군 다리미를 내리꽂는다!", "vacuum": "청소기 흡입! 위이이잉— 기운을 빨아들인다!", "laundry": "빨래 돌리기! 탈수 모드로 빨래가 날아간다!", "recycle": "분리수거 폭탄! 캔·병·종이 일제 투척!"}[choice]
+    battle_quote = { "item": ["이럴 때 쓰려고 챙겼지.", "가방 정리한 보람이 있네.", "아껴 둔 거야!"], "ult": [["", "", ""], ["헹굼까지 한 번에!", "건조는 자연 건조야!", "그릇이 뽀득뽀득!"], ["뜸 들일 시간 없어!", "김 빠진다, 물러서!", "밥 다 됐다!"], ["저 먼저 들어가 보겠습니다!", "내일 하겠습니다!", "여섯 시 정각입니다!"]][job], "strike": ["이 정도 설거지는 매일 해!", "퐁퐁 묻었다!", "손목 나가겠네…"], "guard": ["야근보단 낫지.", "버티는 건 자신 있어.", "새벽 세 시도 버텼어."], "team": ["이번 달 월급이다!", "카드값… 아니, 받아라!", "돈으로 되는 일도 있어!"], "heal": ["당 충전 완료!", "하나만 더 먹을까…", "조금 살 것 같다."], "soak": ["불려야 잘 닦여.", "지금은 건드리지 마.", "기다림도 기술이야."], "soap": ["한 방울이면 충분해.", "거품 조심해!", "미끄러우니까 뛰지 마."], "coffee": ["샷 추가요.", "이제 좀 살겠다.", "오늘 세 잔째야…"], "iron": ["주름 펴 줄게!", "칼주름 간다!", "스팀 최대!"], "vacuum": ["먼지 한 톨도 안 남겨!", "흡입력 최강!", "구석구석 빨아들여!"], "laundry": ["탈수 1400rpm!", "양말 짝은 나중에 찾자!", "섬유유연제 듬뿍!"], "recycle": ["분리수거는 화요일!", "캔은 캔끼리!", "재활용의 힘을 봐라!"]}[choice][randi_range(0, 2)]
     hud.release_all(); chime(880 if choice in ["team", "ult"] else 540)
 
 func battle_impact(kind: String, target_side: String, amount: int, crit: bool = false) -> void:
     battle_fx_kind = kind; battle_fx_target = target_side; battle_fx_amount = amount
     battle_fx_left = 0.65; battle_hitstop = (0.055 if kind == "sponge" else 0.09) if effects_on else 0
-    var heavy = crit or kind in ["boom", "reflect"]
+    var heavy = crit or kind in ["boom", "reflect", "iron", "bin"]
     if effects_on and kind not in ["heal", "buff"]: shake = maxf(shake, 13.0 if heavy else (4.0 if kind in ["sponge", "guard"] else 8.0))
     if heavy and effects_on: battle_hitstop = 0.13
     match kind:
@@ -2554,9 +2661,9 @@ func battle_tick(dt: float) -> void:
     battle_phase_time += dt; battle_time += dt
     if battle_phase == "player":
 
-        var volley = battle_choice == "strike" or ult_kind() == "volley"
+        var volley = battle_choice in ["strike", "laundry"] or ult_kind() == "volley"
         var first = 0.38 if battle_choice == "strike" else 0.3
-        var gap = 0.24 if battle_choice == "strike" else 0.15
+        var gap = 0.24 if battle_choice == "strike" else (0.17 if battle_choice == "laundry" else 0.15)
         if volley:
             if battle_volley_hits < volley_total and battle_phase_time >= first + gap * battle_volley_hits and battle_hp > 0:
                 var damage = dish_damage(battle_volley_hits)
@@ -2566,6 +2673,11 @@ func battle_tick(dt: float) -> void:
                     damage = int(round(ult_damage() * type_mul(cat)))
                     if battle_enemy_guard: damage = maxi(1, int(ceil(damage * 0.5)))
                     damage = amp(damage)
+                elif battle_choice == "laundry":
+                    cat = "soak"
+                    damage = laundry_hit(battle_volley_hits)
+                    if battle_enemy_guard: damage = maxi(1, int(ceil(damage * 0.5)))
+                    damage = amp(maxi(1, int(round(damage * type_mul("soak")))))
                 if battle_choice == "strike" and battle_volley_hits == 0 and relic("boomerang"): damage *= 2
                 damage = int(round(damage * float(tap_marks.get(battle_volley_hits, 1.0))))
                 var lucky = randf() < crit_rate() or (battle_choice == "ult" and bool(ult_info().get("crit", false)))
@@ -2573,12 +2685,14 @@ func battle_tick(dt: float) -> void:
                     damage = int(ceil(damage * crit_mul())); stat_add("crit")
                 if battle_volley_hits == 0: eff_pop(cat)
                 battle_hp = maxi(0, battle_hp - damage); battle_volley_hits += 1; battle_hits += 1
-                battle_result = (String(ult_info().name) + " " if battle_choice == "ult" else "설거지 연타 ") + str(battle_volley_hits) + "/" + str(volley_total) + "! " + ("치명타! " if lucky else "수세미 명중 · ") + str(damage) + " 피해" + eff_text(cat)
-                battle_impact("sponge", "enemy", damage, lucky)
+                battle_result = (String(ult_info().name) + " " if battle_choice == "ult" else ("빨래 돌리기 " if battle_choice == "laundry" else "설거지 연타 ")) + str(battle_volley_hits) + "/" + str(volley_total) + "! " + ("치명타! " if lucky else "수세미 명중 · ") + str(damage) + " 피해" + eff_text(cat)
+                battle_impact("cloth" if battle_choice == "laundry" else "sponge", "enemy", damage, lucky)
                 if battle_choice == "strike" and (battle_volley_hits == volley_total or battle_hp == 0): battle_energy = mini(3, battle_energy + 1)
-        elif battle_phase_time >= (0.5 if battle_choice in ["team", "ult"] else 0.28) and not battle_hit_applied:
+        elif battle_phase_time >= (0.5 if battle_choice in ["team", "ult", "iron", "recycle"] else 0.28) and not battle_hit_applied:
             battle_hit_applied = true
-            if ult_kind() == "blast":
+            if battle_choice in ["iron", "vacuum", "recycle"]:
+                new_skill_hit()
+            elif ult_kind() == "blast":
                 var info = ult_info()
                 var blast = amp(int(round(ult_damage() * type_mul(ult_cat()) * float(tap_marks.get(0, 1.0)))))
                 if bool(info.get("pop", false)) and battle_bomb > 0:
@@ -2636,9 +2750,9 @@ func battle_tick(dt: float) -> void:
                 var recovered = mini(candy_heal(), PARTY_HP - health); health += recovered
                 battle_result = "뽀뽀사탕으로 체력 " + str(recovered) + " 회복!"
                 battle_impact("heal", "party", recovered)
-        var duration = first + gap * (volley_total - 1) + 0.3 if volley else (0.95 if battle_choice in ["team", "ult"] else 0.72)
+        var duration = first + gap * (volley_total - 1) + 0.3 if volley else (0.95 if battle_choice in ["team", "ult", "iron", "recycle"] else 0.72)
         if battle_phase_time < duration: return
-        if battle_choice in ["strike", "team"] or ult_kind() in ["volley", "blast"]: battle_charge = false
+        if battle_choice in ["strike", "team"] + NEW_SKILLS or ult_kind() in ["volley", "blast"]: battle_charge = false
         if battle_hp == 0:
             win_battle(); return
         battle_fog = false
@@ -2648,7 +2762,12 @@ func battle_tick(dt: float) -> void:
         battle_result = enemy_attack_name() + "! 상대가 반격해요."
         battle_phase = "enemy"; battle_phase_time = 0; battle_hit_applied = false
     elif battle_phase == "enemy":
-        if battle_phase_time >= 0.3 and not battle_hit_applied:
+        if battle_phase_time >= 0.3 and not battle_hit_applied and battle_stun:
+            battle_hit_applied = true; battle_stun = false
+            battle_enemy_guard = false
+            battle_result = "상대가 어질어질! 이번 턴엔 반격을 못 했어요."
+            pop("기절!", "enemy", "ffd84a", true)
+        elif battle_phase_time >= 0.3 and not battle_hit_applied:
             battle_hit_applied = true
             battle_enemy_guard = battle_intent == "brace"
             var damage = enemy_damage()
@@ -2670,6 +2789,7 @@ func battle_tick(dt: float) -> void:
                 else:
                     pop("막았다!", "party", "fff4cd"); trick_note = " · 타이밍 방어!"
             if damage > 0:
+                if battle_tray > 0: damage = maxi(1, int(ceil(damage * 0.4)))
                 if relic("umbrella"): damage = int(ceil(damage * 0.9))
                 if relic("gladiator") and health * 10 < PARTY_HP * 3: damage = int(ceil(damage * 0.7))
                 if relic("thread") and not survived_once and damage >= health:
@@ -2734,6 +2854,38 @@ func battle_tick(dt: float) -> void:
         if battle_hp == 0: win_battle(); return
         next_turn()
 
+func new_skill_hit() -> void:
+    var tap = float(tap_marks.get(0, 1.0))
+    var lucky = randf() < crit_rate()
+    match battle_choice:
+        "iron":
+            var d = amp(int(round(iron_damage() * type_mul("dish") * tap)))
+            if battle_enemy_guard: d = maxi(1, int(ceil(d * 0.5)))
+            if lucky: d = int(ceil(d * crit_mul())); stat_add("crit")
+            eff_pop("dish")
+            battle_hp = maxi(0, battle_hp - d); battle_hits += 1
+            var stunned = randf() < iron_stun()
+            if stunned: battle_stun = true
+            battle_result = "다리미 누르기! " + ("치명타! " if lucky else "") + str(d) + " 피해" + (" · 뜨거워서 어질어질! 다음 반격 봉쇄" if stunned else "") + eff_text("dish")
+            battle_impact("iron", "enemy", d, lucky)
+        "vacuum":
+            var d2 = amp(int(round(vacuum_damage() * type_mul("dish") * tap)))
+            if battle_enemy_guard: d2 = maxi(1, int(ceil(d2 * 0.5)))
+            if lucky: d2 = int(ceil(d2 * crit_mul())); stat_add("crit")
+            eff_pop("dish")
+            battle_hp = maxi(0, battle_hp - d2); battle_hits += 1
+            var back = mini(int(d2 * vacuum_drain()), PARTY_HP - health); health += back
+            battle_result = "청소기 흡입! " + str(d2) + " 피해 · 체력 +" + str(back) + eff_text("dish")
+            battle_impact("suck", "enemy", d2, lucky)
+            if back > 0: pop("+" + str(back), "party", "8fd96a")
+        _:
+            var d3 = amp(int(round(recycle_damage() * type_mul("money") * tap)))
+            if lucky: d3 = int(ceil(d3 * crit_mul())); stat_add("crit")
+            eff_pop("money"); battle_enemy_guard = false
+            battle_hp = maxi(0, battle_hp - d3); battle_hits += 1
+            battle_result = "분리수거 폭탄! " + ("치명타! " if lucky else "") + str(d3) + " 피해 · 방어 무시" + eff_text("money")
+            battle_impact("bin", "enemy", d3, lucky)
+
 func use_battle_item() -> void:
     var what = battle_item
     match what:
@@ -2753,6 +2905,31 @@ func use_battle_item() -> void:
         "charm":
             battle_luck = 0.25
             battle_result = "행운 부적! 이번 대결 치명타 +25%"; battle_fx_note = "행운!"; battle_impact("buff", "party", 0)
+        "kimbap":
+            var bite2 = mini(int(PARTY_HP * 0.35 * (1.5 if relic("olive_oil") else 1.0)), PARTY_HP - health); health += bite2
+            battle_result = "참치 김밥! 체력 " + str(bite2) + " 회복"; battle_impact("heal", "party", bite2)
+        "energybar":
+            battle_energy = 3
+            battle_result = "에너지바! 기력이 가득 찼어요"; battle_fx_note = "기력 MAX!"; battle_impact("buff", "party", 0)
+        "tray":
+            battle_tray = 3
+            battle_result = "쟁반 방패! 2턴 동안 받는 피해 −60%"; battle_fx_note = "쟁반!"; battle_impact("buff", "party", 0)
+        "pepper":
+            battle_stun = true
+            battle_result = "후추 폭탄! 상대가 재채기를 멈추지 못해요. 다음 반격 없음"; battle_fx_note = "에취!"; battle_impact("buff", "enemy", 0)
+        "magnet":
+            battle_magnet = true
+            battle_result = "동전 자석! 이번 대결 여행비가 두 배"; battle_fx_note = "×2!"; battle_impact("buff", "party", 0)
+        "bigfirework":
+            var boom2 = (25 + (route_pos() + cycle * 8) * 18) * 3
+            battle_hp = maxi(0, battle_hp - boom2); battle_hits += 1
+            battle_result = "대형 불꽃놀이! " + str(boom2) + " 피해"; battle_impact("boom", "enemy", boom2)
+        "elixir":
+            var gulp = PARTY_HP - health; health = PARTY_HP; battle_poison = 0; battle_fog = false; battle_energy = mini(3, battle_energy + 1)
+            battle_result = "홍삼 엑기스! 체력 " + str(gulp) + " 회복 · 기력 +1"; battle_impact("heal", "party", gulp)
+        "goldbell":
+            battle_bell = true
+            battle_result = "황금 종! 이번 대결 경험치 두 배"; battle_fx_note = "딸랑!"; battle_impact("buff", "party", 0)
         _:
             battle_bomb = fuse_turns()
             battle_result = "즉석 냄비! " + str(fuse_turns()) + "턴 뒤 " + str(soak_damage()) + " 피해로 터져요"; battle_fx_note = "불리는 중"; battle_impact("buff", "party", 0)
@@ -2769,6 +2946,7 @@ func next_turn() -> void:
         golden_escape(); return
     battle_turn += 1; battle_guard = false; battle_phase = "choose"; battle_phase_time = 0; refresh_intent()
     battle_spicy = maxi(0, battle_spicy - 1)
+    battle_tray = maxi(0, battle_tray - 1)
     if relic("matcha") and health < PARTY_HP: health = mini(PARTY_HP, health + maxi(1, int(PARTY_HP * 0.02)))
     if relic("taxi_meter") and randf() < 0.3: battle_energy = mini(3, battle_energy + 1); pop("미터기 +1", "party", "ffd84a")
     if foe_trick() == "shield" and battle_turn % 2 == 0: battle_enemy_guard = true
@@ -2803,6 +2981,7 @@ func win_battle() -> void:
     if wild_battle and not tower_battle and shadow_battle == 0 and not legend_battle:
         battle_reward = int(battle_reward * (1.0 + 0.1 * mini(win_streak, 10)))
     if relic("trevi"): battle_reward = int(battle_reward * 1.25)
+    battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0) * (2.0 if battle_magnet else 1.0))
     state = "battle_won"; battle_phase = "done"; sfx("win"); win_time = 0
     roll_drops()
 
@@ -2843,6 +3022,10 @@ func auto_pick() -> String:
             if String(ult_info(i).kind) == "heal" and health * 2 > PARTY_HP: continue
             if String(ult_info(i).kind) == "ward" and not enemy_heavy(): continue
             return "ult" + str(i)
+    if skill_open("recycle") and battle_energy >= 3: return "recycle"
+    if skill_open("laundry") and battle_energy >= 2 and randf() < 0.5: return "laundry"
+    if skill_open("iron") and battle_energy >= 2: return "iron"
+    if skill_open("vacuum") and battle_energy >= 1 and health * 2 < PARTY_HP: return "vacuum"
     if skill_open("soap") and battle_energy >= 2 and battle_vuln == 0 and battle_bomb == 0: return "soap"
     if skill_open("soak") and battle_energy >= 1 and battle_bomb == 0: return "soak"
     if skill_open("coffee") and battle_energy == 0 and not battle_charge: return "coffee"
@@ -3296,16 +3479,16 @@ func load_progress() -> void:
             for field in one: fixed[String(field)] = one[field] if field in ["id", "name", "line", "icon"] else int(one[field])
             fixed["id"] = String(key)
             loot[String(key)] = fixed
-    owned_gear = ["g0", "a0", "s0", "k0"]
+    owned_gear = ["g0", "a0", "s0", "k0", "h0"]
     var saved_gear = data.get("owned_gear", [])
     if saved_gear is Array:
         for id in saved_gear:
             var found = gear_of(String(id))
             if found.id == String(id) and not owned_gear.has(found.id): owned_gear.append(found.id)
-    equipped = ["g0", "a0", "s0", "k0"]
+    equipped = ["g0", "a0", "s0", "k0", "h0"]
     var saved_eq = data.get("equipped", [])
     if saved_eq is Array:
-        for i in range(mini(4, saved_eq.size())):
+        for i in range(mini(5, saved_eq.size())):
             var pick = gear_of(String(saved_eq[i]))
             if int(pick.slot) == i and owned_gear.has(pick.id): equipped[i] = pick.id
     bag = {}
@@ -3355,6 +3538,7 @@ func equip_gear(id: String) -> void:
 func buy_gear(id: String) -> void:
     var entry = gear_of(id)
     if entry.id != id or owned_gear.has(id): return
+    if not gear_open(entry): toast(step_name(int(GEAR_UNLOCK[clampi(int(entry.tier), 0, 3)])) + "부터 팔아요."); return
     if coins < int(entry.cost): toast("돈이 " + str(int(entry.cost) - coins) + "원 모자라요."); return
     coins -= int(entry.cost); owned_gear.append(id); sfx("coin")
     equip_gear(id)
@@ -3363,6 +3547,7 @@ func buy_gear(id: String) -> void:
 func buy_item(id: String) -> void:
     var entry = item_of(id)
     if entry.id != id: return
+    if not item_open(entry): toast(step_name(int(entry.unlock)) + "부터 팔아요."); return
     if bag_count(id) >= int(entry.cap): toast("가방에 더는 안 들어가요."); return
     if coins < int(entry.cost): toast("돈이 " + str(int(entry.cost) - coins) + "원 모자라요."); return
     coins -= int(entry.cost); bag_add(id, 1); sfx("coin"); save_progress()
@@ -3383,7 +3568,7 @@ func use_item(id: String) -> void:
             if p.is_empty(): toast("함께 걷는 친구들과 이미 최고로 친해요."); return
             p.lv = int(p.lv) + 1; bag_add(id, -1)
             toast(pet_name(p) + "와 더 친해졌어요!  친밀도 " + str(p.lv) + "/5")
-        "candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot": toast(String(item_of(id).name) + "은(는) 대결 중에 가방에서 꺼내 써요."); return
+        "candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot", "kimbap", "energybar", "tray", "pepper", "magnet", "bigfirework", "elixir", "goldbell": toast(String(item_of(id).name) + "은(는) 대결 중에 가방에서 꺼내 써요."); return
         _: toast("추억 사진을 찍을 때 자동으로 쓰여요.")
     chime(680); save_progress()
 
@@ -3403,7 +3588,7 @@ func restart() -> void:
     skill_points = 0; wild_grade = 0; area_index = 0
     skill_lv = {}
     for entry in SKILLS: skill_lv[entry.id] = 1
-    owned_gear = ["g0", "a0", "s0", "k0"]; equipped = ["g0", "a0", "s0", "k0"]; bag = { "candy": 3}; next_energy = 0; sheet_tab = 0
+    owned_gear = ["g0", "a0", "s0", "k0", "h0"]; equipped = ["g0", "a0", "s0", "k0", "h0"]; bag = { "candy": 3}; next_energy = 0; sheet_tab = 0
     loot = {}; loot_seq = 0; final_done = -1; win_streak = 0; extra_mob = -1; shadow_battle = 0
     relics = []; stat = {}; ach_done = []; roamers.clear(); roam_pending = true
     tickets = 0; gacha_pity = 0; pass_points = 0; pass_level = 0; daily_day = ""; daily = []

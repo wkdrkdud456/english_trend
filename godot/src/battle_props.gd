@@ -65,7 +65,7 @@ func sponge_tier(c: Control, p: Vector2, angle: float, tr: int, grow: float = 1.
 # 단계가 오를수록 이펙트가 커진다. 직업 기술은 그보다 더 크다.
 func power(g) -> float:
     if g.battle_choice == "ult": return 1.6 + int(g.ult_info().tier) * 0.3 + (g.job_mul() - 1.0)
-    if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee"]: return [1.0, 1.25, 1.55, 1.9][g.tier(g.battle_choice)]
+    if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"]: return [1.0, 1.25, 1.55, 1.9][g.tier(g.battle_choice)]
     return 1.0
 
 # 퍼져 나가는 충격파 고리
@@ -102,6 +102,32 @@ func pot(c: Control, p: Vector2, s: float, tr: int) -> void:
     box(c, p + Vector2(-25, -17) * s, Vector2(5, 5) * s, rim); box(c, p + Vector2(20, -17) * s, Vector2(5, 5) * s, rim)
     box(c, p + Vector2(-13, -16) * s, Vector2(4, 10) * s, rim)
 
+const CLOTH_TONE = ["9fc8e8", "f3a6c0", "b79af0", "ffd84a"]
+
+# 빨래 한 벌: 양말 · 티셔츠 · 수건이 번갈아 날아간다
+func cloth_piece(c: Control, p: Vector2, angle: float, k: int, s: float) -> void:
+    c.draw_set_transform(p, angle, Vector2(s, s) * 1.4)
+    var col = ["e8548c", "3f8fd0", "f4f4f4", "ffd84a", "5fae5a"][k % 5]
+    match k % 3:
+        0:
+            box(c, Vector2(-5, -12), Vector2(10, 16), col); box(c, Vector2(-5, 2), Vector2(14, 8), col); box(c, Vector2(-5, -12), Vector2(10, 3), "ffffff")
+        1:
+            box(c, Vector2(-9, -8), Vector2(18, 18), col); box(c, Vector2(-15, -8), Vector2(6, 8), col); box(c, Vector2(9, -8), Vector2(6, 8), col)
+        _:
+            box(c, Vector2(-12, -6), Vector2(24, 12), col); box(c, Vector2(-12, 2), Vector2(24, 2), "ffffff")
+    c.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+
+# 다리미
+func iron(c: Control, p: Vector2, s: float, tr: int) -> void:
+    var body = ["9aa4ad", "3f8fd0", "8a5fc0", "e5b33c"][tr]
+    var hot = ["ff8a5a", "ff6a3a", "ff4a8a", "fff2a8"][tr]
+    c.draw_colored_polygon(PackedVector2Array([p + Vector2(-38, 0) * s, p + Vector2(30, 0) * s, p + Vector2(22, -26) * s, p + Vector2(-20, -26) * s]), Color(body))
+    box(c, p + Vector2(-40, -2) * s, Vector2(74, 6) * s, hot)
+    box(c, p + Vector2(-14, -42) * s, Vector2(36, 8) * s, "343b41")
+    box(c, p + Vector2(16, -42) * s, Vector2(6, 18) * s, "343b41")
+    if tr >= 2:
+        for i in range(4): box(c, p + Vector2(-44 + i * 22, 8) * s, Vector2(6, 6) * s, hot)
+
 func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
     var g = c.game; var t = g.battle_phase_time
     var active = g.state == "battle" or (g.state == "pause" and g.previous_state == "battle")
@@ -109,8 +135,8 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
     var hand = boy + Vector2(27, -48)
     var target = foe + Vector2(0, -55)
     var ult = g.battle_choice == "ult"
-    var volley = g.battle_choice == "strike" or g.ult_kind() == "volley"
-    var tr = 3 if ult else g.tier(g.battle_choice) if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee"] else 0
+    var volley = g.battle_choice in ["strike", "laundry"] or g.ult_kind() == "volley"
+    var tr = 3 if ult else g.tier(g.battle_choice) if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"] else 0
     var pw = power(g)
     if phase == "player" and (volley or g.battle_choice == "team"):
 
@@ -122,11 +148,23 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
         box(c, boy + Vector2(-27, -40), Vector2(18, 5), "d9ab68")
     if phase == "player":
         if volley:
-            var gap = 0.15 if ult else 0.24
+            var laundry = g.battle_choice == "laundry"
+            var gap = 0.15 if ult else (0.17 if laundry else 0.24)
+            if laundry and g.effects_on:
+                # 세탁기 드럼: 상대 둘레를 거품이 빙글빙글
+                var drum = 50.0 * pw
+                c.draw_arc(target, drum, 0, TAU, 36, Color(CLOTH_TONE[tr]), 5.0 + tr * 2.0)
+                for k in range(8 + tr * 4):
+                    var ang = t * (9.0 + tr * 3.0) + k * TAU / (8 + tr * 4)
+                    bubble(c, target + Vector2(cos(ang), sin(ang)) * drum, 6 + (k % 3) * 2)
             for i in range(g.volley_total):
                 if g.battle_hp <= 0 and i >= g.battle_volley_hits: continue
                 var launch = (0.02 if ult else 0.1) + i * gap
                 var u = (t - launch) / 0.28
+                if laundry and u >= 0 and u < 1:
+                    var cp = hand.lerp(target, u) + Vector2(0, - sin(u * PI) * (30 + (i % 3) * 16))
+                    cloth_piece(c, cp, u * TAU * 2.0 + i, i, pw * 0.8)
+                    continue
                 if u >= 0 and u < 1:
                     var pos = hand.lerp(target, u) + Vector2(0, - sin(u * PI) * (26 + (i % 2) * 14 * (1 if ult else 0)))
                     if g.effects_on and tr >= 1:
@@ -153,6 +191,37 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
             if tr >= 2 and t > 0.12 and t < 0.5:
                 for i in range(5): spark(c, hand.lerp(target, clampf((t - 0.12) / 0.38, 0, 1)) + Vector2(-12 - i * 13, sin(i * 2.1 + t * 20) * 14), 8, "ffd84a")
             if t < 0.5: c.txt("−40원", boy.x + 46, boy.y - 125, 18, Color("9e4f4b"))
+        elif g.battle_choice == "iron" and t < 0.55:
+            # 하늘에서 달군 다리미가 내리꽂힌다 (단계가 오를수록 크고 뜨겁다)
+            var fall = clampf(t / 0.5, 0, 1)
+            var at = Vector2(target.x, lerpf(target.y - 380, target.y + 10, fall * fall))
+            c.draw_rect(Rect2(target.x - 40 * pw * fall, target.y + 40, 80 * pw * fall, 8), Color(0.1, 0.1, 0.1, 0.3))
+            iron(c, at, pw, tr)
+            if g.effects_on:
+                for k in range(3 + tr * 2): box(c, at + Vector2(-30 * pw + k * 14, -40 * pw - fmod(t * 300 + k * 17, 60)), Vector2(8, 16), "f4fbff")
+        elif g.battle_choice == "vacuum" and t < 0.7:
+            # 청소기 호스로 상대의 기운을 빨아들인다
+            var nozzle = hand + Vector2(30, -4)
+            c.draw_line(boy + Vector2(-6, -40), nozzle, Color("5a646c"), 8)
+            box(c, nozzle - Vector2(4, 10), Vector2(24, 20), ["7f8a93", "3f8fd0", "8a5fc0", "e5b33c"][tr])
+            box(c, boy + Vector2(-34, -40), Vector2(26, 30), ["9aa4ad", "5aa8e0", "a888e0", "ffd84a"][tr])
+            for k in range(10 + tr * 6):
+                var u3 = fposmod(t * (2.2 + tr * 0.4) + k * 0.13, 1.0)
+                var sw = sin(u3 * PI * 3.0 + k) * 26.0 * (1.0 - u3) * pw
+                var dp = target.lerp(nozzle + Vector2(20, 0), u3) + Vector2(0, sw)
+                box(c, dp - Vector2(4, 4), Vector2(8, 8), "c9f0c0" if k % 2 == 0 else "ffffff")
+            aura(c, boy, t, "8fd96a", pw * 0.8)
+        elif g.battle_choice == "recycle" and t < 0.5:
+            # 캔·병·종이 상자가 포물선을 그리며 날아간다
+            for k in range(6 + tr * 3):
+                var u4 = clampf((t - k * 0.025) / 0.35, 0, 1)
+                if u4 <= 0: continue
+                var junk = hand.lerp(target, u4) + Vector2(sin(k * 1.9) * 24.0, - sin(u4 * PI) * (60 + (k % 4) * 22))
+                match k % 3:
+                    0: box(c, junk - Vector2(6, 9), Vector2(12, 18), "c8323c"); box(c, junk - Vector2(6, 9), Vector2(12, 3), "dfe6ea")
+                    1: box(c, junk - Vector2(5, 11), Vector2(10, 22), "5fae5a"); box(c, junk - Vector2(2, 14), Vector2(4, 4), "3f7a32")
+                    _: box(c, junk - Vector2(10, 8), Vector2(20, 16), "c9a66b"); box(c, junk - Vector2(10, 1), Vector2(20, 2), "8a6a48")
+            for side in range(3): box(c, boy + Vector2(-74 + side * 18, -26), Vector2(16, 24), ["3f8fd0", "5fae5a", "e5b33c"][side])
         elif g.ult_kind() == "blast" and g.job == 2 and t < 0.5:
             # 하늘에서 압력솥이 떨어진다 (천년 누룽지는 화면을 덮을 만큼 크다)
             var drop = clampf(t / 0.5, 0, 1)
@@ -249,6 +318,39 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
                 if tr >= 2: rays(c, hit, 14 + age * 90, 34 + age * (260 + tr * 60), 8 + tr * 2, TIER_C[tr], 2.0 + tr)
                 if tr >= 3 and age < 0.07: c.draw_rect(Rect2(hit.x - 90, hit.y - 90, 180, 180), Color(1, 0.96, 0.7, 0.4))
             c.txt(str(g.battle_volley_hits) + " HIT", hit.x - 40, hit.y + 38 + pw * 6, int(11 + pw * 4), Color("fff8df"), 80, HORIZONTAL_ALIGNMENT_CENTER)
+    elif kind == "cloth":
+        if age < 0.3:
+            for i in range(6 + tr * 2):
+                var a5 = i * TAU / (6 + tr * 2) + age * 6.0
+                cloth_piece(c, hit + Vector2(cos(a5), sin(a5)) * (14 + age * 160), a5, i, 0.5)
+            if tr >= 2: ring(c, hit, 18 + age * 220, 12, 7, CLOTH_TONE[tr])
+            c.txt(str(g.battle_volley_hits) + " 벌", hit.x - 40, hit.y + 42, 14, Color("fff8df"), 80, HORIZONTAL_ALIGNMENT_CENTER)
+    elif kind == "iron":
+        if age < 0.1 and g.effects_on: c.draw_rect(Rect2(hit.x - 90, hit.y - 90, 180, 180), Color(1, 0.8, 0.5, 0.5))
+        if age < 0.5:
+            c.draw_rect(Rect2(hit.x - 160 * pw * minf(1.0, age * 5.0), hit.y + 44, 320 * pw * minf(1.0, age * 5.0), 8), Color(1.0, 0.6, 0.3, 0.7 - age))
+            ring(c, hit + Vector2(0, 40), 20 + age * 320 * pw, 18, maxf(4, 14 - age * 24), "fff4e0", 0.3)
+            for i in range(10 + tr * 4): box(c, hit + Vector2(-80 * pw + i * 16 * pw / (1.0 + tr * 0.4), -age * 240 - (i % 3) * 18), Vector2(10, 24), "f4fbff" if i % 2 == 0 else "ffd0a0")
+            c.txt("치익—!" if tr < 3 else "칼주름!!", hit.x - 110, hit.y - 70 - age * 40, int(26 + pw * 6), Color("fff4cd"), 220, HORIZONTAL_ALIGNMENT_CENTER)
+    elif kind == "suck":
+        if age < 0.4:
+            for i in range(14):
+                var a6 = i * TAU / 14.0 - age * 12.0
+                var rr = (1.0 - age / 0.4) * 70.0 * pw
+                box(c, hit + Vector2(cos(a6), sin(a6)) * rr - Vector2(4, 4), Vector2(8, 8), "c9f0c0")
+            c.txt("위이잉~", hit.x - 60, hit.y - 60, 20, Color("e8ffe0"), 120, HORIZONTAL_ALIGNMENT_CENTER)
+    elif kind == "bin":
+        if age < 0.1 and g.effects_on: c.draw_rect(Rect2(0, 0, c.w, c.h), Color(1, 1, 0.92, 0.4))
+        if age < 0.55:
+            var tones = ["3f8fd0", "5fae5a", "e5b33c", "c8323c"]
+            for i in range(16 + tr * 6):
+                var a7 = i * TAU / (16 + tr * 6) + 0.2
+                var rad2 = 18 + age * (240 + tr * 60)
+                var size2 = maxf(4, 18 - age * 28)
+                box(c, hit + Vector2(cos(a7), sin(a7) * 0.8) * rad2 - Vector2(size2, size2) / 2, Vector2(size2, size2), tones[i % 4])
+            ring(c, hit, 30 + age * 340 * pw, int(16 + pw * 6), maxf(4, 18 * pw - age * 40), "ffffff", 0.6)
+            rays(c, hit, 20 + age * 120, 60 + age * 460 * pw, int(10 + pw * 4), tones[int(age * 20) % 4], 3.0 + pw * 2.0)
+            c.txt("재활용 대폭발!!" if tr >= 2 else "와르르 쾅!", hit.x - 130, hit.y - 74 - age * 40, int(24 + pw * 7), Color("fff4cd"), 260, HORIZONTAL_ALIGNMENT_CENTER)
     elif kind == "money":
         if age < 0.36:
             for i in range(4): bill(c, hit + Vector2( (i - 1.5) * 18, -10 + (i % 2) * 22), i * 0.4)

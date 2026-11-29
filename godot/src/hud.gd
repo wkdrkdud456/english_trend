@@ -655,7 +655,7 @@ func draw_battle() -> void:
     var y = h - 308
     panel(Rect2(16, y, w - 32, 286), cream, 24)
     txt("TURN " + str(game.battle_turn) + ("  ·  나의 선택" if game.battle_phase == "choose" else "  ·  대결 중"), 32, y + 26, 11, muted)
-    var wide_menu = game.battle_phase == "choose" and game.battle_menu in ["fight", "job"] and game.job > 0
+    var wide_menu = game.battle_phase == "choose" and game.battle_menu in ["fight", "job", "bag"]
     if not wide_menu: txt("여행비 " + str(game.coins) + "원", w - 141, y + 26, 11, muted)
     para(game.battle_result, 32, y + 53, w - 64, 16, ink, 1.35)
     if game.battle_phase != "choose":
@@ -693,22 +693,29 @@ func draw_battle() -> void:
             ["soak", "기력 1 · " + str(game.fuse_turns()) + "턴 뒤 " + str(game.soak_damage()), game.battle_energy >= 1 and game.battle_bomb == 0],
             ["soap", "기력 1 · 피해 +" + str(int((game.soap_mul() - 1.0) * 100)) + "%", game.battle_energy >= 1],
             ["coffee", "기력 +2 · 다음 공격 ×" + str(snappedf(game.coffee_mul(), 0.1)), not game.battle_charge],
+            ["iron", "기력 2 · " + str(game.iron_damage()) + " · 봉쇄 " + str(int(game.iron_stun() * 100)) + "%", game.battle_energy >= 2],
+            ["vacuum", "기력 1 · " + str(game.vacuum_damage()) + " · 흡수", game.battle_energy >= 1],
+            ["laundry", "기력 2 · " + str(game.laundry_hits()) + "연타 냄비계", game.battle_energy >= 2],
+            ["recycle", "기력 3 · " + str(game.recycle_damage()) + " 방어 무시", game.battle_energy >= 3],
         ]
-        if game.job > 0: cells.append(["jobs_menu", game.job_name() + "의 기술 " + str(game.job_open_count()) + "개", true])
-        for i in range(cells.size()):
-            var cell = Rect2(32 + (i % 2) * (bw + 12), y + 96 + int(i / 2) * 62, bw, 58)
+        if game.job > 0: cells.insert(0, ["jobs_menu", game.job_name() + "의 기술 " + str(game.job_open_count()) + "개", true])
+        var pages = int(ceil(cells.size() / 6.0))
+        var page = game.fight_page % pages
+        if pages > 1: button("fight_page", "다음 " + str(page + 1) + "/" + str(pages), Rect2(w - 32 - 84 - 96, y + 4, 90, 40), false, true, 12)
+        for n in range(page * 6, mini(cells.size(), page * 6 + 6)):
+            var i = n
+            var cell = Rect2(32 + ((n - page * 6) % 2) * (bw + 12), y + 96 + int((n - page * 6) / 2) * 62, bw, 58)
             var id = String(cells[i][0])
             var special = id == "jobs_menu"
             var open = special or game.skill_open(id)
             var ok = open and bool(cells[i][2])
-            var strong = (i == 0 or special) and ok
-            button(id, "", cell, i == 0 or special, ok)
+            var strong = (id == "strike" or special) and ok
+            button(id, "", cell, id == "strike" or special, ok)
             var fg = cream if strong else (ink if ok else muted)
             var label = "직업 기술  →" if special else String(game.skill_of(id).name) + ("  Lv." + str(game.sk(id)) if open else "")
             txt(label, cell.position.x + 12, cell.position.y + 24, 15, fg)
             txt(String(cells[i][1]) if open else "레벨 " + str(int(game.skill_of(id).need)) + "에 배워요", cell.position.x + 12, cell.position.y + 44, 10, fg if strong else muted)
-        if wide_menu: button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
-        else: button("battle_back", "← 뒤로", Rect2(32 + bw + 12, y + 220, bw, 58), false, true, 14)
+        button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
     elif game.battle_menu == "job":
         # 전직하면 '싸운다'가 이 화면으로 열린다. 아래 차수부터 위로 쌓인다.
         for i in range(6):
@@ -735,20 +742,32 @@ func draw_battle() -> void:
             txt(game.pet_skill_line(p) if free else "이번 대결엔 썼어요", cell.position.x + 54, cell.position.y + 44, 10, muted)
         button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
     else:
-        # 가방: 쓸 수 있는 물건을 두 줄로 늘어놓는다 (쓰면 한 턴)
-        for k in range(game.BATTLE_ITEMS.size()):
-            var what = String(game.BATTLE_ITEMS[k])
-            var cell = Rect2(32 + (k % 2) * (bw + 12), y + 92 + int(k / 2) * 48, bw, 44)
+        # 가방: 가진 물건만 두 줄로 늘어놓는다 (쓰면 한 턴). 많으면 쪽을 넘긴다
+        var have = []
+        for one2 in game.BATTLE_ITEMS:
+            var cnt = game.battle_berries if String(one2) == "candy" else game.bag_count(String(one2))
+            if cnt > 0 or String(one2) == "candy": have.append(String(one2))
+        var bpages = int(ceil(have.size() / 8.0))
+        var bpage = game.fight_page % maxi(1, bpages)
+        if bpages > 1: button("fight_page", "다음 " + str(bpage + 1) + "/" + str(bpages), Rect2(w - 32 - 84 - 96, y + 4, 90, 40), false, true, 12)
+        for n2 in range(bpage * 8, mini(have.size(), bpage * 8 + 8)):
+            var k = n2 - bpage * 8
+            var what = String(have[n2])
+            var cell = Rect2(32 + (k % 2) * (bw + 12), y + 92 + int(k / 2) * 46, bw, 42)
             var count = game.battle_berries if what == "candy" else game.bag_count(what)
             var ok = count > 0
             if what == "candy": ok = ok and game.health < game.PARTY_HP
             if what == "instantpot": ok = ok and game.battle_bomb == 0
             if what == "charm": ok = ok and game.battle_luck <= 0.0
+            if what == "magnet": ok = ok and not game.battle_magnet
+            if what == "goldbell": ok = ok and not game.battle_bell
+            if what == "pepper": ok = ok and not game.battle_stun
+            if what == "energybar": ok = ok and game.battle_energy < 3
             button("heal" if what == "candy" else "bitem_" + what, "", cell, false, ok)
             item_icon(what, Vector2(cell.position.x + 24, cell.position.y + 22))
             txt(String(game.item_of(what).name) + " ×" + str(count), cell.position.x + 52, cell.position.y + 19, 13, ink if ok else muted)
-            txt(("체력 +" + str(game.candy_heal())) if what == "candy" else String(game.item_of(what).line), cell.position.x + 52, cell.position.y + 36, 9, muted)
-        button("battle_back", "← 뒤로", Rect2(32 + bw + 12, y + 92 + 3 * 48, bw, 44), false, true, 13)
+            txt(("체력 +" + str(game.candy_heal())) if what == "candy" else String(game.item_of(what).line), cell.position.x + 52, cell.position.y + 36, 9, muted, cell.size.x - 56)
+        button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
 
 func draw_battle_won() -> void:
     chip("VICTORY / 동훈이 해냈다!", Rect2(24, 30, w - 48, 38))
@@ -761,7 +780,7 @@ func draw_battle_won() -> void:
     txt("월급 박치기 " + str(game.perfects) + "회 · " + str(game.battle_turn) + "턴의 대결", 34, y + 122, 14, muted)
     if game.last_drop != "" and game.loot.has(game.last_drop):
         var drop = game.loot[game.last_drop]
-        var tone = Color(String(game.LOOT_GRADES[int(drop.grade)].color))
+        var tone = game.grade_color(int(drop.grade))
         var pulse = 0.5 + 0.5 * sin(game.win_time * 8.0)
         if int(drop.grade) >= 2 and game.effects_on:
             for i in range(12):
@@ -769,7 +788,7 @@ func draw_battle_won() -> void:
                 draw_rect(Rect2(Vector2(58, y + 172) + Vector2(cos(a), sin(a)) * (30 + pulse * 6) - Vector2(3, 3), Vector2(6, 6)), tone)
         plate(Rect2(24, y + 140, w - 48, 52), tone, cream, 12, 3)
         gear_icon(drop, Vector2(58, y + 166))
-        txt(String(game.LOOT_GRADES[int(drop.grade)].tag) + " 장비!  " + String(drop.name), 90, y + 160, 14, tone.darkened(0.2))
+        txt(String(game.LOOT_GRADES[clampi(int(drop.grade), 0, 5)].tag) + " 장비!" + ("!!" if int(drop.grade) >= 4 else "") + "  " + String(drop.name), 90, y + 160, 14, tone.darkened(0.2))
         txt(String(drop.line) + ("  · 가방에 " + String(game.item_of(game.last_item).name) + "도" if game.last_item != "" else ""), 90, y + 180, 10, muted)
     elif game.last_item != "":
         plate(Rect2(24, y + 140, w - 48, 44), Color("8d8578"), cream, 12, 3)
@@ -877,6 +896,46 @@ func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:
         "instantpot":
             draw_rect(Rect2(p.x - 13, p.y - 4, 26, 15), Color("9aa4ad")); draw_rect(Rect2(p.x - 16, p.y - 8, 32, 5), Color("c9d2d6"))
             draw_rect(Rect2(p.x - 3, p.y - 13, 6, 5), Color("5a646c")); draw_rect(Rect2(p.x - 9, p.y + 1, 18, 4), Color("ffd84a"))
+        "kimbap":
+            draw_circle(p, 15, Color("1f2a22")); draw_circle(p, 11, Color("fbf6ec"))
+            draw_rect(Rect2(p.x - 4, p.y - 4, 8, 8), Color("e8a23c")); draw_rect(Rect2(p.x - 8, p.y - 1, 4, 4), Color("5fae5a")); draw_rect(Rect2(p.x + 4, p.y - 2, 4, 4), Color("c8553d"))
+        "energybar":
+            draw_rect(Rect2(p.x - 16, p.y - 7, 32, 14), Color("e5b33c")); draw_rect(Rect2(p.x - 16, p.y - 7, 9, 14), Color("c8323c"))
+            draw_rect(Rect2(p.x - 2, p.y - 5, 4, 10), Color("fff4b0")); draw_rect(Rect2(p.x + 3, p.y - 2, 6, 4), Color("fff4b0"))
+        "tray":
+            draw_circle(p, 16, Color("9aa4ad")); draw_circle(p, 12, Color("c9d2d6")); draw_rect(Rect2(p.x - 6, p.y - 3, 12, 3), Color("ffffff"))
+        "pepper":
+            draw_rect(Rect2(p.x - 8, p.y - 6, 16, 20), Color("3a3f4a")); draw_rect(Rect2(p.x - 6, p.y - 14, 12, 8), Color("c9d2d6"))
+            for q in [Vector2(-3, -11), Vector2(2, -12), Vector2(0, -9)]: draw_rect(Rect2(p + q, Vector2(2, 2)), Color("3a3f4a"))
+            for q in [Vector2(10, -16), Vector2(14, -10), Vector2(-14, -14)]: draw_rect(Rect2(p + q, Vector2(3, 3)), Color("5a464a"))
+        "magnet":
+            draw_rect(Rect2(p.x - 13, p.y - 12, 8, 22), Color("c8323c")); draw_rect(Rect2(p.x + 5, p.y - 12, 8, 22), Color("3f8fd0")); draw_rect(Rect2(p.x - 13, p.y + 4, 26, 8), Color("9aa4ad"))
+            draw_rect(Rect2(p.x - 13, p.y - 14, 8, 4), Color("f4f4f4")); draw_rect(Rect2(p.x + 5, p.y - 14, 8, 4), Color("f4f4f4"))
+        "bigfirework":
+            draw_rect(Rect2(p.x - 10, p.y - 6, 9, 20), Color("c8323c")); draw_rect(Rect2(p.x + 2, p.y - 10, 9, 24), Color("3f8fd0"))
+            for k in range(8):
+                var a = k * TAU / 8.0
+                draw_rect(Rect2(p + Vector2(cos(a), sin(a)) * 14 - Vector2(2, 2) + Vector2(0, -6), Vector2(4, 4)), Color("ffd84a") if k % 2 == 0 else Color("ff6ad5"))
+        "elixir":
+            draw_rect(Rect2(p.x - 7, p.y - 8, 14, 22), Color("8a3a1e")); draw_rect(Rect2(p.x - 4, p.y - 14, 8, 6), Color("e5b33c"))
+            draw_rect(Rect2(p.x - 7, p.y, 14, 6), Color("e5b33c")); draw_rect(Rect2(p.x - 3, p.y - 5, 3, 3), Color("ffd0a0"))
+        "goldbell":
+            draw_colored_polygon(PackedVector2Array([p + Vector2(-13, 10), p + Vector2(-9, -6), p + Vector2(0, -13), p + Vector2(9, -6), p + Vector2(13, 10)]), Color("e5b33c"))
+            draw_rect(Rect2(p.x - 15, p.y + 9, 30, 4), Color("c9951a")); draw_circle(p + Vector2(0, 14), 3, Color("8a5a1e")); draw_rect(Rect2(p.x - 6, p.y - 6, 3, 8), Color("fff4b0"))
+        "slot4":
+            var hat = [Color("c9b38a"), Color("e8c27a"), Color("f4f4f4"), Color("ff8fb0")][clampi(tier, 0, 3)]
+            if tier == 0:
+                draw_circle(p + Vector2(0, 4), 12, Color("5c3620")); draw_circle(p + Vector2(-4, 0), 3, Color("7a4a2c"))
+            elif tier == 1:
+                draw_rect(Rect2(p.x - 18, p.y + 2, 36, 6), hat); draw_rect(Rect2(p.x - 9, p.y - 10, 18, 13), hat); draw_rect(Rect2(p.x - 9, p.y - 1, 18, 3), Color("c8323c"))
+            elif tier == 2:
+                draw_rect(Rect2(p.x - 10, p.y - 2, 20, 12), hat)
+                for k in range(3): draw_circle(p + Vector2(-8 + k * 8, -6), 7, hat)
+            else:
+                draw_arc(p + Vector2(0, 8), 14, PI, TAU, 16, hat, 5)
+                draw_circle(p + Vector2(0, -7), 5, Color("ff6ad5") if tier >= 3 else hat); draw_circle(p + Vector2(-5, -9), 3, hat); draw_circle(p + Vector2(5, -9), 3, hat)
+                if tier >= 4:
+                    for k in range(3): draw_rect(Rect2(p.x - 8 + k * 7, p.y - 16, 3, 6), Color("fff4b0"))
         "meal":
             draw_rect(Rect2(p.x - 15, p.y - 4, 30, 14), Color("c8553d")); draw_rect(Rect2(p.x - 15, p.y - 9, 30, 6), Color("e9dcc0"))
             draw_rect(Rect2(p.x - 3, p.y - 14, 6, 6), Color("7a5230"))
@@ -930,8 +989,15 @@ func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:
 func gear_icon(entry: Dictionary, p: Vector2) -> void:
     item_icon(String(entry.get("icon", "slot" + str(int(entry.slot)))), p, int(entry.get("icon_tier", entry.tier)))
     if entry.has("grade"):
-        var tone = Color(String(game.LOOT_GRADES[int(entry.grade)].color))
-        draw_rect(Rect2(p.x - 22, p.y - 22, 44, 44), tone, false, 3.0)
+        var gr = int(entry.grade)
+        var tone = game.grade_color(gr)
+        draw_rect(Rect2(p.x - 22, p.y - 22, 44, 44), tone, false, 3.0 if gr < 4 else 4.0)
+        if gr >= 4 and game.effects_on:
+            # 유니크·신화: 테두리를 따라 반짝이가 돈다
+            for k in range(2 if gr == 4 else 4):
+                var u = fposmod(game.clock_time * 0.6 + k / (2.0 if gr == 4 else 4.0), 1.0) * 176.0
+                var sp = p + (Vector2(-22 + u, -22) if u < 44 else (Vector2(22, -22 + u - 44) if u < 88 else (Vector2(22 - (u - 88), 22) if u < 132 else Vector2(-22, 22 - (u - 132)))))
+                draw_rect(Rect2(sp - Vector2(3, 3), Vector2(6, 6)), Color("fff8d8"))
 
 func sheet_head(title: String, sub: String) -> float:
     panel(Rect2(0, 0, w, h), Color("1d1512e8"), 0)
@@ -1088,8 +1154,17 @@ func status_skills(y: float) -> void:
         if game.skill_view == 1:
             status_job_skills(y); return
     else: txt("레벨업 +1 · 라이벌 승리 +1", w - 200, y + 27, 11, muted, 172, HORIZONTAL_ALIGNMENT_RIGHT)
-    for i in range(game.SKILLS.size()):
-        var entry = game.SKILLS[i]
+    var per = clampi(int((h - y - 130) / 70.0), 3, 10)
+    var spages = int(ceil(game.SKILLS.size() / float(per)))
+    game.skill_page = clampi(game.skill_page, 0, spages - 1)
+    if spages > 1:
+        var py = y + 54 + per * 70
+        button("skillpage_prev", "←", Rect2(w - 196, py, 52, 38), false, game.skill_page > 0, 15)
+        txt(str(game.skill_page + 1) + " / " + str(spages), w - 140, py + 25, 13, cream, 68, HORIZONTAL_ALIGNMENT_CENTER)
+        button("skillpage_next", "→", Rect2(w - 68, py, 52, 38), false, game.skill_page < spages - 1, 15)
+    for n in range(game.skill_page * per, mini(game.SKILLS.size(), game.skill_page * per + per)):
+        var i = n - game.skill_page * per
+        var entry = game.SKILLS[n]
         var id = String(entry.id)
         var open = game.skill_open(id)
         var lv = game.sk(id)
@@ -1163,19 +1238,24 @@ func status_stats(y: float) -> void:
 
 func status_bag(y: float) -> void:
     txt("대결과 여행에 쓰는 물건이에요. 상점에서 더 살 수 있어요.", 16, y + 16, 11, Color("cfc5b4"))
-    for i in range(game.ITEMS.size()):
-        var entry = game.ITEMS[i]
+    var shown = []
+    for entry0 in game.ITEMS:
+        if game.item_open(entry0) or game.bag_count(String(entry0.id)) > 0: shown.append(entry0)
+    var cw = (w - 30) / 2.0
+    for i in range(shown.size()):
+        var entry = shown[i]
         var count = game.bag_count(String(entry.id))
-        var r = Rect2(12, y + 26 + i * 52, w - 24, 48)
-        plate(r, ink if count > 0 else Color("6d6054"), cream if count > 0 else Color("e6e0d2"), 13, 3)
-        item_icon(String(entry.id), Vector2(42, r.position.y + 24))
-        txt(String(entry.name), 74, r.position.y + 21, 15)
-        txt(String(entry.line), 74, r.position.y + 39, 10, muted)
-        txt(str(count) + "개", w - 162, r.position.y + 28, 15, rose if count > 0 else muted, 56, HORIZONTAL_ALIGNMENT_RIGHT)
-        var usable = count > 0 and String(entry.id) in ["drink", "treat"]
-        if String(entry.id) in ["drink", "treat"]: button("useitem_" + String(entry.id), "사용", Rect2(w - 88, r.position.y + 6, 64, 36), false, usable, 13)
-        elif String(entry.id) in game.BATTLE_ITEMS: txt("대결용", w - 88, r.position.y + 28, 11, muted, 64, HORIZONTAL_ALIGNMENT_CENTER)
-    var ny = y + 26 + game.ITEMS.size() * 52
+        var r = Rect2(12 + (i % 2) * (cw + 6), y + 26 + int(i / 2) * 50, cw, 46)
+        plate(r, ink if count > 0 else Color("6d6054"), cream if count > 0 else Color("e6e0d2"), 12, 3)
+        item_icon(String(entry.id), Vector2(r.position.x + 28, r.position.y + 23))
+        var usable_here = String(entry.id) in ["drink", "treat"]
+        txt(String(entry.name) + " ×" + str(count), r.position.x + 56, r.position.y + 20, 12, rose if count > 0 else muted, cw - (118 if usable_here else 62))
+        if usable_here: button("useitem_" + String(entry.id), "사용", Rect2(r.end.x - 56, r.position.y + 4, 50, 38), false, count > 0, 11)
+        txt(String(entry.line), r.position.x + 56, r.position.y + 38, 9, muted, cw - (118 if usable_here else 62))
+    var locked = game.ITEMS.size() - shown.size()
+    var ny = y + 26 + int(ceil(shown.size() / 2.0)) * 50
+    if locked > 0:
+        txt("아직 모르는 물건 " + str(locked) + "개 · 여행을 계속하면 상점에 나와요", 16, ny + 4, 11, gold); ny += 14
     if game.next_energy > 0: txt("기력 드링크를 마셨어요 — 다음 대결은 기력 1칸으로 시작해요.", 16, ny + 20, 11, gold)
     if not game.relics.is_empty():
         var names = []
@@ -1185,7 +1265,7 @@ func status_bag(y: float) -> void:
     txt("도시락: " + ["없음", "뽀뽀사탕 1개 추가", "기력 1칸으로 시작", "사탕 회복 +4"][clampi(game.tour.meal, 0, 3)], 16, ny + 42, 11, Color("cfc5b4"))
 
 func status_gear(y: float) -> void:
-    tabs(["gearslot_0", "gearslot_1", "gearslot_2", "gearslot_3"], ["무기", "옷", "신발", "소품"], game.gear_slot, y, 0)
+    tabs(["gearslot_0", "gearslot_1", "gearslot_2", "gearslot_3", "gearslot_4"], ["무기", "옷", "신발", "소품", "머리"], game.gear_slot, y, 0)
     var slot = game.gear_slot
     txt(String(game.SLOT_NAME[slot]) + " — 하나만 착용", 16, y + 62, 11, Color("cfc5b4"))
     txt("강화석 " + str(game.stones) + "개 · 최대 +10 (효과 +180%)", w - 236, y + 62, 11, gold, 220, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -1203,7 +1283,7 @@ func status_gear(y: float) -> void:
         var on = String(game.equipped[slot]) == id
         var lv = game.enhance_lv(id)
         var r = Rect2(12, cursor, w - 24, 52)
-        var edge = Color(String(game.LOOT_GRADES[int(entry.grade)].color)) if entry.has("grade") else Color("8d8578")
+        var edge = game.grade_color(int(entry.grade)) if entry.has("grade") else Color("8d8578")
         plate(r, Color("4a8a38") if on else edge, cream, 14, 3)
         gear_icon(entry, Vector2(40, cursor + 25))
         txt(String(entry.name) + (" +" + str(lv) if lv > 0 else ""), 70, cursor + 19, 13, rose if lv > 0 else (edge.darkened(0.25) if entry.has("grade") else ink))

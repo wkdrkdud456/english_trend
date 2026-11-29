@@ -107,12 +107,20 @@ func draw(c) -> void:
                     c.button("meal_" + str(i), str(cost) + "원", Rect2(w - 118, my + 16, 94, 44), false, ok, 15)
                 if t.meal > 0: c.txt("이미 도시락을 챙겼어요.", 24, sy + 290, 13, c.rose)
             elif g.shop_tab == 1:
-                c.tabs(["gearslot_0", "gearslot_1", "gearslot_2", "gearslot_3"], ["무기", "옷", "신발", "소품"], g.gear_slot, sy - 8, 0)
+                c.tabs(["gearslot_0", "gearslot_1", "gearslot_2", "gearslot_3", "gearslot_4"], ["무기", "옷", "신발", "소품", "머리"], g.gear_slot, sy - 8, 0)
                 var gy = sy + 44
                 for entry in g.GEAR:
                     if int(entry.cost) <= 0 or int(entry.slot) != g.gear_slot or int(entry.get("cycle", 0)) > g.cycle: continue
                     var id = String(entry.id)
                     var have = g.owned_gear.has(id)
+                    if not have and not g.gear_open(entry):
+                        # 아직 안 풀린 장비: 이름만 살짝 보여 준다
+                        c.plate(Rect2(16, gy, w - 32, 58), Color("b4ada0"), Color("ece6da"), 14, 3)
+                        c.txt("??? " + String(entry.name).substr(0, 1) + "…", 78, gy + 25, 16, c.muted)
+                        c.txt(g.step_name(int(g.GEAR_UNLOCK[clampi(int(entry.tier), 0, 3)])) + "부터 팔아요", 78, gy + 44, 11, c.rose)
+                        c.draw_rect(Rect2(34, gy + 18, 24, 22), Color("8d8578")); c.draw_arc(Vector2(46, gy + 18), 8, PI, TAU, 10, Color("8d8578"), 4)
+                        gy += 64
+                        continue
                     var afford = g.coins >= int(entry.cost)
                     c.plate(Rect2(16, gy, w - 32, 58), Color("4a8a38") if have else (c.ink if afford else Color("b4ada0")), c.cream if afford or have else Color("ece6da"), 14, 3)
                     c.gear_icon(entry, Vector2(46, gy + 28))
@@ -240,8 +248,17 @@ func draw(c) -> void:
                     c.plate(cell, tone, c.cream, 10, 2)
                     c.txt(String(res.t), cell.position.x + 8, cell.position.y + 23, 11, tone.darkened(0.3) if int(res.g) >= 0 else c.ink, cell.size.x - 12)
             else:
-                c.txt("가방에 넣어 두고 필요할 때 써요.", 24, sy, 12, c.muted)
-                var zy = sy + 12 + g.ITEMS.size() * 52
+                c.txt("가방에 넣어 두고 필요할 때 써요. 여행을 계속하면 새 물건이 들어와요.", 24, sy, 12, c.muted)
+                var per = clampi(int((h - 86 - 56 - 60 - sy - 12) / 52.0), 4, 12)
+                var ipages = int(ceil(g.ITEMS.size() / float(per)))
+                g.item_page = clampi(g.item_page, 0, ipages - 1)
+                var start = g.item_page * per
+                var rows = mini(per, g.ITEMS.size() - start)
+                var zy = sy + 12 + rows * 52
+                if ipages > 1:
+                    c.button("itempage_prev", "←", Rect2(w - 196, zy + 54, 52, 38), false, g.item_page > 0, 15)
+                    c.txt(str(g.item_page + 1) + " / " + str(ipages), w - 140, zy + 79, 13, c.ink, 68, HORIZONTAL_ALIGNMENT_CENTER)
+                    c.button("itempage_next", "→", Rect2(w - 68, zy + 54, 52, 38), false, g.item_page < ipages - 1, 15)
                 c.plate(Rect2(16, zy, w - 32, 48), c.ink if g.coins >= 150 else Color("b4ada0"), c.cream, 13, 3)
                 c.draw_colored_polygon(PackedVector2Array([Vector2(46, zy + 8), Vector2(58, zy + 24), Vector2(46, zy + 40), Vector2(34, zy + 24)]), Color("7fd0e8"))
                 c.draw_colored_polygon(PackedVector2Array([Vector2(46, zy + 8), Vector2(52, zy + 24), Vector2(46, zy + 40)]), Color("b8ecf8"))
@@ -249,13 +266,19 @@ func draw(c) -> void:
                 c.txt("장비 강화에 써요 (내 정보 → 장비)", 78, zy + 39, 10, c.muted)
                 c.txt("보유 " + str(g.stones), w - 196, zy + 28, 12, c.muted, 70, HORIZONTAL_ALIGNMENT_RIGHT)
                 c.button("buystone", "150원", Rect2(w - 118, zy + 6, 94, 36), false, g.coins >= 150, 14)
-                for i in range(g.ITEMS.size()):
-                    var entry2 = g.ITEMS[i]
+                for i in range(rows):
+                    var entry2 = g.ITEMS[start + i]
                     var iid = String(entry2.id)
                     var count = g.bag_count(iid)
                     var full = count >= int(entry2.cap)
-                    var can = g.coins >= int(entry2.cost) and not full
                     var iy = sy + 12 + i * 52
+                    if not g.item_open(entry2):
+                        c.plate(Rect2(16, iy, w - 32, 48), Color("b4ada0"), Color("ece6da"), 13, 3)
+                        c.draw_rect(Rect2(36, iy + 16, 20, 18), Color("8d8578")); c.draw_arc(Vector2(46, iy + 16), 7, PI, TAU, 10, Color("8d8578"), 4)
+                        c.txt("??? 새 물건", 78, iy + 21, 15, c.muted)
+                        c.txt(g.step_name(int(entry2.unlock)) + "부터 팔아요", 78, iy + 39, 10, c.rose)
+                        continue
+                    var can = g.coins >= int(entry2.cost) and not full
                     c.plate(Rect2(16, iy, w - 32, 48), c.ink if can else Color("b4ada0"), c.cream if can else Color("ece6da"), 13, 3)
                     c.item_icon(iid, Vector2(46, iy + 24))
                     c.txt(String(entry2.name), 78, iy + 21, 15)
