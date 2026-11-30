@@ -62,6 +62,8 @@ var show_numbers = true
 const SYM_COLOR = ["e5b33c", "4a8fb8", "c8553d", "5fa55a", "8a5fc0", "d977a8", "3aa39a", "8a6a4c"]
 const PAD_COLOR = ["c8553d", "4a8fb8", "e5b33c", "5fa55a"]
 
+const PAY_SKIP = 1000
+
 func _init(owner) -> void:
     game = owner
 
@@ -219,6 +221,12 @@ func press(id: String) -> void:
         "slide":
             if id == "numbers":
                 show_numbers = not show_numbers; return
+            if id == "pay":
+                if game.coins < PAY_SKIP:
+                    game.sfx("bad"); message = "여행비가 " + str(PAY_SKIP - game.coins) + "원 모자라요."; return
+                game.coins -= PAY_SKIP; game.save_progress(); game.sfx("coin")
+                for k in range(16): board[k] = k
+                win("1,000원을 냈더니 앨리가 대신 맞춰 줬어요!"); return
             var at2 = int(id)
             if at2 < 0 or at2 > 15: return
             var hole = board.find(15)
@@ -318,6 +326,11 @@ func draw(c) -> void:
     if solved:
         c.panel(Rect2(40, h / 2 - 50, w - 80, 100), Color("294b46"), 18)
         c.txt("성공!", 40, h / 2 + 12, 34, c.cream, w - 80, HORIZONTAL_ALIGNMENT_CENTER)
+    elif kind == "slide":
+        # 그림 퍼즐은 어려우니 1,000원 내고 넘어갈 수 있다
+        var half = (w - 60) / 2.0
+        c.button("pz_close", "나중에 할게", Rect2(24, h - 82, half, 54), false, true, 14)
+        c.button("pz_pay", "1,000원 내고 통과" if game.coins >= PAY_SKIP else "1,000원 필요 (" + str(game.coins) + "원)", Rect2(36 + half, h - 82, half, 54), true, game.coins >= PAY_SKIP, 13)
     else:
         c.button("pz_close", "나중에 다시 할게", Rect2(24, h - 82, w - 48, 54), false, true, 14)
 
