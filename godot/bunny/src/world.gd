@@ -2,6 +2,12 @@ extends Node2D
 # 절반 해상도 화면에 그리는 세계 — 다리, 좀비, 토끼, 총알. 확대되면서 도트가 된다.
 var game
 var stars: Array = []
+var cur_shift = Vector2.ZERO
+
+func ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
+    var pts = PackedVector2Array()
+    for k in range(14): pts.append(c + Vector2(cos(k * TAU / 14.0) * rx, sin(k * TAU / 14.0) * ry))
+    draw_colored_polygon(pts, col)
 
 func _ready() -> void:
     var rng = RandomNumberGenerator.new(); rng.seed = 7
@@ -16,6 +22,7 @@ func quad(a: Vector2, b: Vector2, c2: Vector2, d: Vector2, col: Color) -> void:
 func _draw() -> void:
     if game == null: return
     var g = game
+    cur_shift = Vector2.ZERO
     draw_set_transform(Vector2.ZERO, 0, Vector2.ONE / float(g.PX))
     var W = g.W
     var H = g.H
@@ -53,6 +60,21 @@ func _draw() -> void:
     for side in [-0.94, 0.94]:
         var pf = g.proj(side, zfar)
         draw_line(Vector2(g.x_at_y(side, H), H), Vector2(pf.x, pf.y), Color(1, 1, 1, 0.5), 2.0)
+    # 아스팔트 알갱이 (다리와 함께 흘러간다)
+    for i in range(70):
+        var zz = fposmod(i * 0.0179 - g.dist * 0.5, 1.25)
+        var xx = fposmod(i * 0.377, 1.0) * 1.9 - 0.95
+        var sp = g.proj(xx, zz)
+        var dsz = maxf(2.0, 4.0 * sp.z)
+        rect(sp.x, sp.y, dsz, dsz * 0.6, Color(0.55, 0.57, 0.68, 0.35) if i % 3 else Color(0.18, 0.19, 0.26, 0.4))
+    # 연석: 빨강·흰 줄무늬
+    var csp = 0.08
+    for i in range(18):
+        var zc = i * csp + (csp - fposmod(g.dist, csp))
+        if zc > zfar: break
+        for sx in [-1.0, 1.0]:
+            var q0 = g.proj(sx * 0.98, zc); var q1 = g.proj(sx * 1.04, zc); var q2 = g.proj(sx * 1.04, zc + csp); var q3 = g.proj(sx * 0.98, zc + csp)
+            quad(Vector2(q0.x, q0.y), Vector2(q1.x, q1.y), Vector2(q2.x, q2.y), Vector2(q3.x, q3.y), Color("d84a4a") if i % 2 == 0 else Color("e8e4f0"))
     # 가운데 노란 점선
     var dsp = 0.09
     for i in range(16):
@@ -76,6 +98,10 @@ func _draw() -> void:
                 var arm = (14.0 if x < 0 else -14.0) * pb.z
                 rect(pb.x - 1, pb.y - lh, maxf(2.0, 3.0 * pb.z), lh, Color("8a93a8"))
                 rect(minf(pb.x, pb.x + arm), pb.y - lh, absf(arm), maxf(2.0, 3.0 * pb.z), Color("8a93a8"))
+                # 노면에 떨어진 가로등 불빛
+                var pool = g.proj(x * 0.75, z)
+                ellipse(Vector2(pool.x, pool.y), 90.0 * pb.z, 26.0 * pb.z, Color(1, 0.85, 0.5, 0.1))
+                ellipse(Vector2(pool.x, pool.y), 50.0 * pb.z, 14.0 * pb.z, Color(1, 0.88, 0.55, 0.1))
                 draw_circle(Vector2(pb.x + arm, pb.y - lh), 55.0 * pb.z, Color(1, 0.86, 0.5, 0.08))
                 draw_circle(Vector2(pb.x + arm, pb.y - lh), 30.0 * pb.z, Color(1, 0.86, 0.5, 0.1))
                 rect(pb.x + arm - 4 * pb.z, pb.y - lh, 8 * pb.z + 1, 6 * pb.z + 1, Color("ffdc82"))
@@ -91,7 +117,8 @@ func _draw() -> void:
     if g.mode == "title": draw_title_scene(); return
     var sh = Vector2.ZERO
     if g.shake > 0: sh = Vector2(randf() - 0.5, randf() - 0.5) * 12.0 * g.shake
-    draw_set_transform(sh / float(g.PX), 0, Vector2.ONE / float(g.PX))
+    cur_shift = sh / float(g.PX)
+    draw_set_transform(cur_shift, 0, Vector2.ONE / float(g.PX))
     draw_gates()
     draw_clouds()
     draw_enemies()
@@ -199,17 +226,25 @@ func draw_clouds() -> void:
 
 func zombie(skin: String, foot: Vector2, size: float, ph: float, hit: bool, e: Dictionary) -> void:
     var g = game
-    var frame = int(ph) % 2
+    var frame = int(ph * 1.5) % 4
     var tx = g.sprites.tex.get("z_" + skin + ("_hit" if hit else "_" + str(frame)))
     if tx == null: return
-    var w = size * 0.78
-    var h = size
+    var w = size * 0.74
+    var h = size * 1.05
     if not e.is_empty() and float(e.get("squashT", 0.0)) > 0:
         var q = float(e.squashT) / 0.25
         w *= 1.0 + q * 0.15; h *= 1.0 - q * 0.2
     if not e.is_empty() and String(e.get("kind", "")) == "splitter": w *= 1.25
     var bob = absf(sin(ph * 3.0)) * size * 0.04
-    draw_texture_rect(tx, Rect2(foot.x - w / 2, foot.y - h - bob, w, h), false)
+    # 멀리 있을수록 안개 색으로 흐려진다 (깊이감)
+    var far = 0.0
+    if not e.is_empty(): far = clampf((float(e.z) - 0.25) / 1.0, 0.0, 0.55)
+    var tint = Color(1, 1, 1).lerp(Color(0.62, 0.6, 0.9), far)
+    # 걸을 때 몸이 살짝 기우뚱
+    var tilt = sin(ph * 1.5 * PI / 2.0) * 0.06
+    draw_set_transform(cur_shift + foot / float(g.PX), tilt, Vector2.ONE / float(g.PX))
+    draw_texture_rect(tx, Rect2(-w / 2, -h - bob, w, h), false, tint)
+    draw_set_transform(cur_shift, 0, Vector2.ONE / float(g.PX))
 
 func draw_enemies() -> void:
     var g = game
@@ -220,7 +255,7 @@ func draw_enemies() -> void:
         var speed = 9.0 if String(e.kind) == "runner" else (8.0 if String(e.kind) == "mini" else 5.0)
         var ph = g.t * speed + float(e.wob)
         var foot = Vector2(p.x, p.y + size * 0.38)
-        draw_rect(Rect2(p.x - size * 0.3, foot.y - size * 0.06, size * 0.6, size * 0.12), Color(0, 0, 0, 0.35 * p.z))
+        ellipse(Vector2(p.x, foot.y), size * 0.36, size * 0.1, Color(0, 0, 0, 0.4))
         if String(e.kind) == "bomber":
             var blink = 0.25 + absf(sin(ph * 3.0)) * 0.3
             draw_circle(Vector2(p.x, foot.y - size * 0.5), size * 0.5, Color(1, 0.31, 0.16, blink))
@@ -255,9 +290,9 @@ func draw_enemies() -> void:
         if hat != "":
             var ht = g.sprites.tex.get("hat_" + hat)
             if ht:
-                var hw = size * 0.78
+                var hw = size * 0.66
                 var hh = hw * ht.get_height() / 14.0
-                draw_texture_rect(ht, Rect2(p.x - hw / 2, foot.y - size - hh * 0.55, hw, hh), false)
+                draw_texture_rect(ht, Rect2(p.x - hw / 2, foot.y - size * 1.05 - hh * 0.45, hw, hh), false)
         if kind == "healer" and float(e.get("healT", 2.0)) < 0.4:
             draw_arc(Vector2(p.x, foot.y - size * 0.5), size * (0.5 + (0.4 - float(e.healT)) * 1.5), 0, TAU, 20, Color(0.56, 0.91, 0.63, 0.7), 3.0)
         if kind == "dasher" and float(e.get("dashing", 0.0)) > 0:

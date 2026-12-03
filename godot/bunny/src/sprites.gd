@@ -249,14 +249,131 @@ func build() -> void:
 
 func zombie_tex(key: String, skin: Dictionary) -> void:
     var pal = { "O": "1a1418", "H": "2a2a22", "M": "3a1a1a"}
-    if key == "gold": pal["O"] = "8a5a00"
+    if key == "gold": pal["O"] = "6a4400"
     if key == "icy": pal["O"] = "1a3050"
     for k in skin: pal[k] = skin[k]
-    tex["z_" + key + "_0"] = bake(ZOMBIE_A, pal)
-    tex["z_" + key + "_1"] = bake(ZOMBIE_B, pal)
-    var flash = pal.duplicate()
-    for k in flash: flash[k] = "ffffff"
-    tex["z_" + key + "_hit"] = bake(ZOMBIE_A, flash)
+    var fat = key in ["tank", "giant", "boss", "b_armor", "b_split", "b_chef", "mummy"]
+    for f in range(4):
+        tex["z_" + key + "_" + str(f)] = ImageTexture.create_from_image(paint_zombie(pal, f, fat, key))
+    var img = paint_zombie(pal, 0, fat, key)
+    for y in range(img.get_height()):
+        for x in range(img.get_width()):
+            if img.get_pixel(x, y).a > 0: img.set_pixel(x, y, Color(1, 1, 0.92))
+    tex["z_" + key + "_hit"] = ImageTexture.create_from_image(img)
+
+# ── 입체 좀비: 24×34 칸에 명암을 넣어 직접 칠한다 ──
+# 머리는 왼쪽 위가 밝고 오른쪽 아래가 어둡다. 두 팔은 앞으로 뻗어 손이 몸 앞으로 나온다.
+const ZW = 24
+const ZH = 34
+
+func px(img: Image, x: int, y: int, c: Color) -> void:
+    if x >= 0 and y >= 0 and x < ZW and y < ZH: img.set_pixel(x, y, c)
+
+func fill_rect(img: Image, x0: int, y0: int, w: int, h: int, c: Color) -> void:
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w): px(img, x, y, c)
+
+# 왼쪽은 밝게, 오른쪽은 어둡게 칠하는 기둥 (팔·다리·몸통)
+func shaded_rect(img: Image, x0: int, y0: int, w: int, h: int, base: Color, light: Color, dark: Color) -> void:
+    for y in range(y0, y0 + h):
+        for x in range(x0, x0 + w):
+            var u = float(x - x0) / maxf(1.0, w - 1.0)
+            px(img, x, y, light if u < 0.25 else (dark if u > 0.7 else base))
+
+func paint_zombie(pal: Dictionary, frame: int, fat: bool, key: String) -> Image:
+    var img = Image.create(ZW, ZH, false, Image.FORMAT_RGBA8)
+    img.fill(Color(0, 0, 0, 0))
+    var S = Color(pal.S); var K = Color(pal.K); var L = S.lightened(0.28)
+    var T = Color(pal.T); var U = Color(pal.U); var V = T.lightened(0.22)
+    var P = Color(pal.P); var Q = P.darkened(0.35); var shoe = P.darkened(0.6)
+    var E = Color(pal.E); var Hc = Color(pal.H); var M = Color(pal.M)
+    var blood = Color("7a1418"); var tooth = Color("e8e0c8")
+    var bone = key == "skeleton"
+    var tw = 14 if fat else 12               # 몸통 폭
+    var tx0 = 12 - int(tw / 2)
+    var sway = [0, 1, 0, -1][frame]            # 걸을 때 몸이 좌우로
+    var lift_l = [0, 2, 0, 0][frame]
+    var lift_r = [0, 0, 0, 2][frame]
+    # 다리
+    shaded_rect(img, tx0 + 2, 25 - lift_l, 4, 7, P, P.lightened(0.15), Q)
+    fill_rect(img, tx0 + 1, 32 - lift_l, 5, 2, shoe)
+    shaded_rect(img, tx0 + tw - 6, 25 - lift_r, 4, 7, P, P.lightened(0.15), Q)
+    fill_rect(img, tx0 + tw - 6, 32 - lift_r, 5, 2, shoe)
+    # 몸통 (찢어진 밑단, 핏자국)
+    shaded_rect(img, tx0 + sway, 14, tw, 12, T, V, U)
+    for x in range(tw):
+        if (x * 7 + frame) % 5 == 0: px(img, tx0 + sway + x, 25, Color(0, 0, 0, 0))
+    px(img, tx0 + sway + 3, 18, blood); px(img, tx0 + sway + 4, 19, blood); px(img, tx0 + sway + tw - 4, 22, blood)
+    if bone:
+        for r in range(4): fill_rect(img, tx0 + sway + 2, 16 + r * 2, tw - 4, 1, Color("f4f0e4"))
+    # 목 그림자
+    fill_rect(img, 10 + sway, 13, 4, 2, K)
+    # 몸통 아래쪽은 어둡게, 허리띠
+    for x in range(tw):
+        for y in [23, 24]:
+            var c0 = img.get_pixel(clampi(tx0 + sway + x, 0, ZW - 1), y)
+            if c0.a > 0: px(img, tx0 + sway + x, y, c0.darkened(0.25))
+    fill_rect(img, tx0 + sway, 22, tw, 1, P.darkened(0.2))
+    # 팔: 어깨에서 앞으로 뻗어 손이 몸 앞에 (앞으로 내민 좀비 자세)
+    var sw = [0, 1, 0, -1][frame]
+    for side in [0, 1]:
+        var sx = tx0 - 1 + sway if side == 0 else tx0 + tw - 2 + sway
+        var dirx = 1 if side == 0 else -1
+        var off = sw if side == 0 else -sw
+        shaded_rect(img, sx, 15, 3, 3, T, V, U)
+        shaded_rect(img, sx + dirx, 17 + int(floor(off / 2.0)), 3, 3, V, V, T)
+        var hx = sx + dirx * 2 - (1 if side == 1 else 0)
+        var hy = 19 + off
+        fill_rect(img, hx, hy, 5, 4, S); fill_rect(img, hx, hy, 5, 1, L)
+        px(img, hx + 1, hy + 3, K); px(img, hx + 3, hy + 3, K)
+        px(img, hx + (4 if side == 1 else 0), hy + 1, K)
+    # 머리 (타원 + 명암)
+    var cx = 11.5 + sway * 0.5
+    var cy = 7.5
+    var rx = 6.6 if not fat else 7.2
+    var ry = 6.8
+    for y in range(0, 15):
+        for x in range(0, ZW):
+            var dx = (x - cx) / rx
+            var dy = (y - cy) / ry
+            var d = dx * dx + dy * dy
+            if d <= 1.0:
+                var lit = -dx * 0.6 - dy * 0.5
+                var c = S
+                if lit > 0.45: c = L
+                elif lit < -0.35: c = K
+                px(img, x, y, c)
+    # 머리카락 (윗부분, 삐죽)
+    for x in range(int(cx - rx), int(cx + rx) + 1):
+        var depth = 3 + int(((x * 5 + 2) % 4) / 2) + (1 if x % 3 == 0 else 0)
+        for y in range(0, depth):
+            var dx2 = (x - cx) / rx
+            var dy2 = (y - cy) / ry
+            if dx2 * dx2 + dy2 * dy2 <= 1.0: px(img, x, y, Hc if not bone else S)
+    # 눈 (움푹 들어간 눈두덩 + 빛나는 눈)
+    var ex = int(cx)
+    fill_rect(img, ex - 4, 7, 3, 3, K.darkened(0.3)); fill_rect(img, ex + 2, 7, 3, 3, K.darkened(0.3))
+    fill_rect(img, ex - 4, 8, 2, 2, E); fill_rect(img, ex + 2, 8, 2, 2, E)
+    px(img, ex - 4, 8, Color(1, 1, 1)); px(img, ex + 2, 8, Color(1, 1, 1))
+    # 코 그림자 · 입 · 이빨 · 꿰맨 자국
+    px(img, ex, 10, K)
+    fill_rect(img, ex - 2, 12, 5, 2, M)
+    px(img, ex - 1, 12, tooth); px(img, ex + 1, 12, tooth)
+    if not bone:
+        px(img, ex + 4, 4, K.darkened(0.4)); px(img, ex + 5, 5, K.darkened(0.4)); px(img, ex + 4, 6, K.darkened(0.4))
+    # 바깥 테두리: 칠한 칸 옆의 빈칸을 테두리 색으로
+    var outline = Color(pal.O)
+    var src = img.duplicate()
+    for y in range(ZH):
+        for x in range(ZW):
+            if src.get_pixel(x, y).a > 0: continue
+            var near = false
+            for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+                var nx = x + o.x
+                var ny = y + o.y
+                if nx >= 0 and ny >= 0 and nx < ZW and ny < ZH and src.get_pixel(nx, ny).a > 0: near = true
+            if near: img.set_pixel(x, y, outline)
+    return img
 
 # 무기는 모양(동작) × 색(hue) 마다 한 번만 굽는다
 func gun(pattern: String, hue: float) -> ImageTexture:
