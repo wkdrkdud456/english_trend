@@ -152,6 +152,9 @@ const HATS = {
     "horns": ["WO........OW..", ".WO......OW...", "..OOOOOOOO....", "..OGGHGGGO...."],
     "goggles": ["..............", "..............", "..............", "..............", "..OOOOOOOOOO..", "..OBBOOOBBO...", "..OOOOOOOOO..."],
     "crown": ["..Y..Y..Y.....", "..YYYYYYY.....", "..YRYYYRY.....", "..YYYYYYY....."],
+    "ninja": ["..............", "..............", "..............", "..OOOOOOOOOORR", "..ORRRRRRRRORR", "..OOOOOOOOOO.R"],
+    "clown": ["..R.Y.B.R.Y...", ".RYYBBRRYYBB..", "RRYBBRRYYBBRR.", "..............", "..............", "..............", "......RR......", "......RR......"],
+    "bandage": ["..............", "...WWWWWWWW...", "..............", "..WWWWWWWWWW..", "..............", "..............", "..WWWWWWWWWW..", "..............", "...WWWWWWWW...", "..............", "..WWWWWWWWWW..", "..............", "...WWWWWWW....", "..............", "...WWWWWWWW..."],
 }
 const GHOST = [
     "....OOOOOO....",
@@ -195,6 +198,13 @@ const KIND_SKIN = {
     "b_rider": { "S": "c8e84a", "K": "a4c432", "T": "1a1a1a", "U": "101010", "P": "2a1a1a", "E": "ff3030"},
     "b_split": { "S": "d0ff6a", "K": "a8d84a", "T": "6a8a1a", "U": "506a12", "P": "37421d", "E": "ff5bff"},
     "b_witch": { "S": "6ad08a", "K": "4aa86a", "T": "3a1a5a", "U": "2a1044", "P": "1a0a2a", "E": "ffd43b"},
+    "skeleton": { "S": "eeeadc", "K": "c8c2b0", "T": "d8d2c2", "U": "a8a294", "P": "b8b2a4", "E": "ff3030", "M": "5a5048", "H": "eeeadc"},
+    "bucket": { "S": "8ac926", "K": "6aa31c", "T": "8a5a3a", "U": "6a442a", "P": "3a3a4a", "E": "ff5b5b"},
+    "mummy": { "S": "d8c8a0", "K": "b8a880", "T": "d0c098", "U": "a89870", "P": "a89870", "E": "ffd43b", "H": "c8b890"},
+    "clown": { "S": "f4f0e8", "K": "d8d0c8", "T": "ffd43b", "U": "e03a8a", "P": "3a8aff", "E": "2a1c22"},
+    "ninja": { "S": "8ac926", "K": "6aa31c", "T": "1e1e2a", "U": "14141c", "P": "14141c", "E": "ff5b5b", "H": "1e1e2a"},
+    "icy": { "S": "a8e0ff", "K": "7ac0ec", "T": "4a8ad0", "U": "3a70b0", "P": "2a4a80", "E": "ffffff", "H": "e8f8ff"},
+    "gold": { "S": "ffd43b", "K": "e8a904", "T": "ffe680", "U": "e8b830", "P": "c89010", "E": "ffffff", "H": "fff0a0"},
     "b_chef": { "S": "9ad860", "K": "7ab444", "T": "f4f4f4", "U": "d0d0d8", "P": "3a3a4a", "E": "ff5b5b"},
 }
 
@@ -230,11 +240,17 @@ func build() -> void:
     tex["coin"] = bake(COIN, { "O": "a87a10", "Y": "ffd43b", "W": "fff4c0", "D": "e8a904"})
     tex["shield"] = bake(SHIELD, { "O": "4a5264", "G": "8f9aae", "H": "d8deea"})
     var hp = { "R": "ff7a1a", "W": "fff4e0", "O": "1a1418", "G": "9aa4ad", "H": "d8deea", "P": "5a2a8a", "Y": "ffd43b", "B": "6fd8ff"}
-    for k in HATS: tex["hat_" + k] = bake(HATS[k], hp)
+    tex["hat_ninja"] = bake(HATS["ninja"], { "O": "14141c", "R": "e03030"})
+    tex["hat_clown"] = bake(HATS["clown"], { "R": "ff3a5a", "Y": "ffd43b", "B": "3a8aff"})
+    tex["hat_bandage"] = bake(HATS["bandage"], { "W": "f4ecd8"})
+    for k in HATS:
+        if not tex.has("hat_" + k): tex["hat_" + k] = bake(HATS[k], hp)
     tex["ghost"] = bake(GHOST, { "O": "6a7a9a", "W": "e8f0ff", "E": "2a2a4a"})
 
 func zombie_tex(key: String, skin: Dictionary) -> void:
     var pal = { "O": "1a1418", "H": "2a2a22", "M": "3a1a1a"}
+    if key == "gold": pal["O"] = "8a5a00"
+    if key == "icy": pal["O"] = "1a3050"
     for k in skin: pal[k] = skin[k]
     tex["z_" + key + "_0"] = bake(ZOMBIE_A, pal)
     tex["z_" + key + "_1"] = bake(ZOMBIE_B, pal)

@@ -99,11 +99,15 @@ func _draw() -> void:
     draw_meteors()
     for bt in g.bolts:
         var pts = bt.pts
-        for k in range(pts.size() - 1): draw_line(pts[k], pts[k + 1], Color(1, 0.88, 0.4, bt.life / 0.15), 4.0)
+        for k in range(pts.size() - 1):
+            draw_line(pts[k], pts[k + 1], Color(1, 0.9, 0.3, bt.life / 0.15 * 0.4), 14.0)
+            draw_line(pts[k], pts[k + 1], Color(1, 1, 0.8, bt.life / 0.15), 5.0)
     for bm in g.booms:
         var pr = 1.0 - bm.life / 0.35
-        draw_arc(Vector2(bm.x, bm.y), bm.r + (bm.max - bm.r) * pr, 0, TAU, 24, Color(1, 0.7, 0.28, bm.life / 0.35), 6.0)
-        if pr < 0.4: draw_circle(Vector2(bm.x, bm.y), (bm.max * 0.5) * pr, Color(1, 0.9, 0.5, 0.5))
+        var rad = bm.r + (bm.max - bm.r) * pr
+        if pr < 0.5: draw_circle(Vector2(bm.x, bm.y), rad * 0.8, Color(1, 0.85, 0.4, 0.55 * (1.0 - pr * 2.0)))
+        draw_arc(Vector2(bm.x, bm.y), rad, 0, TAU, 24, Color(1, 0.6, 0.2, bm.life / 0.35), 10.0)
+        draw_arc(Vector2(bm.x, bm.y), rad * 0.7, 0, TAU, 20, Color(1, 1, 0.8, bm.life / 0.35 * 0.7), 4.0)
     draw_drops()
     # 주방장 식칼과 떨어질 자리 그림자
     for s in g.shots:
@@ -236,6 +240,18 @@ func draw_enemies() -> void:
         var hat = String(e.get("hat", ""))
         if kind == "cone" and int(e.hp) * 2 > int(e.hp0): hat = "cone"
         if kind == "healer": hat = "nurse"
+        if kind == "bucket" and int(e.armor) > 0: hat = "bucket"
+        if kind == "ninja": hat = "ninja"
+        if kind == "clown": hat = "clown"
+        if kind == "mummy":
+            var bt = g.sprites.tex["hat_bandage"]
+            draw_texture_rect(bt, Rect2(foot.x - size * 0.39, foot.y - size, size * 0.78, size), false)
+        if kind == "gold":
+            for k in range(4):
+                var a = g.t * 4.0 + k * TAU / 4.0
+                rect(p.x + cos(a) * size * 0.45, foot.y - size * 0.6 + sin(a) * size * 0.35, 4, 4, Color("fff4b0"))
+        if kind == "icy":
+            draw_circle(Vector2(p.x, foot.y - size * 0.5), size * 0.55, Color(0.6, 0.85, 1.0, 0.18))
         if hat != "":
             var ht = g.sprites.tex.get("hat_" + hat)
             if ht:
@@ -248,7 +264,16 @@ func draw_enemies() -> void:
             for k in range(3): rect(p.x - size * 0.3 + k * size * 0.3, foot.y + 2 + k * 3, size * 0.2, 3, Color(1, 0.8, 0.4, 0.7))
         if kind == "giant":
             rect(p.x - size * 0.45, foot.y - 2, size * 0.9, 3, Color(0.5, 0.4, 0.3, 0.5 * absf(sin(g.t * 4.0))))
-        if int(e.armor) > 0:
+        # 맞는 순간 번쩍이는 별
+        if float(e.hitT) > 0.04:
+            var c0 = Vector2(p.x, foot.y - size * 0.55)
+            var rr = size * (0.35 + (0.1 - float(e.hitT)) * 3.0)
+            for k in range(6):
+                var a2 = k * TAU / 6.0 + float(e.wob)
+                draw_line(c0 + Vector2(cos(a2), sin(a2)) * rr * 0.4, c0 + Vector2(cos(a2), sin(a2)) * rr, Color(1, 0.95, 0.7, 0.9), maxf(2.0, size * 0.06))
+        if bool(e.boss) and int(e.armor) > 0:
+            draw_arc(Vector2(p.x, foot.y - size * 0.5), size * 0.62, 0, TAU, 28, Color(0.6, 0.85, 1.0, 0.8), maxf(3.0, size * 0.05))
+        if kind == "shield" and int(e.armor) > 0:
             var stx = g.sprites.tex.get("shield")
             draw_texture_rect(stx, Rect2(p.x - size * 0.3, foot.y - size * 0.62, size * 0.6, size * 0.55), false)
         if float(e.slowT) > 0: draw_rect(Rect2(foot.x - size * 0.4, foot.y - size, size * 0.8, size), Color(0.51, 0.78, 1.0, 0.4))
@@ -272,9 +297,12 @@ func draw_bullets() -> void:
     var g = game
     for b in g.bullets:
         var p = g.proj(float(b.wx), float(b.z))
-        var s = p.z * 1.35
+        var s = p.z * 1.9
         var pat = String(b.pat)
         var hc = g.hue_color(float(b.hue), 0.9, 1.0)
+        # 모든 탄 뒤에 은은한 빛
+        var glow = hc if pat != "laser" else Color(0.47, 0.94, 1.0)
+        draw_circle(Vector2(p.x, p.y), maxf(5.0, 11.0 * s), Color(glow.r, glow.g, glow.b, 0.22))
         match pat:
             "laser":
                 var blen = 34 * s
@@ -358,10 +386,32 @@ func rabbit(foot: Vector2, size: float, ph: float, pattern: String, hue: float, 
     var gy = foot.y - h * 0.78 - (size * 0.05 if flash else 0.0)
     draw_texture_rect(gun, Rect2(gx, gy, gw, gh), false)
     if flash:
-        draw_circle(Vector2(gx + gw * 0.5, gy - size * 0.06), size * 0.14, Color(1, 0.95, 0.6, 0.85))
+        var mc = g.hue_color(hue, 0.6, 1.0)
+        draw_circle(Vector2(gx + gw * 0.5, gy - size * 0.08), size * 0.3, Color(mc.r, mc.g, mc.b, 0.35))
+        draw_circle(Vector2(gx + gw * 0.5, gy - size * 0.08), size * 0.16, Color(1, 0.97, 0.75, 0.95))
 
 func draw_rabbits() -> void:
     var g = game
+    # 당근 방패 · 얼음
+    var c0 = g.proj(g.wx, 0.02)
+    if g.shields > 0:
+        draw_arc(Vector2(c0.x, c0.y), 70.0 + sin(g.t * 4.0) * 4.0, PI * 1.1, PI * 1.9, 20, Color(1, 0.6, 0.2, 0.7), 5.0)
+    if g.freeze_t > 0:
+        draw_rect(Rect2(c0.x - 90, c0.y - 60, 180, 80), Color(0.6, 0.85, 1.0, 0.25))
+    # 미사일 펫 (작은 비행 당근 드론)
+    if g.lv("pet") > 0:
+        var pp = g.pet_pos()
+        draw_rect(Rect2(pp.x - 14, pp.y - 6, 28, 12), Color("ff8a2a"))
+        draw_rect(Rect2(pp.x - 14, pp.y - 6, 28, 3), Color("ffc070"))
+        draw_rect(Rect2(pp.x + 14, pp.y - 3, 6, 6), Color("5fd35f"))
+        var spin = absf(sin(g.t * 30.0)) * 14.0
+        draw_rect(Rect2(pp.x - spin, pp.y - 12, spin * 2, 3), Color("d8deea"))
+        draw_rect(Rect2(pp.x - 3, pp.y - 3, 6, 6), Color("2a1c22"))
+    for m in g.missiles:
+        var mp = g.proj(float(m.wx), maxf(0.0, float(m.z)))
+        draw_circle(Vector2(mp.x, mp.y), 10.0 * mp.z + 3, Color(1, 0.5, 0.2, 0.35))
+        draw_rect(Rect2(mp.x - 4, mp.y - 7, 8, 14), Color("e03131"))
+        draw_rect(Rect2(mp.x - 4, mp.y - 7, 8, 4), Color("f4f4f4"))
     var info = g.weapon_info(g.weapon_lv)
     for d in far_first(g.dots):
         var size = 46.0 * float(d.s)

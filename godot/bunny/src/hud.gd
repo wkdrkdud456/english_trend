@@ -38,11 +38,12 @@ func _draw() -> void:
     var g = game
     var w = size.x
     var h = size.y
-    if g.mode != "title":
+    if g.mode not in ["title", "shop"]:
         draw_play_labels()
         draw_top()
     match g.mode:
         "title": draw_title()
+        "shop": draw_shop()
         "cards": draw_cards()
         "roulette": draw_roulette()
         "over": draw_over()
@@ -51,9 +52,9 @@ func draw_top() -> void:
     var g = game
     var w = size.x
     var bw = (w - 16 - 3 * 6 - 46) / 4.0
-    var y = 10.0
+    var y = g.top_inset
     var info = g.weapon_info(g.weapon_lv)
-    var items = [["점수", str(g.score)], ["토끼 부대", str(g.units)], [String(info.name), "Lv" + str(g.weapon_lv)], ["최고", str(g.best)]]
+    var items = [["점수", str(g.score)], ["토끼 (최대 " + str(g.unit_cap()) + ")", str(g.units)], [String(info.name), "Lv" + str(g.weapon_lv)], ["당근", str(g.run_carrots)]]
     for k in range(4):
         var r = Rect2(8 + k * (bw + 6), y, bw, 50)
         var fill = Color(0.1, 0.08, 0.22, 0.85)
@@ -76,11 +77,20 @@ func draw_top() -> void:
     for e in g.enemies:
         if not bool(e.boss): continue
         var br = Rect2(8, y + 74, w - 16, 30)
+        if g.banner.size() > 0: br.position.y += 62
         box(br, Color(0.16, 0.05, 0.12, 0.9), Color("ff6b81"))
         var k = clampf(float(e.hp) / float(e.hp0), 0.0, 1.0)
         draw_rect(Rect2(br.position + Vector2(4, 4), Vector2((br.size.x - 8) * k, br.size.y - 8)), Color("c8323c"))
         txt(String(e.get("bname", "보스")) + ("  · 갑옷 " + str(int(e.armor)) if int(e.armor) > 0 else ""), br.position.x, br.position.y + 21, 13, CREAM, br.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
         break
+    # 처음 보는 좀비 안내 띠
+    if not g.banner.is_empty():
+        var a = clampf(float(g.banner.life), 0.0, 1.0)
+        var nr = Rect2(8, y + 74, w - 16, 56)
+        box(nr, Color(0.25, 0.08, 0.2, 0.92 * a), Color(1, 0.55, 0.7, a))
+        txt("NEW!", nr.position.x + 14, nr.position.y + 34, 18, Color(1, 0.85, 0.2, a), -1, HORIZONTAL_ALIGNMENT_LEFT, 3)
+        txt(String(g.banner.name), nr.position.x + 72, nr.position.y + 25, 16, Color(1, 0.96, 0.9, a))
+        txt(String(g.banner.line), nr.position.x + 72, nr.position.y + 45, 12, Color(1, 0.8, 0.88, a), nr.size.x - 84)
 
 func draw_play_labels() -> void:
     var g = game
@@ -105,7 +115,7 @@ func draw_title() -> void:
     var g = game
     var w = size.x
     var h = size.y
-    var r = Rect2(20, h * 0.16, w - 40, 470)
+    var r = Rect2(20, maxf(g.top_inset + 10, h * 0.12), w - 40, 470)
     card_panel(r)
     var y = r.position.y + 44
     txt("토끼 VS 좀비", r.position.x, y, 15, PINK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 40
@@ -116,18 +126,20 @@ func draw_title() -> void:
         "무기 100종 × 1000레벨! 당근총부터",
         "  지옥 화염방사기·용의 숨결·우주최강 파멸포까지",
         "보스를 잡으면 보상 카드 3장 중 선택!",
-        "좀비 8종: 방패병·폭탄맨·분열좀비·점퍼…",
+        "좀비 21종 + 보스 6종: 닌자·유령·거인·광대…",
         "빨간 게이트 조심: ÷2 토끼, 무기 -N, 무기 ÷2",
         "피버 게이지를 채우면 FEVER TIME!",
-        "아이템 드랍 & 대습격까지. 각오하세요!",
+        "당근 코인을 모아 자석·미사일 펫·방패로 강화!",
     ]
     for line in lines:
         txt(line, r.position.x + 22, y, 13, CREAM, r.size.x - 44); y += 24
     y += 6
     txt("좌우로 끌어서 부대를 움직여요 · 총은 자동 발사", r.position.x, y, 12, Color("a8a0e0"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
     button("start", "시작!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 24)
-    if g.best > 0: txt("최고 기록 " + str(g.best) + "점", 0, r.end.y + 34, 15, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 3)
-    button("sound", "소리 켜짐" if g.sound_on else "소리 꺼짐", Rect2(w / 2 - 70, r.end.y + 52, 140, 44), Color("3a2f6a"), 14, CREAM)
+    if g.best > 0: txt("최고 기록 " + str(g.best) + "점  ·  당근 " + str(g.carrots) + "개", 0, r.end.y + 34, 15, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    var bw2 = (w - 52) / 2.0
+    button("shop", "당근 강화소", Rect2(20, r.end.y + 52, bw2, 50), Color("ff9a3a"), 16)
+    button("sound", "소리 켜짐" if g.sound_on else "소리 꺼짐", Rect2(32 + bw2, r.end.y + 52, bw2, 50), Color("3a2f6a"), 14, CREAM)
 
 func draw_cards() -> void:
     var g = game
@@ -177,8 +189,36 @@ func draw_over() -> void:
     var info = g.weapon_info(g.weapon_lv)
     txt("최종 무기: " + String(info.name) + " Lv" + str(g.weapon_lv) + " / " + str(g.MAX_WLV), r.position.x, y, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 30
     var msg = "신기록 달성! 소현이 최고!!" if g.new_best else "최고 기록: " + str(g.best) + "점 — 소현이라면 깰 수 있어!"
-    txt(msg, r.position.x + 10, y, 14, PINK if g.new_best else CREAM, r.size.x - 20, HORIZONTAL_ALIGNMENT_CENTER)
-    button("retry", "다시 도전!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 22)
+    txt(msg, r.position.x + 10, y, 14, PINK if g.new_best else CREAM, r.size.x - 20, HORIZONTAL_ALIGNMENT_CENTER); y += 26
+    txt("당근 +" + str(g.run_carrots) + "  (모은 당근 " + str(g.carrots) + "개)", r.position.x, y, 15, Color("ff9a3a"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    button("retry", "다시 도전!", Rect2(r.position.x + 30, r.end.y - 84, r.size.x * 0.55 - 30, 60), GOLD, 20)
+    button("shop", "강화소", Rect2(r.position.x + r.size.x * 0.55 + 8, r.end.y - 84, r.size.x * 0.45 - 38, 60), Color("ff9a3a"), 18)
+
+# 당근 강화소: 판과 판 사이에 영구 강화
+func draw_shop() -> void:
+    var g = game
+    var w = size.x
+    var h = size.y
+    draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.55))
+    var y = g.top_inset + 10
+    txt("당근 강화소", 0, y + 26, 26, Color("ff9a3a"), w, HORIZONTAL_ALIGNMENT_CENTER, 4)
+    txt("가진 당근 " + str(g.carrots) + "개 · 동전을 주우면 1개, 점수 200점마다 1개", 0, y + 52, 12, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 2)
+    y += 66
+    var rowh = minf(64.0, (h - y - 90) / float(g.UPGRADES.size()))
+    for u in g.UPGRADES:
+        var id = String(u.id)
+        var l = g.lv(id)
+        var mx = int(u.max)
+        var r = Rect2(12, y, w - 24, rowh - 6)
+        box(r, Color("231a4a"), Color("8a6aff"))
+        txt(String(u.name) + "  Lv" + str(l) + "/" + str(mx), r.position.x + 14, r.position.y + 22, 15, GOLD)
+        txt(String(u.line), r.position.x + 14, r.position.y + 42, 11, Color("c8c0ff"), r.size.x - 130)
+        for k in range(mx): draw_rect(Rect2(r.position.x + 14 + k * 12, r.end.y - 10, 9, 4), Color("ff9a3a") if k < l else Color("4a3a8a"))
+        var cost = g.up_cost(id)
+        if l >= mx: txt("최고!", r.end.x - 104, r.position.y + r.size.y / 2 + 6, 15, Color("8fe36a"), 92, HORIZONTAL_ALIGNMENT_CENTER)
+        else: button("buy_" + id, "당근 " + str(cost), Rect2(r.end.x - 112, r.position.y + 8, 100, r.size.y - 16), Color("ff9a3a") if g.carrots >= cost else Color("6a6080"), 14, INK if g.carrots >= cost else CREAM)
+        y += rowh
+    button("back", "돌아가기", Rect2(w / 2 - 90, h - 76, 180, 56), GOLD, 18)
 
 # ── 입력 ──
 func hit(pos: Vector2) -> String:
@@ -190,8 +230,12 @@ func press(id: String) -> void:
     var g = game
     match id:
         "start", "retry": g.start_game()
+        "shop": g.shop_from = g.mode; g.mode = "shop"
+        "back": g.mode = "title" if g.shop_from == "title" else "over"
         "sound": g.toggle_sound()
         "card0", "card1", "card2": g.pick_card(int(id.right(1)))
+        _:
+            if id.begins_with("buy_"): g.buy_up(id.trim_prefix("buy_"))
 
 func _input(event: InputEvent) -> void:
     if game == null: return
