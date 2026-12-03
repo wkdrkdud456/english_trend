@@ -1,0 +1,216 @@
+extends Control
+# 글자와 버튼은 선명한 원래 해상도로 위에 얹는다
+var game
+var font: Font
+var buttons: Dictionary = {}
+var pressed_id = ""
+var dragging = false
+
+const INK = Color("1a1430")
+const CREAM = Color("fff6e4")
+const GOLD = Color("ffd43b")
+const PINK = Color("ff8fb8")
+
+func _ready() -> void:
+    mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func txt(text: String, x: float, y: float, size: int, color: Color, width: float = -1, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, outline: int = 0) -> void:
+    if outline > 0: draw_string_outline(font, Vector2(x, y), text, align, width, size, outline, Color(0.05, 0.03, 0.1, 0.85))
+    draw_string(font, Vector2(x, y), text, align, width, size, color)
+
+# 도트 느낌 상자: 두꺼운 테두리 + 안쪽 밝은 줄
+func box(r: Rect2, fill: Color, edge: Color = Color("2a2050")) -> void:
+    draw_rect(Rect2(r.position + Vector2(0, 4), r.size), Color(0, 0, 0, 0.35))
+    draw_rect(r, edge)
+    draw_rect(Rect2(r.position + Vector2(3, 3), r.size - Vector2(6, 6)), fill)
+    draw_rect(Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 3)), fill.lightened(0.18))
+
+func button(id: String, label: String, r: Rect2, fill: Color, size: int = 18, fg: Color = INK) -> void:
+    var down = pressed_id == id
+    var rr = Rect2(r.position + Vector2(0, 3 if down else 0), r.size)
+    box(rr, fill.darkened(0.12) if down else fill)
+    txt(label, rr.position.x, rr.position.y + rr.size.y / 2 + size * 0.36, size, fg, rr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    buttons[id] = r
+
+func _draw() -> void:
+    if game == null or font == null: return
+    buttons.clear()
+    var g = game
+    var w = size.x
+    var h = size.y
+    if g.mode != "title":
+        draw_play_labels()
+        draw_top()
+    match g.mode:
+        "title": draw_title()
+        "cards": draw_cards()
+        "roulette": draw_roulette()
+        "over": draw_over()
+
+func draw_top() -> void:
+    var g = game
+    var w = size.x
+    var bw = (w - 16 - 3 * 6 - 46) / 4.0
+    var y = 10.0
+    var info = g.weapon_info(g.weapon_lv)
+    var items = [["점수", str(g.score)], ["토끼 부대", str(g.units)], [String(info.name), "Lv" + str(g.weapon_lv)], ["최고", str(g.best)]]
+    for k in range(4):
+        var r = Rect2(8 + k * (bw + 6), y, bw, 50)
+        var fill = Color(0.1, 0.08, 0.22, 0.85)
+        if k == 2 and g.flash_t > 0: fill = Color(0.2, 0.16, 0.36, 0.9)
+        box(r, fill, Color("4a3a8a") if k != 2 else g.hue_color(float(info.hue), 0.7, 0.9))
+        txt(String(items[k][0]), r.position.x, r.position.y + 19, 10 if k == 2 else 11, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+        var col = CREAM
+        if k == 1 and g.units <= 2: col = Color("ff6b81")
+        txt(String(items[k][1]), r.position.x, r.position.y + 41, 17, col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    var sb = Rect2(w - 50, y, 42, 50)
+    button("sound", "♪" if g.sound_on else "×", sb, Color("3a2f6a"), 20, CREAM)
+    # 피버 게이지
+    var fr = Rect2(8, y + 56, w - 16, 12)
+    draw_rect(fr, Color("2a2050"))
+    var fill_w = (g.fever_t / 6.0 if g.fever_t > 0 else g.fever / 100.0) * (fr.size.x - 4)
+    var fc = Color.from_hsv(fposmod(g.t * 2.0, 1.0), 0.7, 1.0) if g.fever_t > 0 else Color("ff922b")
+    draw_rect(Rect2(fr.position + Vector2(2, 2), Vector2(maxf(0.0, fill_w), fr.size.y - 4)), fc)
+    if g.fever_t > 0: txt("FEVER!", fr.position.x, fr.position.y + 11, 11, INK, fr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+func draw_play_labels() -> void:
+    var g = game
+    # 게이트 글씨
+    for gt in g.gates:
+        if bool(gt.used) or float(gt.z) < 0: continue
+        var pl = g.proj(float(gt.wx0), float(gt.z))
+        var pr = g.proj(float(gt.wx1), float(gt.z))
+        var gh = 64.0 * pl.z
+        var fs = maxi(9, int(round(17 * pl.z * 1.4)))
+        txt(String(gt.label), pl.x, pl.y - gh / 2 + fs * 0.36, fs, Color.WHITE, pr.x - pl.x, HORIZONTAL_ALIGNMENT_CENTER, maxi(2, int(fs / 5)))
+    if g.units > g.VIS_CAP:
+        txt("×" + str(g.units), g.W / 2 + g.wx * g.half_w() * 0.8 - 40, g.player_y() + 62, 14, Color("ffd6e8"), 80, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    for f in g.floats:
+        var c = Color(f.color); c.a = clampf(float(f.life), 0.0, 1.0)
+        txt(String(f.txt), float(f.x) - 160, float(f.y), 20, c, 320, HORIZONTAL_ALIGNMENT_CENTER, 4)
+
+func card_panel(r: Rect2) -> void:
+    box(r, Color("231a4a"), Color("8a6aff"))
+
+func draw_title() -> void:
+    var g = game
+    var w = size.x
+    var h = size.y
+    var r = Rect2(20, h * 0.16, w - 40, 470)
+    card_panel(r)
+    var y = r.position.y + 44
+    txt("토끼 VS 좀비", r.position.x, y, 15, PINK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 40
+    txt("소현이의 토끼총 대전", r.position.x, y, 28, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4); y += 28
+    txt("by 동훈 ♥", r.position.x, y, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 34
+    var lines = [
+        "밤의 다리 위, 좀비 군단의 대행진…",
+        "무기 100종 × 1000레벨! 당근총부터",
+        "  지옥 화염방사기·용의 숨결·우주최강 파멸포까지",
+        "보스를 잡으면 보상 카드 3장 중 선택!",
+        "좀비 8종: 방패병·폭탄맨·분열좀비·점퍼…",
+        "빨간 게이트 조심: ÷2 토끼, 무기 -N, 무기 ÷2",
+        "피버 게이지를 채우면 FEVER TIME!",
+        "아이템 드랍 & 대습격까지. 각오하세요!",
+    ]
+    for line in lines:
+        txt(line, r.position.x + 22, y, 13, CREAM, r.size.x - 44); y += 24
+    y += 6
+    txt("좌우로 끌어서 부대를 움직여요 · 총은 자동 발사", r.position.x, y, 12, Color("a8a0e0"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    button("start", "시작!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 24)
+    if g.best > 0: txt("최고 기록 " + str(g.best) + "점", 0, r.end.y + 34, 15, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    button("sound", "소리 켜짐" if g.sound_on else "소리 꺼짐", Rect2(w / 2 - 70, r.end.y + 52, 140, 44), Color("3a2f6a"), 14, CREAM)
+
+func draw_cards() -> void:
+    var g = game
+    var w = size.x
+    var h = size.y
+    draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.6))
+    var r = Rect2(24, h * 0.18, w - 48, 120 + 3 * 104)
+    card_panel(r)
+    txt("보스 처치 보상!", r.position.x, r.position.y + 44, 24, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    txt("원하는 카드를 고르세요", r.position.x, r.position.y + 72, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    for k in range(g.cards.size()):
+        var c = g.cards[k]
+        var cr = Rect2(r.position.x + 18, r.position.y + 92 + k * 104, r.size.x - 36, 94)
+        var down = pressed_id == "card" + str(k)
+        box(Rect2(cr.position + Vector2(0, 3 if down else 0), cr.size), Color("fff6e4") if not down else Color("f0e4cc"), Color("ffb347"))
+        txt(String(c.t), cr.position.x + 16, cr.position.y + 32, 19, INK)
+        txt(String(c.l), cr.position.x + 16, cr.position.y + 58, 14, Color("c8323c"), cr.size.x - 28)
+        txt(String(c.s), cr.position.x + 16, cr.position.y + 80, 12, Color("5a5470"), cr.size.x - 28)
+        buttons["card" + str(k)] = cr
+
+func draw_roulette() -> void:
+    var g = game
+    var w = size.x
+    var h = size.y
+    draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.6))
+    var r = Rect2(40, h * 0.28, w - 80, 260)
+    card_panel(r)
+    txt("운명의 룰렛!", r.position.x, r.position.y + 50, 24, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    if g.roul.is_empty(): return
+    var landed = bool(g.roul.landed)
+    var pop = 1.0 + (maxf(0.0, 0.3 - float(g.roul.land_t)) * 2.0 if landed else 0.0)
+    var col = GOLD if landed else CREAM
+    txt("+" + str(int(g.roul.show)), r.position.x, r.position.y + 150, int(64 * pop), col, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 6)
+    txt(String(g.roul.msg), r.position.x, r.position.y + 212, 16, CREAM, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+func draw_over() -> void:
+    var g = game
+    var w = size.x
+    var h = size.y
+    draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.55))
+    var r = Rect2(30, h * 0.2, w - 60, 380)
+    card_panel(r)
+    var y = r.position.y + 54
+    txt("게임 오버!", r.position.x, y, 30, Color("ff8fab"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4); y += 36
+    txt("토끼 부대가 전멸했어요…", r.position.x, y, 15, CREAM, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 66
+    txt(str(g.score) + "점", r.position.x, y, 44, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5); y += 40
+    var info = g.weapon_info(g.weapon_lv)
+    txt("최종 무기: " + String(info.name) + " Lv" + str(g.weapon_lv) + " / " + str(g.MAX_WLV), r.position.x, y, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 30
+    var msg = "신기록 달성! 소현이 최고!!" if g.new_best else "최고 기록: " + str(g.best) + "점 — 소현이라면 깰 수 있어!"
+    txt(msg, r.position.x + 10, y, 14, PINK if g.new_best else CREAM, r.size.x - 20, HORIZONTAL_ALIGNMENT_CENTER)
+    button("retry", "다시 도전!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 22)
+
+# ── 입력 ──
+func hit(pos: Vector2) -> String:
+    for id in buttons:
+        if buttons[id].has_point(pos): return id
+    return ""
+
+func press(id: String) -> void:
+    var g = game
+    match id:
+        "start", "retry": g.start_game()
+        "sound": g.toggle_sound()
+        "card0", "card1", "card2": g.pick_card(int(id.right(1)))
+
+func _input(event: InputEvent) -> void:
+    if game == null: return
+    var pos = Vector2.ZERO
+    var is_down = false
+    var is_up = false
+    var is_move = false
+    if event is InputEventScreenTouch:
+        if event.index != 0: return
+        pos = event.position; is_down = event.pressed; is_up = not event.pressed
+    elif event is InputEventScreenDrag:
+        if event.index != 0: return
+        pos = event.position; is_move = true
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        pos = event.position; is_down = event.pressed; is_up = not event.pressed
+    elif event is InputEventMouseMotion:
+        pos = event.position; is_move = dragging
+    else: return
+    if is_down:
+        var id = hit(pos)
+        if id != "":
+            pressed_id = id; return
+        if game.mode == "play":
+            dragging = true; game.set_target(pos.x)
+    elif is_move and dragging:
+        game.set_target(pos.x)
+    elif is_up:
+        if pressed_id != "":
+            if hit(pos) == pressed_id: press(pressed_id)
+            pressed_id = ""
+        dragging = false

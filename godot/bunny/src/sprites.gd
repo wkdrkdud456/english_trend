@@ -1,0 +1,215 @@
+extends RefCounted
+# 토끼 부대 · 좀비 군단 도트 그림. 글자 하나가 한 칸이고, 처음 한 번 텍스처로 구워 둔다.
+
+const RABBIT = [
+    "..OO......OO..",
+    ".OWWO....OWWO.",
+    ".OWPO....OPWO.",
+    ".OWPO....OPWO.",
+    ".OWPO....OPWO.",
+    "..OWWO..OWWO..",
+    "..OWWWOOWWWO..",
+    ".OWWWWWWWWWWO.",
+    "OWWWWWWWWWWWGO",
+    "OWWWWWWWWWWGGO",
+    "OWWWWWWWWWWGGO",
+    ".OWWWWWWWWGGO.",
+    "..OSSSSSSSSO..",
+    ".OWWWWWWWWWWO.",
+    "OWWWWWWWWWWWGO",
+    "OWWWWWTTWWWWGO",
+    "OWWWWTTTTWWGGO",
+    ".OWWWWTTWWWGO.",
+    "..OFFO..OFFO..",
+    "..OOOO..OOOO..",
+]
+const RABBIT_HOP = [
+    "..OO......OO..",
+    ".OWWO....OWWO.",
+    ".OWPO....OPWO.",
+    ".OWPO....OPWO.",
+    "..OWWO..OWWO..",
+    "..OWWWOOWWWO..",
+    ".OWWWWWWWWWWO.",
+    "OWWWWWWWWWWWGO",
+    "OWWWWWWWWWWGGO",
+    "OWWWWWWWWWWGGO",
+    ".OWWWWWWWWGGO.",
+    "..OSSSSSSSSO..",
+    ".OWWWWWWWWWWO.",
+    "OWWWWWWWWWWWGO",
+    "OWWWWWTTWWWWGO",
+    "OWWWWTTTTWWGGO",
+    ".OWWWWTTWWWGO.",
+    ".OFFO....OFFO.",
+    ".OOOO....OOOO.",
+    "..............",
+]
+const ZOMBIE_A = [
+    "....OOOOOO....",
+    "...OHHHHHHO...",
+    "..OSHHHSSHSO..",
+    "..OSSSSSSSKO..",
+    "..OSEESSEEKO..",
+    "..OSSSSSSSKO..",
+    "..OSSMMMMSKO..",
+    "...OKSSSSKO...",
+    ".OOOTTTTTTOOO.",
+    "OSOTTTTTUTTOSO",
+    "OSOTTTUTTTTOSO",
+    "OKOTTTTTTTUOKO",
+    ".O.OTTTTTUO.O.",
+    "...OPPPPPPO...",
+    "...OPPOOPPO...",
+    "...OPPO.OPPO..",
+    "...OPPO..OPO..",
+    "...OOOO..OOO..",
+]
+const ZOMBIE_B = [
+    "....OOOOOO....",
+    "...OHHHHHHO...",
+    "..OSHHHSSHSO..",
+    "..OSSSSSSSKO..",
+    "..OSEESSEEKO..",
+    "..OSSSSSSSKO..",
+    "..OSSMMMMSKO..",
+    "...OKSSSSKO...",
+    ".OOOTTTTTTOOO.",
+    "OSOTTTTTUTTOSO",
+    "OSOTTTUTTTTOSO",
+    "OKOTTTTTTTUOKO",
+    ".O.OTTTTTUO.O.",
+    "...OPPPPPPO...",
+    "...OPPOOPPO...",
+    "..OPPO.OPPO...",
+    "..OPO..OPPO...",
+    "..OOO..OOOO...",
+]
+# 무기 모양 (아래가 손잡이, 위가 총구). M 본색 · D 어두운 색 · H 밝은 색 · B 쇠
+const GUNS = {
+    "single": [".BB..", ".MM..", ".MM..", "OMMHO", "OMMHO", "OMDDO", ".OD..", ".OD.."],
+    "double": ["B..B.", "M..M.", "MMMM.", "MMMMH", "MDDMH", "OMMDO", ".OD..", ".OD.."],
+    "triple": ["B.B.B", "M.M.M", "MMMMM", "MMMMH", "MDDMH", "OMMDO", ".OD..", ".OD.."],
+    "spread": ["BBBBB", ".MMM.", ".MMM.", "OMMHO", "OMMHO", "OMDDO", ".OD..", ".OD.."],
+    "minigun": ["BBBB.", "BBBB.", "MMMM.", "MMMMH", "MHHMH", "MMMMD", "OMMDO", ".OD.."],
+    "flame": [".HH..", ".MM..", "OMMO.", "MMMMM", "MDDMH", "MMMMH", "OMMMO", ".OD.."],
+    "laser": [".H...", "HMH..", ".M...", "OMMHO", "OMHHO", "OMMDO", ".OD..", ".OD.."],
+    "rocket": ["DMMD.", "MMMMD", "MBBMD", "MMMMD", "OMMDO", "OMMDO", ".OD..", ".OD.."],
+    "lightning": [".HHH.", "HMMMH", ".HHH.", "..D..", "..D..", "..D..", ".OD..", ".OD.."],
+    "ice": ["..H..", ".HMH.", "HMMMH", ".HMH.", "..D..", "..D..", ".OD..", ".OD.."],
+    "plasma": [".MMM.", "MHHMM", "MHMMM", ".MMM.", "OMMHO", "OMMDO", ".OD..", ".OD.."],
+    "tornado": ["HMMMH", ".HMH.", "..M..", ".HMH.", "..D..", "..D..", ".OD..", ".OD.."],
+    "poison": [".BB..", "OMMO.", "MHMMD", "MMMMD", "MMHMD", "OMMDO", ".OD..", ".OD.."],
+    "meteor": ["H.H.H", ".HMH.", "HMMMH", ".HMH.", "H.D.H", "..D..", ".OD..", ".OD.."],
+    "rainbow": ["RYGBV", "RYGBV", "MMMMM", "MMMMH", "MDDMH", "OMMDO", ".OD..", ".OD.."],
+}
+const CROWN = [
+    "Y..Y..Y",
+    "YY.YY.YY"
+]
+const HEART = [
+    ".PP.PP.",
+    "PWPPPPP",
+    "PPPPPPP",
+    ".PPPPP.",
+    "..PPP..",
+    "...P...",
+]
+const BOLT = [
+    "...YY",
+    "..YY.",
+    ".YYYY",
+    "..YY.",
+    ".YY..",
+    "YY...",
+]
+const COIN = [
+    ".OYYO.",
+    "OYWYYO",
+    "OYYDYO",
+    "OYYDYO",
+    "OYYYYO",
+    ".OYYO.",
+]
+const SHIELD = [
+    "OOOOOOOO",
+    "OGGGGGGO",
+    "OGHHGGGO",
+    "OGGGOGGO",
+    "OGGOOOGO",
+    ".OGGOGO.",
+    "..OGGO..",
+    "...OO...",
+]
+
+# 좀비 종류별 색 (원본 그대로)
+const SKINS = [
+    { "S": "8ac926", "K": "6aa31c", "T": "5c677d", "U": "4a5366", "P": "343a40", "E": "ff5b5b"},
+    { "S": "7bc26b", "K": "5da84e", "T": "7f5539", "U": "65412b", "P": "3d3128", "E": "ff5b5b"},
+    { "S": "9acd32", "K": "7cae1f", "T": "4a4e69", "U": "3a3d55", "P": "2b2d42", "E": "ff5b5b"},
+]
+const KIND_SKIN = {
+    "runner": { "S": "b8e04a", "K": "93bb2c", "T": "7f1d1d", "U": "5f1414", "P": "450a0a", "E": "ff3b3b"},
+    "tank": { "S": "556b2f", "K": "3f5222", "T": "26262b", "U": "1a1a1e", "P": "1a1a1e", "E": "ff5b5b"},
+    "shield": { "S": "8ac926", "K": "6aa31c", "T": "3f4a5f", "U": "2f3848", "P": "22272e", "E": "ff5b5b"},
+    "jumper": { "S": "4dd4ac", "K": "37a98a", "T": "1c5d52", "U": "144a41", "P": "123c35", "E": "7cf5de"},
+    "bomber": { "S": "f08787", "K": "d64545", "T": "7a1010", "U": "5a0808", "P": "4a0505", "E": "ffe066"},
+    "splitter": { "S": "c3f584", "K": "a4d65e", "T": "556b2f", "U": "435524", "P": "37421d", "E": "ff5b5b"},
+    "boss": { "S": "9d4edd", "K": "7b2cbf", "T": "240046", "U": "1a0033", "P": "10002b", "E": "ffd43b"},
+}
+
+var tex: Dictionary = {}
+var gun_cache: Dictionary = {}
+
+func bake(rows: Array, pal: Dictionary) -> ImageTexture:
+    var w = 0
+    for r in rows: w = maxi(w, String(r).length())
+    var img = Image.create(w, rows.size(), false, Image.FORMAT_RGBA8)
+    img.fill(Color(0, 0, 0, 0))
+    for y in range(rows.size()):
+        var row = String(rows[y])
+        for x in range(row.length()):
+            var k = row[x]
+            if pal.has(k): img.set_pixel(x, y, Color(pal[k]))
+    return ImageTexture.create_from_image(img)
+
+func build() -> void:
+    var rab = { "O": "2a1c22", "W": "fbf6ee", "G": "d8cfc4", "P": "ffb0c8", "S": "ff6b9d", "T": "ffffff", "F": "e9dccf"}
+    tex["rabbit0"] = bake(RABBIT, rab)
+    tex["rabbit1"] = bake(RABBIT_HOP, rab)
+    var white = {}
+    for k in rab: white[k] = "ffffff"
+    white["O"] = "ffffff"
+    tex["rabbit_flash"] = bake(RABBIT, white)
+    for i in range(SKINS.size()):
+        zombie_tex("normal" + str(i), SKINS[i])
+    for kind in KIND_SKIN: zombie_tex(kind, KIND_SKIN[kind])
+    tex["crown"] = bake(CROWN, { "Y": "ffd43b"})
+    tex["heart"] = bake(HEART, { "P": "ff6b9d", "W": "ffd0e0"})
+    tex["bolt"] = bake(BOLT, { "Y": "ffd43b"})
+    tex["coin"] = bake(COIN, { "O": "a87a10", "Y": "ffd43b", "W": "fff4c0", "D": "e8a904"})
+    tex["shield"] = bake(SHIELD, { "O": "4a5264", "G": "8f9aae", "H": "d8deea"})
+
+func zombie_tex(key: String, skin: Dictionary) -> void:
+    var pal = { "O": "1a1418", "H": "2a2a22", "M": "3a1a1a"}
+    for k in skin: pal[k] = skin[k]
+    tex["z_" + key + "_0"] = bake(ZOMBIE_A, pal)
+    tex["z_" + key + "_1"] = bake(ZOMBIE_B, pal)
+    var flash = pal.duplicate()
+    for k in flash: flash[k] = "ffffff"
+    tex["z_" + key + "_hit"] = bake(ZOMBIE_A, flash)
+
+# 무기는 모양(동작) × 색(hue) 마다 한 번만 굽는다
+func gun(pattern: String, hue: float) -> ImageTexture:
+    var key = pattern + ":" + str(int(hue))
+    if gun_cache.has(key): return gun_cache[key]
+    var base = Color.from_hsv(hue / 360.0, 0.72, 0.95)
+    if pattern == "rainbow": base = Color("ff6ad5")
+    var pal = { "O": "2a1c22", "M": base.to_html(false), "D": base.darkened(0.45).to_html(false), "H": base.lightened(0.5).to_html(false), "B": "9aa4ad",
+        "R": "ff4a4a", "Y": "ffd43b", "G": "5fd35f", "V": "b05aff"}
+    if pattern == "rainbow": pal["B"] = "4a8aff"
+    var rows = GUNS.get(pattern, GUNS["single"])
+    if pattern == "rainbow": rows = GUNS["rainbow"]
+    var t = bake(rows, pal)
+    gun_cache[key] = t
+    return t
