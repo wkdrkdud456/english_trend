@@ -105,6 +105,16 @@ func _draw() -> void:
         draw_arc(Vector2(bm.x, bm.y), bm.r + (bm.max - bm.r) * pr, 0, TAU, 24, Color(1, 0.7, 0.28, bm.life / 0.35), 6.0)
         if pr < 0.4: draw_circle(Vector2(bm.x, bm.y), (bm.max * 0.5) * pr, Color(1, 0.9, 0.5, 0.5))
     draw_drops()
+    # 주방장 식칼과 떨어질 자리 그림자
+    for s in g.shots:
+        var k = minf(1.0, float(s.t) / float(s.dur))
+        var land = g.proj(float(s.twx), 0.0)
+        draw_arc(Vector2(land.x, land.y + 10), 26.0 * (0.6 + k * 0.4), 0, TAU, 20, Color(1, 0.3, 0.3, 0.3 + k * 0.5), 4.0)
+        var sp = g.proj(float(s.wx), float(s.z))
+        var lift = sin(k * PI) * 160.0
+        draw_set_transform(Vector2(sp.x, sp.y - lift) / float(g.PX), g.t * 14.0, Vector2.ONE / float(g.PX))
+        rect(-14, -4, 20, 8, Color("d8deea")); rect(6, -3, 10, 6, Color("5a3a2a"))
+        draw_set_transform(Vector2.ZERO, 0, Vector2.ONE / float(g.PX))
     for gh in g.ghosts:
         var tx = g.sprites.tex.get("z_" + String(gh.skin) + "_0")
         if tx:
@@ -134,8 +144,8 @@ func far_first(arr: Array) -> Array:
 func vignette(c: Color) -> void:
     var W = game.W
     var H = game.H
-    for k in range(4):
-        var d = 14.0 + k * 14.0
+    for k in range(3):
+        var d = 6.0 + k * 6.0
         var a = c.a * (1.0 - k * 0.25)
         var col = Color(c.r, c.g, c.b, a)
         rect(0, 0, W, d, col); rect(0, H - d, W, d, col); rect(0, d, d, H - d * 2, col); rect(W - d, d, d, H - d * 2, col)
@@ -202,7 +212,7 @@ func draw_enemies() -> void:
     for e in far_first(g.enemies):
         var p = g.proj(float(e.wx), maxf(0.0, float(e.z)))
         var sc = 0.3 + float(e.scale) * 0.7 if float(e.scale) < 1 else 1.0
-        var size = maxf(10.0, float(e.rpx) * 2.9 * p.z * sc)
+        var size = maxf(14.0, float(e.rpx) * 3.6 * p.z * sc)
         var speed = 9.0 if String(e.kind) == "runner" else (8.0 if String(e.kind) == "mini" else 5.0)
         var ph = g.t * speed + float(e.wob)
         var foot = Vector2(p.x, p.y + size * 0.38)
@@ -210,14 +220,44 @@ func draw_enemies() -> void:
         if String(e.kind) == "bomber":
             var blink = 0.25 + absf(sin(ph * 3.0)) * 0.3
             draw_circle(Vector2(p.x, foot.y - size * 0.5), size * 0.5, Color(1, 0.31, 0.16, blink))
-        zombie(String(e.skin), foot, size, ph, float(e.hitT) > 0.05, e)
+        var kind = String(e.kind)
+        if kind == "balloon":
+            var bc = Vector2(p.x + size * 0.1, foot.y - size * 1.55)
+            draw_line(bc + Vector2(0, size * 0.22), Vector2(p.x + size * 0.25, foot.y - size * 0.65), Color("e8e0f0"), maxf(1.0, size * 0.03))
+            draw_circle(bc, size * 0.24, Color("ff5b8a")); draw_circle(bc + Vector2(-size * 0.07, -size * 0.07), size * 0.06, Color("ffd0e0"))
+        if kind == "ghost":
+            var fade = 0.25 if g.ghost_faded(e) else 0.85
+            var gtx = g.sprites.tex["ghost"]
+            var gw = size * 0.8
+            var fl = sin(g.t * 3.0 + float(e.wob)) * size * 0.06
+            draw_texture_rect(gtx, Rect2(p.x - gw / 2, foot.y - size + fl, gw, size * 0.92), false, Color(1, 1, 1, fade) if float(e.hitT) <= 0.05 else Color(2, 2, 2, fade))
+        else:
+            zombie(String(e.skin), foot, size, ph, float(e.hitT) > 0.05, e)
+        var hat = String(e.get("hat", ""))
+        if kind == "cone" and int(e.hp) * 2 > int(e.hp0): hat = "cone"
+        if kind == "healer": hat = "nurse"
+        if hat != "":
+            var ht = g.sprites.tex.get("hat_" + hat)
+            if ht:
+                var hw = size * 0.78
+                var hh = hw * ht.get_height() / 14.0
+                draw_texture_rect(ht, Rect2(p.x - hw / 2, foot.y - size - hh * 0.55, hw, hh), false)
+        if kind == "healer" and float(e.get("healT", 2.0)) < 0.4:
+            draw_arc(Vector2(p.x, foot.y - size * 0.5), size * (0.5 + (0.4 - float(e.healT)) * 1.5), 0, TAU, 20, Color(0.56, 0.91, 0.63, 0.7), 3.0)
+        if kind == "dasher" and float(e.get("dashing", 0.0)) > 0:
+            for k in range(3): rect(p.x - size * 0.3 + k * size * 0.3, foot.y + 2 + k * 3, size * 0.2, 3, Color(1, 0.8, 0.4, 0.7))
+        if kind == "giant":
+            rect(p.x - size * 0.45, foot.y - 2, size * 0.9, 3, Color(0.5, 0.4, 0.3, 0.5 * absf(sin(g.t * 4.0))))
         if int(e.armor) > 0:
             var stx = g.sprites.tex.get("shield")
             draw_texture_rect(stx, Rect2(p.x - size * 0.3, foot.y - size * 0.62, size * 0.6, size * 0.55), false)
         if float(e.slowT) > 0: draw_rect(Rect2(foot.x - size * 0.4, foot.y - size, size * 0.8, size), Color(0.51, 0.78, 1.0, 0.4))
         if bool(e.boss):
-            var cw = size * (0.6 if not bool(e.mega) else 0.8)
-            draw_texture_rect(g.sprites.tex.crown, Rect2(p.x - cw / 2, foot.y - size - cw * 0.35, cw, cw * 0.3), false)
+            # 보스 발밑에 도는 기운
+            var tone = { "king": Color(0.75, 0.5, 1.0), "armor": Color(0.6, 0.8, 1.0), "rider": Color(1.0, 0.3, 0.3), "split": Color(0.8, 1.0, 0.4), "witch": Color(0.5, 1.0, 0.6), "chef": Color(1, 1, 1)}.get(String(e.get("btype", "king")), Color(1, 1, 1))
+            for k in range(8):
+                var a = g.t * 2.0 + k * TAU / 8.0
+                rect(p.x + cos(a) * size * 0.55, foot.y - size * 0.5 + sin(a) * size * 0.3, 5, 5, Color(tone.r, tone.g, tone.b, 0.7))
         if float(e.burnT) > 0:
             var fl = absf(sin(g.t * 14.0 + float(e.wob)))
             rect(p.x - size * 0.12, foot.y - size * 1.05 - fl * 5, size * 0.24, size * 0.3 + fl * 4, Color(1, 0.51, 0.16, 0.6 + fl * 0.3))
@@ -232,7 +272,7 @@ func draw_bullets() -> void:
     var g = game
     for b in g.bullets:
         var p = g.proj(float(b.wx), float(b.z))
-        var s = p.z
+        var s = p.z * 1.35
         var pat = String(b.pat)
         var hc = g.hue_color(float(b.hue), 0.9, 1.0)
         match pat:
@@ -297,7 +337,7 @@ func draw_drops() -> void:
     for d in g.drops:
         var p = g.proj(float(d.wx), maxf(0.0, float(d.z)))
         var bob = sin(g.t * 5.0 + float(d.bob)) * 4 * p.z
-        var s2 = 11 * p.z * 1.8
+        var s2 = 11 * p.z * 2.4
         var key = { "heart": "heart", "weapon": "bolt"}.get(String(d.type), "coin")
         var tx = g.sprites.tex[key]
         draw_circle(Vector2(p.x, p.y - bob - 8 * p.z), s2 * 0.9, Color(1, 0.85, 0.4, 0.18))
@@ -324,7 +364,7 @@ func draw_rabbits() -> void:
     var g = game
     var info = g.weapon_info(g.weapon_lv)
     for d in far_first(g.dots):
-        var size = 34.0 * float(d.s)
+        var size = 46.0 * float(d.s)
         var hop = absf(sin(g.t * 7.0 + float(d.ph))) * size * 0.14
         var frame = 1 if hop > size * 0.07 else 0
         rabbit(Vector2(float(d.x), float(d.y) + size * 0.4 - hop), size, float(d.ph), String(info.pattern), float(info.hue), g.flash_t > 0 and bool(d.front), frame)

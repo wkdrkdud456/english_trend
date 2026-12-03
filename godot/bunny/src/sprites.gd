@@ -142,6 +142,36 @@ const SHIELD = [
     "...OO...",
 ]
 
+# 머리에 얹는 소품 (좀비 그림 위에 겹친다, 폭은 좀비와 같은 14칸)
+const HATS = {
+    "cone": ["......RR......", ".....RWWR.....", ".....RRRR.....", "....RWWWWR....", "...RRRRRRRR..."],
+    "bucket": ["...OOOOOOOO...", "...OGGGGHGO...", "...OGGGGHGO...", "..OOOOOOOOOO.."],
+    "nurse": ["....OWWWWO....", "...OWWRWWWO...", "...OWRRRWWO...", "...OOOOOOOO..."],
+    "chef": ["...OWWOWWO....", "..OWWWWWWWO...", "...OWWWWWO....", "...OOOOOOO...."],
+    "witch": [".......OO.....", "......OPPO....", ".....OPPPPO...", "....OPPYPPPO..", "..OOOOOOOOOOO."],
+    "horns": ["WO........OW..", ".WO......OW...", "..OOOOOOOO....", "..OGGHGGGO...."],
+    "goggles": ["..............", "..............", "..............", "..............", "..OOOOOOOOOO..", "..OBBOOOBBO...", "..OOOOOOOOO..."],
+    "crown": ["..Y..Y..Y.....", "..YYYYYYY.....", "..YRYYYRY.....", "..YYYYYYY....."],
+}
+const GHOST = [
+    "....OOOOOO....",
+    "...OWWWWWWO...",
+    "..OWWWWWWWWO..",
+    "..OWEEWWEEWO..",
+    "..OWEEWWEEWO..",
+    "..OWWWWWWWWO..",
+    "..OWWWOOWWWO..",
+    ".OWWWWOOWWWWO.",
+    "OWWWWWWWWWWWWO",
+    "OWWWWWWWWWWWWO",
+    "OWWWWWWWWWWWWO",
+    "OWWWWWWWWWWWWO",
+    "OWWWWWWWWWWWWO",
+    "OWWOWWWOWWWOWO",
+    "OWO.OWO.OWO.OO",
+    ".O...O...O....",
+]
+
 # 좀비 종류별 색 (원본 그대로)
 const SKINS = [
     { "S": "8ac926", "K": "6aa31c", "T": "5c677d", "U": "4a5366", "P": "343a40", "E": "ff5b5b"},
@@ -156,6 +186,16 @@ const KIND_SKIN = {
     "bomber": { "S": "f08787", "K": "d64545", "T": "7a1010", "U": "5a0808", "P": "4a0505", "E": "ffe066"},
     "splitter": { "S": "c3f584", "K": "a4d65e", "T": "556b2f", "U": "435524", "P": "37421d", "E": "ff5b5b"},
     "boss": { "S": "9d4edd", "K": "7b2cbf", "T": "240046", "U": "1a0033", "P": "10002b", "E": "ffd43b"},
+    "cone": { "S": "a8d84a", "K": "86b432", "T": "3a6ea5", "U": "2d5682", "P": "2b2d42", "E": "ff5b5b"},
+    "healer": { "S": "b9e8a0", "K": "93c47c", "T": "f4f4f4", "U": "d0d0d8", "P": "8a9aa8", "E": "ff5b5b"},
+    "dasher": { "S": "e8c84a", "K": "c4a432", "T": "ff7a1a", "U": "d45f10", "P": "3a2a1a", "E": "ffffff"},
+    "balloon": { "S": "f4a6c8", "K": "d888aa", "T": "6a4ad0", "U": "5338a8", "P": "2b2050", "E": "ff5b5b"},
+    "giant": { "S": "7a6a3a", "K": "5e5028", "T": "4a2a1a", "U": "361e12", "P": "2a1a10", "E": "ffb020"},
+    "b_armor": { "S": "8fa0b0", "K": "6f8090", "T": "4a5464", "U": "3a4250", "P": "2a3040", "E": "6fd8ff"},
+    "b_rider": { "S": "c8e84a", "K": "a4c432", "T": "1a1a1a", "U": "101010", "P": "2a1a1a", "E": "ff3030"},
+    "b_split": { "S": "d0ff6a", "K": "a8d84a", "T": "6a8a1a", "U": "506a12", "P": "37421d", "E": "ff5bff"},
+    "b_witch": { "S": "6ad08a", "K": "4aa86a", "T": "3a1a5a", "U": "2a1044", "P": "1a0a2a", "E": "ffd43b"},
+    "b_chef": { "S": "9ad860", "K": "7ab444", "T": "f4f4f4", "U": "d0d0d8", "P": "3a3a4a", "E": "ff5b5b"},
 }
 
 var tex: Dictionary = {}
@@ -189,6 +229,9 @@ func build() -> void:
     tex["bolt"] = bake(BOLT, { "Y": "ffd43b"})
     tex["coin"] = bake(COIN, { "O": "a87a10", "Y": "ffd43b", "W": "fff4c0", "D": "e8a904"})
     tex["shield"] = bake(SHIELD, { "O": "4a5264", "G": "8f9aae", "H": "d8deea"})
+    var hp = { "R": "ff7a1a", "W": "fff4e0", "O": "1a1418", "G": "9aa4ad", "H": "d8deea", "P": "5a2a8a", "Y": "ffd43b", "B": "6fd8ff"}
+    for k in HATS: tex["hat_" + k] = bake(HATS[k], hp)
+    tex["ghost"] = bake(GHOST, { "O": "6a7a9a", "W": "e8f0ff", "E": "2a2a4a"})
 
 func zombie_tex(key: String, skin: Dictionary) -> void:
     var pal = { "O": "1a1418", "H": "2a2a22", "M": "3a1a1a"}

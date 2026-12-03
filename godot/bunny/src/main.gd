@@ -103,6 +103,16 @@ var eid = 0
 var new_best = false
 var shot_gap = 0.0
 var key_dir = 0
+var shots: Array = []            # 보스가 던지는 식칼
+const BOSS_TYPES = ["king", "armor", "rider", "split", "witch", "chef"]
+const BOSS_INFO = {
+    "king": { "name": "좀비 킹", "skin": "boss", "hat": "crown", "line": "부하 좀비를 계속 불러내요"},
+    "armor": { "name": "철갑 좀비 장군", "skin": "b_armor", "hat": "horns", "line": "갑옷이 다시 차올라요 — 관통 무기가 좋아요"},
+    "rider": { "name": "폭주족 좀비", "skin": "b_rider", "hat": "goggles", "line": "부대를 끝까지 쫓아와요"},
+    "split": { "name": "분열 마왕", "skin": "b_split", "hat": "crown", "line": "쓰러지면 여섯으로 갈라져요"},
+    "witch": { "name": "좀비 마녀", "skin": "b_witch", "hat": "witch", "line": "주변 좀비를 치료하고 유령을 불러요"},
+    "chef": { "name": "좀비 주방장", "skin": "b_chef", "hat": "chef", "line": "식칼을 던져요 — 그림자를 피하세요!"},
+}
 
 # 소리
 var sfx_pool: Array = []
@@ -231,7 +241,7 @@ func player_y() -> float: return H - 150.0
 func half_w() -> float: return W * 0.55
 
 func proj(x: float, z: float) -> Vector3:
-    var s = 1.0 / (1.0 + z * 3.4)
+    var s = 1.0 / (1.0 + z * 2.3)        # 원본(3.4)보다 덜 줄여서 멀리 있는 좀비도 잘 보이게
     return Vector3(W / 2.0 + x * half_w() * s, horizon_y() + (player_y() - horizon_y()) * s, s)
 
 func x_at_y(x: float, y: float) -> float:
@@ -242,7 +252,7 @@ func new_game() -> void:
     t = 0.0; dist = 0.0; wx = 0.0; target_wx = 0.0; units = 3; dots = []; weapon_lv = 1
     fire_timer = 0.0; flash_t = 0.0
     bullets = []; enemies = []; gates = []; floats = []; parts = []; ghosts = []; booms = []; bolts = []
-    clouds = []; meteors = []; drops = []; pend = []
+    clouds = []; meteors = []; drops = []; pend = []; shots = []
     score = 0; score_frac = 0.0
     wave_t = 1.0; gate_t = 2.0; boss_t = 24.0; boss_n = 0; horde_t = 35.0; alarm_t = 0.0
     fever = 0.0; fever_t = 0.0; combo = 0; combo_t = 0.0; heart_t = 0.0; shake = 0.0
@@ -356,6 +366,12 @@ func special_kinds() -> Array:
     if t > 35: list.append("shield")
     if t > 50: list.append("bomber")
     if t > 70: list.append("splitter")
+    if t > 20: list.append("cone")
+    if t > 30: list.append("balloon")
+    if t > 40: list.append("dasher")
+    if t > 45: list.append("ghost")
+    if t > 60: list.append("healer")
+    if t > 90: list.append("giant")
     return list
 
 func make_special(kind: String, x: float, z: float, spd: float) -> void:
@@ -365,6 +381,12 @@ func make_special(kind: String, x: float, z: float, spd: float) -> void:
         "jumper": conf = { "hp": enemy_stat(1.2), "spd": spd * 0.8, "rpx": 15, "hopT": 1.0 + randf()}
         "shield": conf = { "hp": enemy_stat(1.5), "spd": spd * 0.85, "rpx": 17, "armor": 3 + int(t / 60)}
         "bomber": conf = { "hp": enemy_stat(1), "spd": spd * 1.1, "rpx": 16}
+        "cone": conf = { "hp": enemy_stat(2.2), "spd": spd * 0.9, "rpx": 16}
+        "balloon": conf = { "hp": enemy_stat(0.8), "spd": spd * 0.8, "rpx": 15}
+        "dasher": conf = { "hp": enemy_stat(1.3), "spd": spd * 0.6, "rpx": 16, "dashT": 1.0 + randf()}
+        "ghost": conf = { "hp": enemy_stat(1.2), "spd": spd * 0.9, "rpx": 16}
+        "healer": conf = { "hp": enemy_stat(1.6), "spd": spd * 0.8, "rpx": 16, "healT": 1.5}
+        "giant": conf = { "hp": enemy_stat(9), "spd": spd * 0.4, "rpx": 30}
         _: conf = { "hp": enemy_stat(2), "spd": spd * 0.75, "rpx": 19}
     conf["kind"] = kind
     queue_enemy(randf() * 0.5, x, z, conf)
@@ -424,11 +446,81 @@ func new_enemy(opts: Dictionary) -> Dictionary:
 func spawn_boss() -> void:
     boss_n += 1
     var mega = boss_n % 3 == 0
+    var bt = String(BOSS_TYPES[(boss_n - 1) % BOSS_TYPES.size()])
+    var info = BOSS_INFO[bt]
     var hp = int(round((60 + t * 3) * (1.7 if mega else 1.0)))
-    enemies.append(new_enemy({ "wx": 0.0, "z": 1.2, "rpx": 46 if mega else 38, "hp": hp, "spd": 0.075 + t * 0.0005, "kind": "boss", "boss": true, "mega": mega}))
+    var e = new_enemy({ "wx": 0.0, "z": 1.2, "rpx": 46 if mega else 38, "hp": hp, "spd": 0.075 + t * 0.0005, "kind": "boss", "boss": true, "mega": mega,
+        "btype": bt, "bname": ("메가 " if mega else "") + String(info.name), "hat": String(info.hat), "skill": 2.0})
+    e["skin"] = String(info.skin)
+    if bt == "armor":
+        e["armor"] = 12 + boss_n * 2; e["armor0"] = int(e.armor)
+    if bt == "rider":
+        e["chase"] = true; e["spd"] = float(e.spd) * 1.25
+    enemies.append(e)
     sfx("boss")
-    add_float(W / 2.0, horizon_y() + 40, "메가 보스 등장!!!" if mega else "거대 좀비 등장!!", Color("ffd43b"))
+    add_float(W / 2.0, horizon_y() + 40, String(e.bname) + " 등장!!", Color("ffd43b"))
+    add_float(W / 2.0, horizon_y() + 70, String(info.line), Color("ffb0c8"))
     if mega: alarm_t = 1.0
+
+# 보스와 특수 좀비의 행동
+func boss_act(e: Dictionary, dt: float) -> void:
+    e.skill = float(e.skill) - dt
+    var bt = String(e.btype)
+    if bt == "rider": e.wx = float(e.wx) + sin(t * 3.0) * 0.25 * dt
+    if float(e.skill) > 0: return
+    var p = proj(float(e.wx), maxf(0.0, float(e.z)))
+    match bt:
+        "king":
+            e.skill = 3.5
+            for k in range(3 + (2 if bool(e.mega) else 0)):
+                queue_enemy(k * 0.1, float(e.wx) + (k - 1) * 0.14, float(e.z) + 0.05, { "hp": enemy_stat(0.8), "spd": 0.16 + t * 0.002, "kind": "normal", "rpx": 15})
+            add_float(p.x, p.y - 60, "부하들아!", Color("c8a0ff"))
+        "armor":
+            e.skill = 5.0
+            e.armor = mini(int(e.get("armor0", 12)), int(e.armor) + 6)
+            add_float(p.x, p.y - 60, "갑옷 회복!", Color("c0c8d8")); sfx("clank")
+        "witch":
+            e.skill = 3.0
+            heal_around(e, 0.25)
+            for k in range(2): queue_enemy(k * 0.2, float(e.wx) + (k * 2 - 1) * 0.2, float(e.z) + 0.03, { "hp": enemy_stat(1.0), "spd": 0.18 + t * 0.002, "kind": "ghost", "rpx": 16})
+            add_float(p.x, p.y - 60, "히히히!", Color("8fe8a0"))
+        "chef":
+            e.skill = 2.2 if not bool(e.mega) else 1.5
+            for k in range(1 + (1 if bool(e.mega) else 0)):
+                var aim = clampf(wx + (randf() - 0.5) * 0.3, -SQUAD_MAXX, SQUAD_MAXX)
+                shots.append({ "wx": float(e.wx), "z": float(e.z), "wx0": float(e.wx), "z0": float(e.z), "twx": aim, "t": 0.0, "dur": 1.3})
+            sfx("zap")
+        _:
+            e.skill = 99.0
+
+func heal_around(src: Dictionary, frac: float) -> void:
+    for o in enemies:
+        if int(o.id) == int(src.id) or int(o.hp) <= 0: continue
+        if absf(float(o.wx) - float(src.wx)) < 0.32 and absf(float(o.z) - float(src.z)) < 0.22 and int(o.hp) < int(o.hp0):
+            o.hp = mini(int(o.hp0), int(o.hp) + maxi(1, int(ceil(int(o.hp0) * frac))))
+            var p = proj(float(o.wx), maxf(0.0, float(o.z)))
+            add_parts(p.x, p.y - 10, Color("8fe8a0"), 4, maxf(0.4, p.z))
+
+func ghost_faded(e: Dictionary) -> bool:
+    return String(e.kind) == "ghost" and fposmod(t * 0.55 + float(e.wob), 1.0) > 0.62
+
+# 주방장 식칼: 떨어지는 자리에 부대가 있으면 한 마리 잃는다
+func move_shots(dt: float, cluster_half: float) -> void:
+    for i in range(shots.size() - 1, -1, -1):
+        var s = shots[i]
+        s.t = float(s.t) + dt
+        var k = minf(1.0, float(s.t) / float(s.dur))
+        s.wx = lerpf(float(s.wx0), float(s.twx), k)
+        s.z = lerpf(float(s.z0), 0.0, k)
+        if k >= 1.0:
+            var p = proj(float(s.twx), 0.0)
+            if absf(float(s.twx) - wx) < cluster_half + 0.03:
+                units -= 1; shake = 0.25; sfx("hurt")
+                add_float(p.x, p.y - 50, "식칼에 맞았다!", Color("ff6b81"))
+                if units <= 0: game_over()
+            else:
+                add_parts(p.x, p.y, Color("c0c8d8"), 6, 1.0); sfx("clank")
+            shots.remove_at(i)
 
 # ── 보스 보상 카드 3장 ──
 func name_at(add: int) -> String:
@@ -578,8 +670,12 @@ func kill_enemy(i: int, e: Dictionary) -> void:
         for k in range(2):
             enemies.append(new_enemy({ "wx": float(e.wx) + (-0.07 if k == 0 else 0.07), "z": float(e.z) + 0.02, "rpx": 11, "hp": hp2, "spd": float(e.spd) * 1.3, "kind": "mini", "scale": 1.0}))
         add_float(p.x, p.y, "분열!!", Color("c3f584"))
+    if bool(e.boss) and String(e.get("btype", "")) == "split":
+        for k in range(6):
+            enemies.append(new_enemy({ "wx": float(e.wx) + (k - 2.5) * 0.08, "z": float(e.z) + 0.03 * (k % 2), "rpx": 13, "hp": maxi(2, int(int(e.hp0) * 0.08)), "spd": 0.2 + t * 0.002, "kind": "splitter", "scale": 1.0}))
+        add_float(p.x, p.y + 30, "여섯으로 갈라졌다!!", Color("d0ff6a"))
     if bool(e.boss):
-        add_float(p.x, p.y, "보스 처치!! 무기를 고르세요!", Color("ffd43b"))
+        add_float(p.x, p.y, String(e.get("bname", "보스")) + " 처치!! 보상을 고르세요!", Color("ffd43b"))
         units = mini(UNIT_CAP, units + 2)
         card_wait = 0.45; card_mega = bool(e.mega)
     elif combo > 0 and combo % 10 == 0:
@@ -706,6 +802,8 @@ func update(dt: float) -> void:
     if combo_t <= 0: combo = 0
     move_enemies(dt, cluster_half)
     if over: return
+    move_shots(dt, cluster_half)
+    if over: return
     # 위기 심장박동
     if units <= 2 and units > 0:
         heart_t -= dt
@@ -831,6 +929,19 @@ func move_enemies(dt: float, cluster_half: float) -> void:
         e.z = float(e.z) - float(e.spd) * spd_mul * dt
         e.wx = float(e.wx) + sin(t * 2.2 + float(e.wob)) * 0.05 * dt
         if bool(e.chase): e.wx = float(e.wx) + (wx - float(e.wx)) * 0.55 * dt
+        match String(e.kind):
+            "boss": boss_act(e, dt)
+            "balloon": e.wx = float(e.wx) + cos(t * 1.5 + float(e.wob)) * 0.35 * dt
+            "dasher":
+                e.dashT = float(e.get("dashT", 1.0)) - dt
+                if float(e.dashT) <= 0:
+                    e.dashT = 2.4; e["dashing"] = 0.35
+                if float(e.get("dashing", 0.0)) > 0:
+                    e.dashing = float(e.dashing) - dt; e.z = float(e.z) - float(e.spd) * 3.5 * dt
+            "healer":
+                e.healT = float(e.get("healT", 2.0)) - dt
+                if float(e.healT) <= 0:
+                    e.healT = 2.0; heal_around(e, 0.2)
         if String(e.kind) == "jumper":
             e.hopT = float(e.hopT) - dt
             if float(e.hopT) <= 0:
@@ -843,6 +954,7 @@ func move_enemies(dt: float, cluster_half: float) -> void:
                 e.burnTick = 0.5; e.hp = int(e.hp) - 1; e.hitT = 0.05
         var erw = float(e.rpx) / half_w() * 2.6
         var j = bullets.size() - 1
+        if ghost_faded(e): j = -1        # 유령이 흐려진 동안은 총알이 지나간다
         while j >= 0:
             var b = bullets[j]
             var hit_r = erw + (0.03 if b.has("plasma") else 0.0)
@@ -883,7 +995,7 @@ func move_enemies(dt: float, cluster_half: float) -> void:
             i = mini(i - 1, enemies.size() - 1); continue
         if float(e.z) <= 0.03:
             if absf(float(e.wx) - wx) < cluster_half + erw:
-                var dmg_map = { "boss": 10, "tank": 4, "bomber": 4, "runner": 1, "mini": 1}
+                var dmg_map = { "boss": 10, "tank": 4, "bomber": 4, "runner": 1, "mini": 1, "giant": 6, "balloon": 1, "cone": 2, "healer": 2, "dasher": 2, "ghost": 2}
                 units -= int(dmg_map.get(String(e.kind), 2))
                 shake = 0.5 if bool(e.boss) else 0.25
                 var p = proj(float(e.wx), 0.0)

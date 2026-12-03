@@ -72,6 +72,15 @@ func draw_top() -> void:
     var fc = Color.from_hsv(fposmod(g.t * 2.0, 1.0), 0.7, 1.0) if g.fever_t > 0 else Color("ff922b")
     draw_rect(Rect2(fr.position + Vector2(2, 2), Vector2(maxf(0.0, fill_w), fr.size.y - 4)), fc)
     if g.fever_t > 0: txt("FEVER!", fr.position.x, fr.position.y + 11, 11, INK, fr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    # 보스 체력 막대
+    for e in g.enemies:
+        if not bool(e.boss): continue
+        var br = Rect2(8, y + 74, w - 16, 30)
+        box(br, Color(0.16, 0.05, 0.12, 0.9), Color("ff6b81"))
+        var k = clampf(float(e.hp) / float(e.hp0), 0.0, 1.0)
+        draw_rect(Rect2(br.position + Vector2(4, 4), Vector2((br.size.x - 8) * k, br.size.y - 8)), Color("c8323c"))
+        txt(String(e.get("bname", "보스")) + ("  · 갑옷 " + str(int(e.armor)) if int(e.armor) > 0 else ""), br.position.x, br.position.y + 21, 13, CREAM, br.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+        break
 
 func draw_play_labels() -> void:
     var g = game
