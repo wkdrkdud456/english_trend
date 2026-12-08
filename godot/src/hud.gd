@@ -754,9 +754,12 @@ func draw_battle() -> void:
     progress(Rect2(32, 87, w - 136, 9), float(game.battle_hp) / game.battle_max_hp, rose)
     txt("HP  " + str(game.battle_hp) + " / " + str(game.battle_max_hp), 32, 115, 12, muted)
     button("pause", "Ⅱ", Rect2(w - 78, 28, 60, 60))
-    if game.tower_battle: button("auto_toggle", "자동 끄기" if game.auto_battle else "자동", Rect2(w - 84, 94, 72, 38), game.auto_battle, true, 12)
+    if game.tower_battle or game.wild_battle:
+        button("auto_toggle", "자동 끄기" if game.auto_battle else "자동", Rect2(w - 84, 94, 72, 38), game.auto_battle, true, 12)
+    if not game.tower_battle:
+        button("speed_toggle", "×2" if game.battle_speed > 1.5 else "×1", Rect2(w - 84, 136, 72, 34), game.battle_speed > 1.5, true, 13)
     var intent = "다음 반격: " + game.enemy_attack_name() + ("    " + marks2 if marks2 != "" else "")
-    chip(intent, Rect2(18, 140, w - 36, 34), Color("f4d8bc") if game.enemy_heavy() else cream)
+    chip(intent, Rect2(18, 140, w - (122 if not game.tower_battle else 36), 34), Color("f4d8bc") if game.enemy_heavy() else cream)
     var party_y = h - 402
     panel(Rect2(16, party_y, w - 32, 84), cream, 19)
     txt("장동훈 · 도장 " + str(game.tour.completed.count(true)), 32, party_y + 27, 17)

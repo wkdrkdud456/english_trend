@@ -329,7 +329,12 @@ var slot_win_t = 9.0             # 결과가 나온 뒤 흐른 시간 (연출용
 var slot_win_kind = 0            # 0 꽝 · 1 두 개 · 2 세 개 · 3 잭팟
 var slot_win_amt = 0
 var boss_phase = 0              # 2회차 라이벌은 한 번 쓰러지면 각성해서 다시 일어난다
-var auto_battle = false         # 도전의 탑: 알아서 싸우고 올라간다
+var auto_battle = false         # 도전의 탑·야생: 알아서 싸운다
+var auto_pref = false           # 야생 대결 자동을 켜 두었는가 (다음 대결에도 이어짐)
+var battle_speed = 1.0          # 대결 빠르기 ×1 / ×2
+var battle_event = ""           # 야생 대결 돌발 상황
+var battle_enrage = false
+var battle_bonus = 1.0
 var auto_wait = 0.0
 # 2회차부터의 이야기 — 기억이 돌아온 뒤 같은 도시를 다시 걷는다
 const CYCLE_TALK = [
@@ -2120,7 +2125,7 @@ func _process(dt: float) -> void:
                 cooking_streak = 0; order_time = 8; order_wait = 0.6
                 toast("괜찮아요. 같은 주문을 다시 준비해요.")
     elif state == "battle":
-        battle_tick(dt * (2.6 if auto_battle and tower_battle else 1.0))
+        battle_tick(dt * (2.6 if auto_battle and tower_battle else battle_speed))
         world.animate_person(hero, clock_time, 0.12)
         world.animate_person(partner, clock_time, 0.15)
         rival.get_node("Body").rotation.z = sin(clock_time * 2) * 0.04
@@ -2771,6 +2776,8 @@ func action(id: String) -> void:
             if not sound_on:
                 bgm.stop(); bgm_name = ""
         "effects": effects_on = not effects_on; sun.shadow_enabled = effects_on; save_progress()
+        "speed_toggle":
+            battle_speed = 2.0 if battle_speed < 1.5 else 1.0; stat["speed2"] = 1 if battle_speed > 1.5 else 0; sfx("click")
         "reset":
             if not reset_confirm: reset_confirm = true
             else: restart()
@@ -2811,6 +2818,8 @@ func action(id: String) -> void:
         "tower_start": start_tower()
         "auto_toggle":
             if tower_battle: auto_battle = not auto_battle
+            elif wild_battle:
+                auto_battle = not auto_battle; auto_pref = auto_battle
             auto_wait = 0.2; sfx("click")
         "battle_continue": claim_battle_win()
         "retry": begin_battle()
@@ -2889,6 +2898,24 @@ func begin_battle() -> void:
     refresh_intent()
     battle_result = "무엇을 할까요? 천천히 골라도 괜찮아요."
     if not wild_battle and not tower_battle and shadow_battle == 0: story.boss_start()
+    # 야생 대결: 자동 설정 이어 가기 + 25% 확률 돌발 상황
+    battle_event = ""; battle_enrage = false; battle_bonus = 1.0
+    if wild_battle and not legend_battle and shadow_battle == 0:
+        auto_battle = auto_pref
+        if wild_grade != 4 and randf() < 0.25:
+            battle_event = ["treasure", "angry", "sleepy", "crowd", "lucky"][randi_range(0, 4)]
+            match battle_event:
+                "treasure":
+                    battle_bonus = 2.0; battle_result = "돌발! 보물 상자를 든 몬스터 — 이기면 보상 두 배!"
+                "angry":
+                    battle_enrage = true; battle_bonus = 1.6; battle_result = "돌발! 잔뜩 화난 몬스터 — 공격 +30%, 보상 ×1.6"
+                "sleepy":
+                    battle_stun = true; battle_result = "돌발! 꾸벅꾸벅 조는 몬스터 — 첫 반격이 없어요"
+                "crowd":
+                    sohyun_gauge = 100; battle_result = "돌발! 구경꾼들의 응원 — 소현이 준비 완료!"
+                _:
+                    battle_luck += 0.3; battle_result = "돌발! 행운의 날 — 치명타 +30%"
+            pop("돌발 상황!", "enemy", "ffd84a", true)
     show_tip("battle", "대결하는 법", "'싸운다'에서 기술을 골라요. 위쪽 칩에 상대의 다음 행동이 보여요 — 강공격이면 '야근 버티기'로 막아요. 공격이 닿는 순간 화면을 톡! 하면 최대 1.5배 피해예요.")
     reset_battle_pose()
     hero.rotation.y = PI; partner.rotation.y = PI
@@ -3139,6 +3166,7 @@ func battle_tick(dt: float) -> void:
             battle_enemy_guard = battle_intent == "brace"
             var damage = enemy_damage()
             if battle_nag > 0: damage = int(ceil(damage * 0.6))
+            if battle_enrage: damage = int(ceil(damage * 1.3))
             if battle_guard: damage = maxi(1, int(ceil(damage * (0.1 if job == 3 and job_rank() >= 2 else 0.25)))) if damage > 0 else 0
             elif battle_intent == "sand": damage += 2
             if not battle_guard and battle_intent in ["chill", "gust"]: battle_energy = maxi(0, battle_energy - 1)
@@ -3360,6 +3388,7 @@ func win_battle() -> void:
         battle_reward = int(battle_reward * (1.0 + 0.1 * mini(win_streak, 10)))
     if relic("trevi"): battle_reward = int(battle_reward * 1.25)
     if not wild_battle and not tower_battle and shadow_battle == 0: battle_reward = int(battle_reward * story.boss_reward_mul())
+    battle_reward = int(battle_reward * battle_bonus)
     battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0 + cbonus("gold")) * (2.0 if battle_magnet else 1.0) * (1.25 if battle_gold_extra else 1.0))
     state = "battle_won"; battle_phase = "done"; sfx("win"); win_time = 0
     roll_drops()
@@ -3411,7 +3440,7 @@ func auto_pick() -> String:
     return "strike"
 
 func auto_tick(dt: float) -> void:
-    if not tower_battle:
+    if not tower_battle and not wild_battle:
         auto_battle = false; return
     auto_wait -= dt
     if auto_wait > 0: return
@@ -3419,7 +3448,7 @@ func auto_tick(dt: float) -> void:
         "battle_ready": auto_wait = 0.25; begin_battle()
         "battle_won": auto_wait = 0.45; claim_battle_win()
         "battle_lost":
-            auto_battle = false; toast("자동 전투가 " + str(tower_floor) + "층에서 멈췄어요.")
+            auto_battle = false; toast(("자동 전투가 " + str(tower_floor) + "층에서 멈췄어요.") if tower_battle else "자동 전투가 멈췄어요. 직접 싸워 봐요.")
         "battle":
             if battle_phase == "choose":
                 auto_wait = 0.12
@@ -3852,6 +3881,7 @@ func load_progress() -> void:
         for one in oc:
             if not owned_costumes.has(String(one)) and String(costume_of(String(one)).id) == String(one): owned_costumes.append(String(one))
     costume = String(data.get("costume", ""))
+    if data.get("stat", {}) is Dictionary: battle_speed = 2.0 if int(data.get("stat", {}).get("speed2", 0)) == 1 else 1.0
     affection = int(data.get("affection", 0))
     if not owned_costumes.has(costume): costume = ""
     pass_points = maxi(0, int(data.get("pass_points", 0))); pass_level = maxi(0, int(data.get("pass_level", 0)))
