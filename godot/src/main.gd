@@ -394,6 +394,107 @@ var battle_tray = 0             # 쟁반 방패: 남은 턴
 var battle_stun = false         # 다음 반격을 건너뛴다 (다리미 · 후추)
 var battle_magnet = false
 var battle_bell = false
+# ── 시즌2: 소현이 참전 ──
+var sohyun_gauge = 0             # 100 이 되면 소현이 기술 한 번 (턴을 쓰지 않음)
+var battle_cheer = false         # 응원: 다음 공격 +60%
+var battle_nag = 0               # 잔소리: 상대 공격 −40% 남은 턴
+var duo_t = 0.0                  # 합체기 컷인 시간
+const SOHYUN_SKILLS = [
+    { "id": "cheer", "name": "응원", "line": "기력 +2 · 다음 공격 +60%"},
+    { "id": "nag", "name": "잔소리", "line": "3턴간 상대 공격 −40% · 방어 해제"},
+    { "id": "lunch", "name": "도시락", "line": "체력 40% 회복 · 중독·안개 해제"},
+    { "id": "flash", "name": "셀카 플래시", "line": "눈부셔서 상대가 한 턴 쉬어요"},
+]
+const SOHYUN_LINES = {
+    "cheer": ["동훈아, 할 수 있어!", "내가 보고 있잖아. 힘내!", "오늘 저녁은 네가 좋아하는 거!"],
+    "nag": ["야! 우리 동훈이 건드리지 마!", "너 이리 와 봐. 앉아.", "설거지는 했니? 응?"],
+    "lunch": ["아- 해. 도시락 싸 왔어.", "먹고 해, 먹고.", "밥은 먹고 다녀야지."],
+    "flash": ["자, 웃어요~ 찰칵!", "인생샷 하나만!", "플래시 터진다!"],
+    "duo": ["가자, 동훈아!", "우리 둘이면 돼!", "이번엔 같이 가는 거야!"],
+}
+# ── 시즌2: 옷장 (동훈이 겉모습 + 작은 능력) ──
+const COSTUMES = [
+    { "id": "", "name": "도시 여행복", "line": "도시마다 바뀌는 옷", "cost": 0},
+    { "id": "suit", "name": "회사원 정장", "line": "대결 여행비 +10%", "cost": 400, "T": "2f3550", "D": "1f2438", "E": "111111", "C": ""},
+    { "id": "hanbok", "name": "설빔 한복", "line": "경험치 +10%", "cost": 600, "T": "e8e0f0", "D": "3a5a9a", "E": "f4f4f4", "C": "2a2a3a"},
+    { "id": "santa", "name": "산타 동훈", "line": "치명타 +5%", "cost": 700, "T": "d83030", "D": "d83030", "E": "2a1c18", "C": "d83030"},
+    { "id": "chef", "name": "요리사 가운", "line": "냄비 피해 +10%", "cost": 800, "T": "f4f4f4", "D": "3a3a4a", "E": "2a2a2a", "C": "f4f4f4"},
+    { "id": "space", "name": "우주복", "line": "최대 체력 +10%", "cost": 1200, "T": "d8dde8", "D": "c8cdd8", "E": "8a96a8", "C": "a8c8ff"},
+    { "id": "pajama", "name": "소현이가 사 준 잠옷", "line": "회복량 +20%", "cost": 1500, "T": "9ab8f0", "D": "9ab8f0", "E": "f0c8d8", "C": "ffd84a"},
+]
+var costume = ""
+var owned_costumes: Array = [""]
+
+func costume_of(id: String) -> Dictionary:
+    for c in COSTUMES:
+        if String(c.id) == id: return c
+    return COSTUMES[0]
+
+func wear(id: String) -> void:
+    if not owned_costumes.has(id):
+        var c = costume_of(id)
+        if String(c.id) != id: return
+        if coins < int(c.cost): sfx("bad"); toast("여행비가 " + str(int(c.cost) - coins) + "원 모자라요."); return
+        coins -= int(c.cost); owned_costumes.append(id); sfx("chest")
+    costume = id; save_progress(); chime(720)
+    toast(String(costume_of(id).name) + " 입었어요!  " + String(costume_of(id).line))
+
+func cbonus(kind: String) -> float:
+    match costume:
+        "suit": return 0.10 if kind == "gold" else 0.0
+        "hanbok": return 0.10 if kind == "xp" else 0.0
+        "santa": return 0.05 if kind == "crit" else 0.0
+        "chef": return 0.10 if kind == "soak" else 0.0
+        "space": return 0.10 if kind == "hp" else 0.0
+        "pajama": return 0.20 if kind == "heal" else 0.0
+    return 0.0
+
+# 소현이 기술: 게이지가 차면 턴을 쓰지 않고 한 번
+func sohyun_ready() -> bool:
+    return sohyun_gauge >= 100
+
+func duo_ready() -> bool:
+    return sohyun_ready() and battle_energy >= 3
+
+func duo_damage() -> int:
+    return int((dish_base(0) + dish_base(1) + dish_base(2) + salary_damage()) * 2.2 * (1.0 + 0.1 * job_rank()))
+
+func sohyun_skill(id: String) -> void:
+    if state != "battle" or battle_phase != "choose": return
+    if id == "duo":
+        if not duo_ready(): return
+    elif not sohyun_ready(): return
+    sohyun_gauge = 0; battle_menu = "main"; stat_add("sohyun")
+    var line = String(SOHYUN_LINES[id][randi_range(0, 2)])
+    match id:
+        "cheer":
+            battle_energy = mini(3, battle_energy + 2); battle_cheer = true
+            battle_result = "소현이의 응원! 기력 +2 · 다음 공격이 60% 세져요."
+            battle_fx_note = "힘내!"; battle_impact("buff", "party", 0)
+        "nag":
+            battle_nag = 3; battle_enemy_guard = false
+            battle_result = "소현이의 잔소리! 상대가 움츠러들었어요. 3턴간 공격 −40%."
+            battle_fx_note = "움찔!"; battle_impact("buff", "enemy", 0)
+        "lunch":
+            var gain = mini(int(PARTY_HP * 0.4 * (1.0 + cbonus("heal"))), PARTY_HP - health); health += gain
+            battle_poison = 0; battle_fog = false
+            battle_result = "소현이의 도시락! 체력 " + str(gain) + " 회복."
+            battle_impact("heal", "party", gain)
+        "flash":
+            battle_stun = true
+            battle_result = "찰칵! 셀카 플래시에 상대가 눈부셔해요. 다음 반격 없음."
+            battle_fx_note = "찰칵!"; battle_impact("buff", "enemy", 0); flash = 0.6
+        "duo":
+            battle_energy = 0
+            var d = amp(duo_damage())
+            battle_enemy_guard = false
+            battle_hp = maxi(0, battle_hp - d); battle_hits += 1; duo_t = 1.2
+            battle_result = "합체기 「둘이 함께!」 " + str(d) + " 피해!!"
+            battle_impact("boom", "enemy", d, true); shake = 18.0
+            stat_add("duo")
+    pop(line, "party", "ff9ec8", true)
+    save_progress()
+    if battle_hp == 0: win_battle()
 var owned_gear: Array = ["g0", "a0", "s0", "k0", "h0"]
 var equipped: Array = ["g0", "a0", "s0", "k0", "h0"]
 var bag: Dictionary = { "candy": 3}
@@ -590,7 +691,7 @@ var intro_follow_anchor = Vector3.ZERO
 var qa_callback
 
 func _ready() -> void:
-    DisplayServer.window_set_title("가라! 동훈! — 열 도시의 약속")
+    DisplayServer.window_set_title("장동훈의 모험 — 시즌2")
     if "--test-isolated" in OS.get_cmdline_user_args():
         SAVE_FILE = "res://test-progress.json"
         photo_file = "res://test-memory.png"
@@ -1398,7 +1499,7 @@ func speed_mul() -> float:
 
 func party_max() -> int:
     var base = 36 + power_stamps() * 3 + (level - 1) * 2 + gear_sum("hp") + souvenirs() * 3 + (15 * job_rank() if job == 3 else 0)
-    return int(base * (1.15 if relic("bagel") else 1.0))
+    return int(base * (1.15 if relic("bagel") else 1.0) * (1.0 + cbonus("hp")))
 
 # 1차: 레벨 10 + 기본 기술 하나 마스터
 # 2차·3차: 레벨 20·30 + 지금 차수의 직업 기술 하나 마스터 (직접 전직 버튼을 누른다)
@@ -1492,7 +1593,7 @@ func strike_hits() -> int:
     return (4 if sk("strike") >= SKILL_MAX else 3) + (1 if job == 1 and job_rank() >= 3 else 0)
 
 func crit_rate() -> float:
-    return (8 + gear_sum("crit") + (10 if job == 1 else 0) + (8 if relic("scarab") else 0)) / 100.0 + battle_luck
+    return (8 + gear_sum("crit") + (10 if job == 1 else 0) + (8 if relic("scarab") else 0)) / 100.0 + battle_luck + cbonus("crit")
 
 # 회차가 오를수록 상대가 강해진다
 # 상대 체력·피해 배율. 1회차는 도시마다 가파르게, 2회차부터는 높은 데서 시작해 완만하게 오른다
@@ -1547,7 +1648,7 @@ func guard_heal() -> int:
     return (3 + int(power_stamps() / 3) + pet_bonus("care") + (sk("guard") - 1) + (3 * job_rank() if job == 3 else 0)) * (2 if relic("zen_bell") else 1)
 
 func soak_damage() -> int:
-    return int((dish_base(0) + dish_base(1) + dish_base(2)) * (1.0 + 0.09 * (sk("soak") - 1)) * (1.0 + gear_sum("soak") / 100.0 + (0.15 * job_rank() if job == 2 else 0.0) + (0.25 if relic("aurora") else 0.0)))
+    return int((dish_base(0) + dish_base(1) + dish_base(2)) * (1.0 + 0.09 * (sk("soak") - 1)) * (1.0 + cbonus("soak") + gear_sum("soak") / 100.0 + (0.15 * job_rank() if job == 2 else 0.0) + (0.25 if relic("aurora") else 0.0)))
 
 func soap_mul() -> float:
     return 1.4 + 0.04 * (sk("soap") - 1) + gear_sum("soap") / 100.0 + (0.15 if relic("blue_dome") else 0.0)
@@ -1564,6 +1665,7 @@ func amp(damage: int) -> int:
     if battle_spicy > 0: boost += 0.4
     if relic("rival_badge") and (not wild_battle or shadow_battle > 0 or legend_battle): boost += 0.2
     if battle_charge: boost += coffee_mul() - 1.0
+    if battle_cheer: boost += 0.6
     value *= boost
     return maxi(1, int(round(value)))
 
@@ -1696,7 +1798,13 @@ func look(girl: bool) -> Dictionary:
     if job > 0:
         cap = Color([["", "f4f4f4", "7a4fc0", "9aa4ad"], ["", "ffd84a", "3a2a6a", "ffcf3a"], ["", "8fe8ff", "ff7ad0", "fff2a8"]][job_rank() - 1][job])
         if armor == 0: top = Color(["", "dfeaf4", "6a4a9a", "6f7f8f"][job])
-    return { "O": Color("2a1c18"), "S": skin, "G": glove, "H": hair2, "C": cap, "T": top, "D": Color(row[4]), "E": shoes}
+    var pants = Color(row[4])
+    # 옷장에서 고른 옷이 있으면 그 옷으로
+    if costume != "":
+        var cos = costume_of(costume)
+        top = Color(String(cos.T)); pants = Color(String(cos.D)); shoes = Color(String(cos.E))
+        if String(cos.C) != "": cap = Color(String(cos.C))
+    return { "O": Color("2a1c18"), "S": skin, "G": glove, "H": hair2, "C": cap, "T": top, "D": pants, "E": shoes}
 
 func pet_name(p: Dictionary) -> String:
     if int(p.i) == 3: return String(LEGENDS[int(p.c)].name)
@@ -1706,7 +1814,7 @@ func pet_name(p: Dictionary) -> String:
 func gain_exp(amount: int) -> void:
     if level >= LEVEL_MAX: return
     if relic("norigae"): amount = int(amount * 1.25)
-    amount = int(amount * (1.0 + gear_sum("xp") / 100.0) * (2.0 if battle_bell else 1.0))
+    amount = int(amount * (1.0 + gear_sum("xp") / 100.0 + cbonus("xp")) * (2.0 if battle_bell else 1.0))
     battle_bell = false
     xp += amount
     var gained = 0
@@ -1735,7 +1843,7 @@ func salary_damage() -> int:
     return 22 + power_stamps() * 2 + (level - 1) * 2 + gear_sum("atk") * 4 + (sk("team") - 1) * 4
 
 func candy_heal() -> int:
-    return int((16 + power_stamps() + (level - 1) + pet_bonus("care") * 3 + gear_sum("heal") * 2 + (4 if battle_food == 3 else 0)) * (1.5 if relic("olive_oil") else 1.0))
+    return int((16 + power_stamps() + (level - 1) + pet_bonus("care") * 3 + gear_sum("heal") * 2 + (4 if battle_food == 3 else 0)) * (1.5 if relic("olive_oil") else 1.0) * (1.0 + cbonus("heal")))
 
 func refresh_intent() -> void:
     if city_index == 0:
@@ -1780,6 +1888,7 @@ func _process(dt: float) -> void:
     toast_time = maxf(0, toast_time - dt); flash = maxf(0, flash - dt * 1.8)
     forge_tick(dt)
     shake = maxf(0, shake - dt * 26.0); win_time += dt
+    duo_t = maxf(0.0, duo_t - dt)
     for i in range(pops.size() - 1, -1, -1):
         pops[i].age += dt
         if pops[i].age > 1.0: pops.remove_at(i)
@@ -2363,7 +2472,7 @@ func action(id: String) -> void:
     if id.begins_with("skillup_"):
         skill_up(String(id.trim_prefix("skillup_"))); return
     if id.begins_with("shoptab_"):
-        shop_tab = clampi(int(id.trim_prefix("shoptab_")), 0, 4); sfx("click"); return
+        shop_tab = clampi(int(id.trim_prefix("shoptab_")), 0, 5); sfx("click"); return
     if id.begins_with("equip_"):
         equip_gear(String(id.trim_prefix("equip_"))); return
     if id.begins_with("enh_"):
@@ -2385,6 +2494,8 @@ func action(id: String) -> void:
         return
     if id.begins_with("buygear_"):
         buy_gear(String(id.trim_prefix("buygear_"))); return
+    if id.begins_with("wear_"):
+        wear(id.trim_prefix("wear_")); return
     if id.begins_with("buyitem_"):
         buy_item(String(id.trim_prefix("buyitem_"))); return
     if id.begins_with("useitem_"):
@@ -2457,6 +2568,9 @@ func action(id: String) -> void:
         "strike", "guard", "heal", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle": choose_battle(id)
         "pet_menu":
             if state == "battle" and battle_phase == "choose": battle_menu = "pets"
+        "sohyun_menu":
+            if state == "battle" and battle_phase == "choose": battle_menu = "sohyun"
+        "sh_cheer", "sh_nag", "sh_lunch", "sh_flash", "sh_duo": sohyun_skill(id.trim_prefix("sh_"))
         "final_battle":
             if state == "ending" and route_pos() >= 9 and final_done < cycle: meet_shadow(true)
         "base_menu":
@@ -2538,6 +2652,7 @@ func begin_battle() -> void:
     battle_poison = 0; battle_spicy = 0; battle_luck = 0.0; split_done = false; pet_used = []; last_drop = ""; last_item = ""
     survived_once = false; tap_marks = {}; guard_tap = 0.0
     battle_tray = 0; battle_stun = false; battle_magnet = false; battle_bell = false; fight_page = 0
+    sohyun_gauge = 50; battle_cheer = false; battle_nag = 0; duo_t = 0.0
     battle_hp = battle_max_hp; health = PARTY_HP; perfects = 0; battle_hits = 0
     battle_turn = 1; battle_energy = mini(3, pet_bonus("energy") + next_energy + gear_sum("en") + (1 if relic("eiffel_key") else 0)); battle_berries = bag_count("candy"); battle_guard = false
     next_energy = 0
@@ -2765,7 +2880,8 @@ func battle_tick(dt: float) -> void:
                 battle_impact("heal", "party", recovered)
         var duration = first + gap * (volley_total - 1) + 0.3 if volley else (0.95 if battle_choice in ["team", "ult", "iron", "recycle"] else 0.72)
         if battle_phase_time < duration: return
-        if battle_choice in ["strike", "team"] + NEW_SKILLS or ult_kind() in ["volley", "blast"]: battle_charge = false
+        if battle_choice in ["strike", "team"] + NEW_SKILLS or ult_kind() in ["volley", "blast"]:
+            battle_charge = false; battle_cheer = false
         if battle_hp == 0:
             win_battle(); return
         battle_fog = false
@@ -2784,6 +2900,7 @@ func battle_tick(dt: float) -> void:
             battle_hit_applied = true
             battle_enemy_guard = battle_intent == "brace"
             var damage = enemy_damage()
+            if battle_nag > 0: damage = int(ceil(damage * 0.6))
             if battle_guard: damage = maxi(1, int(ceil(damage * (0.1 if job == 3 and job_rank() >= 2 else 0.25)))) if damage > 0 else 0
             elif battle_intent == "sand": damage += 2
             if not battle_guard and battle_intent in ["chill", "gust"]: battle_energy = maxi(0, battle_energy - 1)
@@ -2821,6 +2938,7 @@ func battle_tick(dt: float) -> void:
                     "swift":
                         damage = int(damage * 1.35); trick_note = " · 두 번 연속 공격!"
             health = maxi(0, health - damage)
+            if damage > 0: sohyun_gauge = mini(100, sohyun_gauge + 12)
             if battle_reflect:
                 battle_result = "반격을 흘려보내고 " + str(back) + " 피해로 되돌려줬어요."
                 battle_impact("reflect", "enemy", back)
@@ -2960,6 +3078,8 @@ func next_turn() -> void:
     battle_turn += 1; battle_guard = false; battle_phase = "choose"; battle_phase_time = 0; refresh_intent()
     battle_spicy = maxi(0, battle_spicy - 1)
     battle_tray = maxi(0, battle_tray - 1)
+    battle_nag = maxi(0, battle_nag - 1)
+    sohyun_gauge = mini(100, sohyun_gauge + 25)
     if relic("matcha") and health < PARTY_HP: health = mini(PARTY_HP, health + maxi(1, int(PARTY_HP * 0.02)))
     if relic("taxi_meter") and randf() < 0.3: battle_energy = mini(3, battle_energy + 1); pop("미터기 +1", "party", "ffd84a")
     if foe_trick() == "shield" and battle_turn % 2 == 0: battle_enemy_guard = true
@@ -2994,7 +3114,7 @@ func win_battle() -> void:
     if wild_battle and not tower_battle and shadow_battle == 0 and not legend_battle:
         battle_reward = int(battle_reward * (1.0 + 0.1 * mini(win_streak, 10)))
     if relic("trevi"): battle_reward = int(battle_reward * 1.25)
-    battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0) * (2.0 if battle_magnet else 1.0))
+    battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0 + cbonus("gold")) * (2.0 if battle_magnet else 1.0))
     state = "battle_won"; battle_phase = "done"; sfx("win"); win_time = 0
     roll_drops()
 
@@ -3420,7 +3540,7 @@ func save_progress() -> void:
     if not ui_ready or (state == "title" and not has_save): return
     check_achievements()
     tour.store_current()
-    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily}
+    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes}
     var temp = SAVE_FILE + ".tmp"; var file = FileAccess.open(temp, FileAccess.WRITE)
     save_ok = file != null
     if not file: return
@@ -3474,6 +3594,13 @@ func load_progress() -> void:
         if not relics.has(String(one)): relics.append(String(one))
     for one in data.get("ach_done", []): ach_done.append(String(one))
     tickets = maxi(0, int(data.get("tickets", 0))); gacha_pity = maxi(0, int(data.get("gacha_pity", 0)))
+    owned_costumes = [""]
+    var oc = data.get("owned_costumes", [])
+    if oc is Array:
+        for one in oc:
+            if not owned_costumes.has(String(one)) and String(costume_of(String(one)).id) == String(one): owned_costumes.append(String(one))
+    costume = String(data.get("costume", ""))
+    if not owned_costumes.has(costume): costume = ""
     pass_points = maxi(0, int(data.get("pass_points", 0))); pass_level = maxi(0, int(data.get("pass_level", 0)))
     daily_day = String(data.get("daily_day", "")); daily = []
     var saved_daily = data.get("daily", [])
@@ -3605,6 +3732,7 @@ func restart() -> void:
     loot = {}; loot_seq = 0; final_done = -1; win_streak = 0; extra_mob = -1; shadow_battle = 0
     relics = []; stat = {}; ach_done = []; roamers.clear(); roam_pending = true
     tickets = 0; gacha_pity = 0; pass_points = 0; pass_level = 0; daily_day = ""; daily = []
+    costume = ""; owned_costumes = [""]
     job = 0; job_tier = 0; skill_view = 0; cycle = 0; legend_battle = false; gear_slot = 0; tower_battle = false; tower_best = 0; pet_page = 0; gear_lv = {}; stones = 0
     rebuild_city(); photo_file = tour.current_photo_path(); PARTY_HP = party_max(); spawn_pet()
     rival = story_rival; wild_wins = 0; wild_seen = [false, false, false]

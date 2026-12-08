@@ -450,10 +450,10 @@ func draw_forge() -> void:
 
 func draw_title() -> void:
     panel(Rect2(0, 0, w, 226), Color("fff8e8ef"), 0)
-    txt("OUR LITTLE JOURNEY", 28, 49, 12, muted)
-    txt("너와 함께,", 26, 105, 43)
-    txt("열 개의 도시.", 26, 157, 43)
-    txt("가라! 동훈!  ·  둘의 세계여행", 29, 193, 15, muted)
+    txt("SEASON 2  ·  JANG DONGHUN'S ADVENTURE", 28, 49, 12, muted)
+    txt("장동훈의", 26, 105, 43)
+    txt("모험.", 26, 157, 43)
+    txt("이번엔 소현이도 함께 싸운다  ·  시즌2", 29, 193, 15, rose)
     chip("%02d / 10     %s" % [game.route_pos() + 1, game.city().english], Rect2(w - 175, 242, 150, 34))
     if game.last_crash != "":
         panel(Rect2(16, 236, w - 32, 170), Color("c8323c"), 18)
@@ -464,7 +464,7 @@ func draw_title() -> void:
     var y = h - 350
     panel(Rect2(16, y, w - 32, 330), cream, 25)
     txt("잊었던 약속이, 다시 시작되는 곳.", 36, y + 36, 19)
-    txt("서른 가지 야생 몬스터 · 열 개의 추억 도장", 36, y + 65, 13, muted)
+    txt("NEW! 소현이 참전 · 합체기 · 옷장 · 경마장", 36, y + 65, 13, rose)
     button("start", "여행 이어가기  →" if game.has_save else "파리로 출발  →", Rect2(32, y + 88, w - 64, 62), true)
     button("intro_replay", "처음 이야기 · 조작법 보기", Rect2(32, y + 160, w - 64, 54), false, true, 14)
     button("racing_open", "번외편 · 동훈 경마장", Rect2(32, y + 222, w - 64, 54), false, true, 14)
@@ -713,6 +713,10 @@ func draw_battle() -> void:
     txt(str(game.health) + " / " + str(game.PARTY_HP), w - 103, party_y + 27, 14, rose if game.health < 13 else ink)
     progress(Rect2(32, party_y + 38, w - 64, 9), float(game.health) / game.PARTY_HP, Color("b2c481") if game.health >= 13 else rose)
     txt("기력", 32, party_y + 70, 12, muted)
+    # 소현이 게이지 (분홍 막대)
+    panel(Rect2(w - 150, party_y + 60, 118, 10), Color("f1dce4"), 4)
+    panel(Rect2(w - 150, party_y + 60, 118 * game.sohyun_gauge / 100.0, 10), Color("ff7aa8") if game.sohyun_gauge < 100 else Color.from_hsv(fposmod(game.clock_time, 1.0), 0.5, 1.0), 4)
+    txt("소현", w - 186, party_y + 70, 11, Color("c8507a"))
     for i in range(3): panel(Rect2(70 + i * 28, party_y + 57, 22, 12), gold if i < game.battle_energy else Color("e3e6d6"), 4)
     var marks = ""
     if game.battle_bomb > 0: marks += "냄비 " + str(game.battle_bomb) + "턴  "
@@ -723,7 +727,7 @@ func draw_battle() -> void:
     var y = h - 308
     panel(Rect2(16, y, w - 32, 286), cream, 24)
     txt("TURN " + str(game.battle_turn) + ("  ·  나의 선택" if game.battle_phase == "choose" else "  ·  대결 중"), 32, y + 26, 11, muted)
-    var wide_menu = game.battle_phase == "choose" and game.battle_menu in ["fight", "job", "bag"]
+    var wide_menu = game.battle_phase == "choose" and game.battle_menu in ["fight", "job", "bag", "sohyun"]
     if not wide_menu: txt("여행비 " + str(game.coins) + "원", w - 141, y + 26, 11, muted)
     para(game.battle_result, 32, y + 53, w - 64, 16, ink, 1.35)
     if game.battle_phase != "choose":
@@ -751,7 +755,10 @@ func draw_battle() -> void:
         var ready_pets = 0
         for n0 in range(game.pet_team.size()):
             if game.pet_uses_left(n0) > 0: ready_pets += 1
-        battle_command("pet_menu", "친구 기술", ("함께 걷는 친구가 없어요" if game.pet_team.is_empty() else "남은 친구 " + str(ready_pets) + " · 턴을 안 써요"), Rect2(32, y + 158, w - 64, 58), false, ready_pets > 0)
+        var half = (w - 76) / 2.0
+        battle_command("pet_menu", "친구 기술", ("친구가 없어요" if game.pet_team.is_empty() else "남은 친구 " + str(ready_pets)), Rect2(32, y + 158, half, 58), false, ready_pets > 0)
+        var sh_ok = game.sohyun_ready()
+        battle_command("sohyun_menu", "소현이 " + ("준비!" if sh_ok else str(game.sohyun_gauge) + "%"), ("합체기 가능!" if game.duo_ready() else ("턴을 안 써요" if sh_ok else "게이지가 차면 함께 싸워요")), Rect2(44 + half, y + 158, half, 58), sh_ok, sh_ok)
         battle_command("team", "월급 박치기", ("40원 필요 · 현재 " + str(game.coins) + "원" if game.coins < 40 else "기력 3 · 40원 사용"), low_left, game.battle_energy == 3 and game.coins >= 40, game.battle_energy == 3 and game.coins >= 40)
         battle_command("leave_battle", "도망간다" if game.wild_battle else "잠시 쉬기", "산책으로 돌아가기", low_right)
     elif game.battle_menu == "fight":
@@ -795,6 +802,19 @@ func draw_battle() -> void:
             txt(String(info.name) + ("  Lv." + str(game.sk(game.job_skill_id(i))) if unlocked else ""), cell.position.x + 12, cell.position.y + 24, 14, cream if ok else muted)
             txt("기력 " + str(int(info.energy)) + " · " + String(info.line) if unlocked else game.ult_lock(i), cell.position.x + 12, cell.position.y + 44, 10, cream if ok else muted)
         button("base_menu", "기본 기술", Rect2(w - 32 - 84 - 92, y + 4, 86, 40), false, true, 13)
+        button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
+    elif game.battle_menu == "sohyun":
+        # 소현이 기술 4종 + 합체기
+        for i in range(4):
+            var one = game.SOHYUN_SKILLS[i]
+            var cell = Rect2(32 + (i % 2) * (bw + 12), y + 96 + int(i / 2) * 62, bw, 58)
+            button("sh_" + String(one.id), "", cell, false, game.sohyun_ready())
+            txt(String(one.name), cell.position.x + 12, cell.position.y + 24, 15, ink)
+            txt(String(one.line), cell.position.x + 12, cell.position.y + 44, 10, muted, cell.size.x - 18)
+        var duo = Rect2(32, y + 96 + 2 * 62, w - 64, 58)
+        button("sh_duo", "", duo, true, game.duo_ready())
+        txt("합체기 「둘이 함께!」", duo.position.x + 14, duo.position.y + 24, 16, cream if game.duo_ready() else muted)
+        txt(("기력 3칸을 모두 써서 " + str(game.duo_damage()) + "+ 피해") if game.duo_ready() else "소현이 게이지 + 기력 3칸이 필요해요", duo.position.x + 14, duo.position.y + 44, 10, cream if game.duo_ready() else muted)
         button("battle_back", "← 뒤로", Rect2(w - 32 - 84, y + 4, 84, 40), false, true, 13)
     elif game.battle_menu == "pets":
         for n in range(mini(6, game.pet_team.size())):

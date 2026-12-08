@@ -32,13 +32,18 @@ src, gdir, out = sys.argv[1], sys.argv[2], sys.argv[3]
 zin = zipfile.ZipFile(src)
 gd = {f[:-3]: open(os.path.join(gdir, f), 'rb').read() for f in os.listdir(gdir) if f.endswith('.gd')}
 zo = zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED)
+# 시즌2: 앱 이름을 「장동훈의 모험 시즌2」로 (글자 수가 같아야 해서 11자)
+OLD_NAME = '가라 동훈! 세계여행'.encode('utf-16le'); NEW_NAME = '장동훈의 모험 시즌2'.encode('utf-16le')
+assert len(OLD_NAME) == len(NEW_NAME)
 for it in zin.infolist():
     n = it.filename
     if n.startswith('META-INF/') and n.rsplit('.', 1)[-1] in ('SF', 'RSA', 'DSA', 'EC', 'MF'): continue
     if n.startswith('assets/scripts/') and (n.endswith('.gdc') or n.endswith('.gd.remap')): continue
     zi = zipfile.ZipInfo(n, date_time=it.date_time)
     zi.compress_type = it.compress_type; zi.external_attr = it.external_attr
-    zo.writestr(zi, zin.read(n))
+    data = zin.read(n)
+    if n == 'resources.arsc': data = data.replace(OLD_NAME, NEW_NAME)
+    zo.writestr(zi, data)
 for b, d in sorted(gd.items()):
     zo.writestr('assets/scripts/%s.gd' % b, d)
 adir = os.path.join(os.path.dirname(gdir), 'audio')

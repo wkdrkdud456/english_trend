@@ -92,7 +92,7 @@ func draw(c) -> void:
             c.txt(d.shop, 24, 76, 26)
             c.icon_coin(Vector2(w - 96, 64), 10)
             c.txt(str(g.coins) + "원", w - 80, 71, 18, c.rose)
-            c.tabs(["shoptab_0", "shoptab_1", "shoptab_2", "shoptab_3", "shoptab_4"], ["도시락", "장비", "소모품", "뽑기", "슬롯"], g.shop_tab, 96, 0)
+            c.tabs(["shoptab_0", "shoptab_1", "shoptab_2", "shoptab_3", "shoptab_4", "shoptab_5"], ["도시락", "장비", "소모품", "뽑기", "슬롯", "옷장"], g.shop_tab, 96, 0)
             var sy = 152
             if g.shop_tab == 0:
                 var cost = 12 + g.city_index * 2
@@ -129,6 +129,26 @@ func draw(c) -> void:
                     if have: c.txt("보유 중", w - 110, gy + 34, 13, Color("3f7a32"), 86, HORIZONTAL_ALIGNMENT_RIGHT)
                     else: c.button("buygear_" + id, str(int(entry.cost)) + "원", Rect2(w - 112, gy + 9, 88, 40), false, afford, 14)
                     gy += 64
+            elif g.shop_tab == 5:
+                # 옷장: 동훈이 옷 갈아입기 (대결 모습에도 반영)
+                c.txt("동훈이 옷을 골라요. 대결할 때도 이 옷을 입어요.", 24, sy, 12, c.muted)
+                var cy2 = sy + 14
+                for one in g.COSTUMES:
+                    var cid = String(one.id)
+                    var have2 = g.owned_costumes.has(cid)
+                    var on2 = g.costume == cid
+                    var r3 = Rect2(16, cy2, w - 32, 54)
+                    c.plate(r3, Color("4a8a38") if on2 else c.ink, c.cream, 13, 3)
+                    var look2 = g.look(false)
+                    if cid != "":
+                        look2 = look2.duplicate(); look2["T"] = Color(String(one.T)); look2["D"] = Color(String(one.D))
+                    c.draw_rect(Rect2(30, cy2 + 10, 26, 18), look2.T); c.draw_rect(Rect2(30, cy2 + 28, 26, 14), look2.D)
+                    c.txt(String(one.name), 70, cy2 + 23, 15)
+                    c.txt(String(one.line), 70, cy2 + 42, 10, c.muted)
+                    if on2: c.txt("입는 중", w - 110, cy2 + 33, 13, Color("3f7a32"), 86, HORIZONTAL_ALIGNMENT_RIGHT)
+                    elif have2: c.button("wear_" + cid, "입기", Rect2(w - 112, cy2 + 8, 88, 38), false, true, 14)
+                    else: c.button("wear_" + cid, str(int(one.cost)) + "원", Rect2(w - 112, cy2 + 8, 88, 38), false, g.coins >= int(one.cost), 14)
+                    cy2 += 60
             elif g.shop_tab == 4:
                 # 행운의 슬롯: 세 칸이 차례로 멈춘다
                 var reel_w = 92.0

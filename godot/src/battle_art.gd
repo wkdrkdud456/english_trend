@@ -37,6 +37,40 @@ const BOY = [
 ".....OEEEEOOEEEEO.....",
 ".....OOOOOOOOOOOO....."
 ]
+# 시즌2: 함께 싸우는 소현이 (긴 머리 · 리본)
+const SOHYUN = [
+"......OOOOOOOOOO......",
+".....OHHHHHHHHHHO.....",
+"....OHHHHHHHHHHHHO....",
+"...OHHHLLHHHHHHHHHO...",
+"...OHHLLHHHHHHHHHHO...",
+"...OHHHHHHHHHHHHHHO...",
+"...OHHSSSSSSSSSSHHO...",
+"..OHHSSSSSSSSSSSSHHO..",
+"..OHHSSOSSSSSSOSSHHO..",
+"..OHHSSOSSSSSSOSSHHO..",
+"..OHHSRSSSSSSSSRSHHO..",
+"..OHHHSSSSMMSSSSHHHO..",
+"..OHHHHSSSSSSSSHHHHO..",
+"..OHHHHOTTTTTTOHHHHO..",
+"..OHHHOTTTTTTTTOHHHO..",
+"..OHHOTTTTTTTTTTOHHO..",
+"...OOTTTTTWWTTTTTOO...",
+"...OSTTTTTTTTTTTTSO...",
+"...OSTTTTTTTTTTTTSO...",
+"...OSSTTTTTTTTTTSSO...",
+"....OOTTTTTTTTTTOO....",
+".....ODDDDDDDDDDO.....",
+"....ODDDDDDDDDDDDO....",
+"...ODDDDDDDDDDDDDDO...",
+"...OODDDDDDDDDDDDOO...",
+".....OSSO....OSSO.....",
+".....OSSO....OSSO.....",
+".....OSSO....OSSO.....",
+"....OOEEO....OEEOO....",
+"....OEEEO....OEEEO....",
+"....OOOOO....OOOOO....",
+]
 const GHOST = [
 ".........OOOOOO.........",
 ".......OOWWWWWWOO.......",
@@ -267,6 +301,19 @@ func draw(c: Control) -> void:
             if g.wild_index == 0: enemy_palette["L"] = "d1cddc"
             sprite(c, [GHOST, PIGEON, MIME][g.wild_index], foe, 4, enemy_palette, flash)
         else: sprite(c, CHEF, foe, 4, palette, flash)
+    # 소현이: 동훈이 왼쪽 뒤에서 함께 싸운다 (게이지가 차면 콩콩 뛴다)
+    if active or g.state in ["battle_ready", "battle_won"]:
+        var gl = g.look(true)
+        var her = { "O": "2a1c18", "S": gl.S.to_html(false), "H": gl.H.to_html(false), "L": gl.H.lightened(0.3).to_html(false), "R": "ff9eb0", "M": "c8507a",
+            "T": gl.T.to_html(false), "W": "ff6b9d", "D": gl.T.darkened(0.35).to_html(false), "E": gl.E.to_html(false)}
+        var hop = absf(sin(g.clock_time * 9.0)) * 10.0 if g.sohyun_ready() else absf(sin(g.clock_time * 2.0)) * 2.0
+        var her_foot = boy + Vector2(-64, -6 - hop)
+        ground(c, boy + Vector2(-64, -4), 50)
+        sprite(c, SOHYUN, her_foot, 3, her)
+        if g.sohyun_ready() and g.effects_on:
+            for i in range(6):
+                var a3 = g.clock_time * 2.0 + i * TAU / 6.0
+                c.draw_rect(Rect2(her_foot + Vector2(cos(a3) * 40, -50 + sin(a3) * 30) - Vector2(3, 3), Vector2(6, 6)), Color("ff9ec8"))
     sprite(c, BOY, boy, 4, mine, ally_hit and fx_age < 0.1 and g.effects_on)
     job_gear(c, boy, g)
     # 강화한 무기가 손에서 빛난다 (+4 푸른빛 · +7 보랏빛 · +10 무지개)
@@ -332,6 +379,20 @@ func draw(c: Control) -> void:
             var slide = lerpf(c.w, 0.0, clampf(t / 0.2, 0, 1))
             c.txt(String(g.ult_info().name), slide, by + 6, 30, Color("fff8e8"), c.w, HORIZONTAL_ALIGNMENT_CENTER)
             c.txt(g.job_name() + " · " + str(int(g.ult_info().tier)) + "차 기술 Lv." + str(g.sk(g.job_skill_id(g.ult_index))), slide, by + 28, 12, Color("fff4cd"), c.w, HORIZONTAL_ALIGNMENT_CENTER)
+    # 합체기 컷인: 분홍 띠에 둘의 이름이 미끄러져 들어온다
+    if g.duo_t > 0:
+        var k = 1.2 - g.duo_t
+        var open2 = clampf(k / 0.15, 0, 1) * clampf(g.duo_t / 0.2, 0, 1)
+        var band2 = 96.0 * open2
+        c.draw_rect(Rect2(0, 236 - band2 / 2, c.w, band2), Color(0.85, 0.3, 0.5, 0.92))
+        c.draw_rect(Rect2(0, 236 - band2 / 2, c.w, 4), Color("fff4cd")); c.draw_rect(Rect2(0, 236 + band2 / 2 - 4, c.w, 4), Color("fff4cd"))
+        if open2 > 0.6:
+            var slide2 = lerpf(-c.w, 0.0, clampf(k / 0.25, 0, 1))
+            c.txt("동훈 ♥ 소현", slide2, 226, 16, Color("fff4cd"), c.w, HORIZONTAL_ALIGNMENT_CENTER)
+            c.txt("둘이 함께!!", -slide2, 262, 34, Color("fff8e8"), c.w, HORIZONTAL_ALIGNMENT_CENTER)
+        for i in range(14):
+            var hx = fposmod(i * 61.0 + k * 500.0, c.w)
+            c.draw_rect(Rect2(hx, 236 - band2 / 2 - 14 - (i % 3) * 8, 8, 8), Color("ff9ec8"))
     # 떠오르는 숫자
     for one in g.pops:
         var base = foe - Vector2(0, 118) if one.side == "enemy" else boy - Vector2(-34, 150)
