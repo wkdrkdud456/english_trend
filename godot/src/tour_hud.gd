@@ -19,11 +19,14 @@ func draw(c) -> void:
     match g.state:
         "arrival":
             c.panel(Rect2(0, 0, w, 150), Color("294b46ed"), 0)
-            c.txt("CHAPTER %02d / %s" % [g.route_pos() + 1, d.english], 26, 44, 13, c.gold)
+            var ch_title = g.story.chapter_title()
+            c.txt(ch_title if ch_title != "" else "CHAPTER %02d / %s" % [g.route_pos() + 1, d.english], 26, 44, 14, c.gold)
             c.txt(d.name, 24, 96, 38, c.cream); c.txt(d.subtitle, 27, 130, 17, c.cream)
-            var y = h - 330; c.panel(Rect2(0, y, w, 330), c.cream, 0)
+            var lines2 = g.story.arrival_lines()
+            if lines2.is_empty(): lines2 = d.intro
+            var y = h - 380; c.panel(Rect2(0, y, w, 380), c.cream, 0)
             var line_y = y + 35
-            for line in d.intro: line_y = c.para(line, 28, line_y, w - 56, 17, c.ink, 1.5) + 8
+            for line in lines2: line_y = c.para(String(line), 28, line_y, w - 56, 16, c.ink, 1.5) + 8
             c.button("arrival_go", "이 도시의 이야기 시작  →", Rect2(26, h - 86, w - 52, 60), true)
         "passport":
             heading(c, "둘의 여행 여권", "OUR LITTLE JOURNEY / TEN CITIES")
@@ -360,7 +363,7 @@ func ending(c) -> void:
         return
     if last:
         c.centered("열 도시의 끝. 우리의 내일은 이제 시작.", h - 290, 15, c.rose)
-        c.para(g.story.ending_line(), 26, h - 270, w - 52, 13, c.ink, 1.45)
+        if g.final_done >= g.cycle: c.para(g.story.ending_line(), 26, h - 270, w - 52, 13, c.ink, 1.45)
     c.button("passport" if last else "next_city", "열 도시의 추억 돌아보기" if last else "다음 도시, " + next_name + "(으)로 →", Rect2(24, h - 228, w - 48, 62), true)
     c.button("wander" if last else "passport", String(d.name) + "에서 조금 더 걷기" if last else "여권 · 도시별 앨범", Rect2(24, h - 154, w - 48, 60))
     c.button("new_cycle" if last else "wander", str(g.cycle + 2) + "회차 여행 떠나기 · " + ("파리부터 다시" if g.reversed_route() else "서울부터 거꾸로") if last else "이 도시에서 조금 더 걷기", Rect2(24, h - 82, w - 48, 60), false, true, 15)

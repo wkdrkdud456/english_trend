@@ -3611,6 +3611,7 @@ func finish_shadow() -> void:
         final_done = cycle; skill_points += 5; gain_stones(15); gain_exp(600); pending_pick = true
         flash = 1.0; save_progress()
         var lines = FINAL_TALK.win.duplicate()
+        lines.append_array(story.finale_lines())
         lines.append(["소현", "여행비 " + str(prize) + "원, 기술 포인트 5개, 강화석 15개! 그리고… " + str(cycle + 2) + "회차 여행이 열렸어."])
         show_dialogue(lines, "ending"); return
     tour.record()["shadow"] = true; stat_add("shadows"); pending_pick = true; add_pass(40); skill_points += 1; gain_stones(4); gain_exp(150 + route_pos() * 30)
@@ -3720,6 +3721,9 @@ func capture_memory() -> void:
         if before < int(one[1]) and stamps() + cycle * 10 >= int(one[1]): now_open.append(String(one[2]))
     if not now_open.is_empty():
         tip = { "title": "새 기능 해금!", "text": ", ".join(now_open) + " 이(가) 열렸어요. 앨리의 가게와 시작 화면에서 만나 보세요."}
+    # 본편: 사진 뒤에 다음 장이 궁금해지는 장면
+    var hook = story.hook_lines()
+    if not hook.is_empty(): show_dialogue(hook, "ending")
     sfx("chest"); save_progress()
 
 func burst(pos: Vector3, color: String, count: int = 12) -> void:
