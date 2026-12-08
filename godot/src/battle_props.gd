@@ -65,7 +65,7 @@ func sponge_tier(c: Control, p: Vector2, angle: float, tr: int, grow: float = 1.
 # 단계가 오를수록 이펙트가 커진다. 직업 기술은 그보다 더 크다.
 func power(g) -> float:
     if g.battle_choice == "ult": return 1.6 + int(g.ult_info().tier) * 0.3 + (g.job_mul() - 1.0)
-    if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"]: return [1.0, 1.25, 1.55, 1.9][g.tier(g.battle_choice)]
+    if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"] or g.is_gen(g.battle_choice): return [1.0, 1.25, 1.55, 1.9][g.tier(g.battle_choice)]
     return 1.0
 
 # 퍼져 나가는 충격파 고리
@@ -135,8 +135,10 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
     var hand = boy + Vector2(27, -48)
     var target = foe + Vector2(0, -55)
     var ult = g.battle_choice == "ult"
-    var volley = g.battle_choice in ["strike", "laundry"] or g.ult_kind() == "volley"
-    var tr = 3 if ult else g.tier(g.battle_choice) if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"] else 0
+    var gen = g.is_gen(g.battle_choice)
+    var gen_col = String(g.skill_of(g.battle_choice).get("col", "ffffff")) if gen else "ffffff"
+    var volley = g.battle_choice in ["strike", "laundry"] or g.ult_kind() == "volley" or (gen and String(g.skill_of(g.battle_choice).kind) == "multi")
+    var tr = 3 if ult else g.tier(g.battle_choice) if g.battle_choice in ["strike", "guard", "team", "soak", "soap", "coffee", "iron", "vacuum", "laundry", "recycle"] or gen else 0
     var pw = power(g)
     if phase == "player" and (volley or g.battle_choice == "team"):
 
@@ -191,6 +193,24 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
             if tr >= 2 and t > 0.12 and t < 0.5:
                 for i in range(5): spark(c, hand.lerp(target, clampf((t - 0.12) / 0.38, 0, 1)) + Vector2(-12 - i * 13, sin(i * 2.1 + t * 20) * 14), 8, "ffd84a")
             if t < 0.5: c.txt("−40원", boy.x + 46, boy.y - 125, 18, Color("9e4f4b"))
+        elif gen and String(g.skill_of(g.battle_choice).kind) in ["hit", "drain"] and t < 0.5:
+            # 시즌2 기술: 기술 색깔의 에너지 구슬이 꼬리를 그리며 날아간다
+            var u6 = clampf((t - 0.05) / 0.42, 0, 1)
+            var orb = hand.lerp(target, u6) + Vector2(0, - sin(u6 * PI) * 40)
+            for k in range(6):
+                var back = clampf(u6 - k * 0.05, 0, 1)
+                var tail = hand.lerp(target, back) + Vector2(0, - sin(back * PI) * 40)
+                var ts = (16.0 - k * 2.2) * pw
+                box(c, tail - Vector2(ts, ts) / 2, Vector2(ts, ts), gen_col if k % 2 == 0 else "ffffff")
+            c.draw_circle(orb, 16 * pw, Color(Color(gen_col), 0.35))
+            c.draw_circle(orb, 9 * pw, Color(gen_col))
+            c.draw_circle(orb, 4 * pw, Color("ffffff"))
+            aura(c, boy, t, gen_col, pw * 0.7)
+        elif gen and String(g.skill_of(g.battle_choice).kind) in ["heal", "buff"] and t < 0.7:
+            aura(c, boy, t, gen_col, pw * 1.2)
+            for k in range(int(6 + pw * 4)):
+                var a7 = k * TAU / (6 + pw * 4) + t * 4.0
+                spark(c, boy + Vector2(cos(a7) * 50 * pw, -70 + sin(a7) * 30), 10, gen_col)
         elif g.battle_choice == "iron" and t < 0.55:
             # 하늘에서 달군 다리미가 내리꽂힌다 (단계가 오를수록 크고 뜨겁다)
             var fall = clampf(t / 0.5, 0, 1)
@@ -306,7 +326,15 @@ func draw(c: Control, boy: Vector2, foe: Vector2) -> void:
     var age = 0.65 - g.battle_fx_left
     var hit = target if g.battle_fx_target == "enemy" else boy - Vector2(0, 58)
     var kind = g.battle_fx_kind
-    if kind == "sponge":
+    if kind == "gen":
+        # 시즌2 기술 명중: 기술 색 고리 · 빛줄기
+        var gc = String(g.battle_fx_color)
+        if age < 0.1 and g.effects_on: c.draw_rect(Rect2(hit.x - 80, hit.y - 80, 160, 160), Color(Color(gc), 0.35))
+        if age < 0.45:
+            ring(c, hit, 20 + age * 280 * pw, int(12 + pw * 4), maxf(4, 14 * pw - age * 30), gc)
+            ring(c, hit, 10 + age * 160 * pw, 10, maxf(3, 9 * pw - age * 20), "ffffff", 0.5)
+            rays(c, hit, 16 + age * 100, 50 + age * 330 * pw, int(8 + pw * 3), gc, 2.0 + pw * 2.0)
+    elif kind == "sponge":
         if age < 0.32:
             var count = 7 + tr * 3
             for i in range(count):

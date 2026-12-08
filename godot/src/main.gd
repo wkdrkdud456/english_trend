@@ -73,7 +73,7 @@ const LOOT_GRADES = [{ "tag": "일반", "color": "8d969e", "mul": 1.0}, { "tag":
     { "tag": "유니크", "color": "e0303c", "mul": 3.0}, { "tag": "신화", "color": "ff6ad5", "mul": 3.9}]
 const LOOT_PREFIX = ["", "빛나는 ", "영웅의 ", "전설의 ", "유니크 ", "신화의 "]
 const CITY_WORD = ["바게트", "대나무", "파피루스", "대리석", "네온", "빙하", "에게해", "안개", "파도", "한옥"]
-const BATTLE_ITEMS = ["candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot", "kimbap", "energybar", "tray", "pepper", "magnet", "bigfirework", "elixir", "goldbell"]
+const BATTLE_ITEMS = ["candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot", "kimbap", "energybar", "tray", "pepper", "magnet", "bigfirework", "elixir", "goldbell", "minikimbap", "antidote", "banana", "hotsauce", "letter", "smoke", "rocketfw", "bigumbrella", "ramen", "clover", "vitamin", "goldticket", "dynamite", "studybook", "bigcandy"]
 # 약점과 저항 (포켓몬의 상성처럼): 연타 · 냄비 · 월급 중 하나에 약하고 하나에 강하다
 const CAT_NAME = { "dish": "연타", "soak": "냄비", "money": "월급"}
 # 여행 기념품 — 큰 승리 뒤 세 개 중 하나를 고른다 (한 번 고르면 계속 효과)
@@ -103,6 +103,21 @@ const RELICS = [
     { "id": "golden_spoon", "name": "황금 숟가락", "line": "황금 몬스터가 두 배로 나와요", "color": "ffd84a"},
     { "id": "map_scrap", "name": "낡은 지도 조각", "line": "강화 성공률 +10%", "color": "b48655"},
     { "id": "rival_badge", "name": "라이벌 배지", "line": "라이벌·그림자·전설에게 피해 +20%", "color": "8a5fc0"},
+    { "id": "croissant", "name": "크루아상 봉지", "line": "대결 여행비 +15%", "color": "e0b060", "stat": { "gold": 0.15}},
+    { "id": "sakura", "name": "벚꽃 책갈피", "line": "경험치 +15%", "color": "ffb0c8", "stat": { "xp": 0.15}},
+    { "id": "hourglass2", "name": "별빛 모래시계", "line": "치명타 +6%", "color": "b0a0ff", "stat": { "crit": 0.06}},
+    { "id": "tea_set", "name": "찻잔 세트", "line": "회복량 +25%", "color": "c9a66b", "stat": { "heal": 0.25}},
+    { "id": "viking_horn", "name": "바이킹 뿔잔", "line": "최대 체력 +12%", "color": "a8703a", "stat": { "hp": 0.12}},
+    { "id": "pasta", "name": "생면 파스타", "line": "냄비 피해 +20%", "color": "f0d080", "stat": { "soak": 0.2}},
+    { "id": "snowglobe", "name": "스노글로브", "line": "여행비 +10% · 경험치 +10%", "color": "a8e0ff", "stat": { "gold": 0.1, "xp": 0.1}},
+    { "id": "pyramid", "name": "미니 피라미드", "line": "치명타 +4% · 체력 +6%", "color": "e8c27a", "stat": { "crit": 0.04, "hp": 0.06}},
+    { "id": "gondola", "name": "곤돌라 모형", "line": "회복 +15% · 체력 +6%", "color": "3f7fc0", "stat": { "heal": 0.15, "hp": 0.06}},
+    { "id": "hotdog", "name": "뉴욕 핫도그", "line": "여행비 +20%", "color": "e8553d", "stat": { "gold": 0.2}},
+    { "id": "aurora2", "name": "오로라 사진", "line": "경험치 +20%", "color": "8fe8ff", "stat": { "xp": 0.2}},
+    { "id": "bus_card", "name": "런던 교통카드", "line": "냄비 +10% · 치명타 +3%", "color": "c8323c", "stat": { "soak": 0.1, "crit": 0.03}},
+    { "id": "boomerang2", "name": "캥거루 인형", "line": "체력 +15%", "color": "c98a3c", "stat": { "hp": 0.15}},
+    { "id": "tteok", "name": "떡 한 상자", "line": "회복 +30%", "color": "f4e8d8", "stat": { "heal": 0.3}},
+    { "id": "couple_ring", "name": "커플링", "line": "모든 능력 조금씩 (+5%)", "color": "ffd84a", "stat": { "gold": 0.05, "xp": 0.05, "crit": 0.02, "hp": 0.05, "heal": 0.05, "soak": 0.05}},
 ]
 # 업적 — 해낼 때마다 보상
 const ACHS = [
@@ -133,6 +148,30 @@ const ACHS = [
     { "id": "jp1", "name": "잭팟!", "key": "jackpot", "need": 1, "sp": 1},
     { "id": "pass10", "name": "여행 패스 10", "key": "pass", "need": 10, "stones": 10},
     { "id": "pass30", "name": "여행 패스 완주", "key": "pass", "need": 30, "sp": 3},
+    { "id": "w1000", "name": "전설의 사냥꾼", "key": "wins", "need": 1000, "sp": 5},
+    { "id": "w100", "name": "야생 100승", "key": "wins", "need": 100, "coins": 1000},
+    { "id": "c500", "name": "치명타 장인", "key": "crit", "need": 500, "stones": 15},
+    { "id": "c2000", "name": "치명타의 신", "key": "crit", "need": 2000, "sp": 3},
+    { "id": "p1000", "name": "리듬 천재", "key": "perfect", "need": 1000, "sp": 3},
+    { "id": "g30", "name": "황금 사냥꾼", "key": "golden", "need": 30, "stones": 20},
+    { "id": "ga100", "name": "뽑기왕", "key": "gacha", "need": 100, "sp": 2},
+    { "id": "ga300", "name": "뽑기 중독 말기", "key": "gacha", "need": 300, "stones": 30},
+    { "id": "en10", "name": "고강화 10회", "key": "enhance5", "need": 10, "sp": 2},
+    { "id": "ch50", "name": "보물 탐험가", "key": "chests", "need": 50, "coins": 1500},
+    { "id": "pet40", "name": "동물원 원장", "key": "pets", "need": 40, "sp": 2},
+    { "id": "rel25", "name": "기념품 박물관", "key": "relics", "need": 25, "stones": 20},
+    { "id": "rel40", "name": "세계 여행 박물관", "key": "relics", "need": 40, "sp": 4},
+    { "id": "tw50", "name": "탑 50층", "key": "tower", "need": 50, "sp": 3},
+    { "id": "tw100", "name": "탑 100층", "key": "tower", "need": 100, "sp": 5},
+    { "id": "cy3", "name": "세 번째 여행", "key": "cycle", "need": 3, "sp": 3},
+    { "id": "sh10", "name": "그림자 사냥꾼", "key": "shadows", "need": 10, "sp": 2},
+    { "id": "so10", "name": "소현이와 함께", "key": "sohyun", "need": 10, "coins": 500},
+    { "id": "so100", "name": "환상의 짝꿍", "key": "sohyun", "need": 100, "sp": 2},
+    { "id": "duo1", "name": "둘이 함께!", "key": "duo", "need": 1, "stones": 5},
+    { "id": "duo30", "name": "합체기 장인", "key": "duo", "need": 30, "sp": 3},
+    { "id": "sl50", "name": "슬롯 단골", "key": "slot", "need": 50, "stones": 10},
+    { "id": "jp5", "name": "잭팟 다섯 번", "key": "jackpot", "need": 5, "sp": 2},
+    { "id": "s30", "name": "30연승", "key": "streak", "need": 30, "sp": 3},
 ]
 # 오늘의 의뢰 — 날짜가 바뀌면 세 개를 새로 뽑는다
 const QUESTS = [
@@ -174,6 +213,15 @@ const GEAR = [
     { "id": "h2", "slot": 4, "tier": 2, "name": "요리사 모자", "line": "여행비 +15% · 경험치 +15% · 체력 +6", "cost": 560, "gold": 15, "xp": 15, "hp": 6},
     { "id": "h3", "slot": 4, "tier": 3, "name": "소현이 머리띠", "line": "여행비 +25% · 경험치 +25% · 치명타 +5%", "cost": 1200, "gold": 25, "xp": 25, "crit": 5},
     { "id": "h4", "slot": 4, "tier": 3, "cycle": 1, "name": "신화의 티아라", "line": "여행비 +40% · 경험치 +40% · 기력 +1 · 2회차 전용", "cost": 2800, "gold": 40, "xp": 40, "en": 1},
+    { "id": "g5", "slot": 0, "tier": 2, "name": "강철 솔", "line": "설거지 연타 +3 · 치명타 +5%", "cost": 640, "atk": 3, "crit": 5},
+    { "id": "g6", "slot": 0, "tier": 3, "name": "황금 수세미", "line": "설거지 연타 +5 · 치명타 +8%", "cost": 1500, "atk": 5, "crit": 8},
+    { "id": "k8", "slot": 0, "icon": "slot3", "tier": 2, "name": "전기밥솥", "line": "냄비 불리기 +40% · 체력 +8", "cost": 700, "soak": 40, "hp": 8},
+    { "id": "a5", "slot": 1, "tier": 2, "name": "방수 앞치마", "line": "최대 체력 +24 · 회복 +1", "cost": 640, "hp": 24, "heal": 1},
+    { "id": "a6", "slot": 1, "tier": 3, "name": "용비늘 조끼", "line": "최대 체력 +42 · 회복 +3", "cost": 1600, "hp": 42, "heal": 3},
+    { "id": "s5", "slot": 2, "tier": 2, "name": "롤러스케이트", "line": "이동 속도 +28% · 체력 +4", "cost": 620, "spd": 28, "hp": 4},
+    { "id": "s6", "slot": 2, "tier": 3, "name": "제트 운동화", "line": "이동 속도 +40% · 체력 +8", "cost": 1500, "spd": 40, "hp": 8},
+    { "id": "h5", "slot": 4, "tier": 2, "name": "고양이 귀 머리띠", "line": "여행비 +12% · 치명타 +4%", "cost": 640, "gold": 12, "crit": 4},
+    { "id": "h6", "slot": 4, "tier": 3, "name": "황금 왕관", "line": "여행비 +30% · 경험치 +30% · 체력 +10", "cost": 1800, "gold": 30, "xp": 30, "hp": 10},
 ]
 const SLOT_NAME = ["무기 (수세미 · 냄비)", "옷", "신발", "부엌 소품", "머리 (모자 · 머리띠)"]
 # 상점 장비가 풀리는 시점: 등급(tier)마다 몇 번째 도시부터인지
@@ -386,6 +434,21 @@ const ITEMS = [
     { "id": "bigfirework", "name": "대형 불꽃놀이", "line": "방어를 무시하는 아주 큰 고정 피해", "cost": 260, "cap": 3, "unlock": 6},
     { "id": "elixir", "name": "홍삼 엑기스", "line": "체력 가득 · 중독·안개 해제 · 기력 +1", "cost": 240, "cap": 3, "unlock": 7},
     { "id": "goldbell", "name": "황금 종", "line": "이번 대결 경험치 ×2", "cost": 200, "cap": 3, "unlock": 8},
+    { "id": "minikimbap", "name": "꼬마김밥", "line": "체력 20% 회복", "cost": 40, "cap": 9, "unlock": 0, "fx": { "heal": 0.2}, "shape": "roll", "col": "3a5a3a"},
+    { "id": "antidote", "name": "해독제", "line": "중독·안개 해제 + 체력 15%", "cost": 50, "cap": 5, "unlock": 1, "fx": { "heal": 0.15, "cure": true}, "shape": "potion", "col": "8fd96a"},
+    { "id": "banana", "name": "바나나우유", "line": "체력 25% + 기력 1", "cost": 60, "cap": 6, "unlock": 1, "fx": { "heal": 0.25, "energy": 1}, "shape": "can", "col": "ffe066"},
+    { "id": "hotsauce", "name": "핫소스", "line": "이번 턴부터 다음 공격 +80%", "cost": 80, "cap": 5, "unlock": 2, "fx": { "boost": 0.8}, "shape": "potion", "col": "e03030"},
+    { "id": "letter", "name": "소현이 편지", "line": "소현이 게이지 가득!", "cost": 120, "cap": 3, "unlock": 3, "fx": { "sohyun": 100}, "shape": "letter", "col": "ff9ec8"},
+    { "id": "smoke", "name": "연막탄", "line": "상대가 한 턴 못 봐요 (반격 없음)", "cost": 110, "cap": 3, "unlock": 3, "fx": { "stun": true}, "shape": "bomb", "col": "8a8aa8"},
+    { "id": "rocketfw", "name": "로켓 폭죽", "line": "방어 무시 중간 고정 피해", "cost": 150, "cap": 4, "unlock": 4, "fx": { "dmg": 2}, "shape": "rocket", "col": "ff8a2a"},
+    { "id": "bigumbrella", "name": "큰 우산", "line": "3턴 동안 받는 피해 −60%", "cost": 140, "cap": 3, "unlock": 4, "fx": { "shield": 3}, "shape": "umbrella", "col": "3f7fc0"},
+    { "id": "ramen", "name": "컵라면", "line": "체력 50% 회복", "cost": 160, "cap": 4, "unlock": 5, "fx": { "heal": 0.5}, "shape": "can", "col": "e8553d"},
+    { "id": "clover", "name": "네잎클로버", "line": "이번 대결 치명타 +40%", "cost": 160, "cap": 3, "unlock": 5, "fx": { "luck": 0.4}, "shape": "leaf", "col": "5fae5a"},
+    { "id": "vitamin", "name": "비타민", "line": "기력 가득 + 다음 공격 +30%", "cost": 170, "cap": 3, "unlock": 6, "fx": { "energy": 3, "boost": 0.3}, "shape": "potion", "col": "ffb020"},
+    { "id": "goldticket", "name": "황금 티켓", "line": "이번 대결 여행비 ×2.5", "cost": 220, "cap": 2, "unlock": 6, "fx": { "gold": true}, "shape": "letter", "col": "ffd84a"},
+    { "id": "dynamite", "name": "다이너마이트", "line": "방어 무시 아주 큰 고정 피해", "cost": 300, "cap": 2, "unlock": 7, "fx": { "dmg": 5}, "shape": "bomb", "col": "c8323c"},
+    { "id": "studybook", "name": "참고서", "line": "이번 대결 경험치 ×2", "cost": 200, "cap": 3, "unlock": 7, "fx": { "xp": true}, "shape": "book", "col": "6a7ad0"},
+    { "id": "bigcandy", "name": "왕사탕", "line": "체력 70% 회복", "cost": 260, "cap": 3, "unlock": 8, "fx": { "heal": 0.7}, "shape": "candy", "col": "e8548c"},
 ]
 var item_page = 0               # 상점 소모품 · 가방 쪽수
 var skill_page = 0
@@ -394,7 +457,13 @@ var battle_tray = 0             # 쟁반 방패: 남은 턴
 var battle_stun = false         # 다음 반격을 건너뛴다 (다리미 · 후추)
 var battle_magnet = false
 var battle_bell = false
+var battle_gold_extra = false
 # ── 시즌2: 소현이 참전 ──
+var battle_boost2 = 0.0           # 철야 각성 같은 '다음 공격' 강화
+var battle_dot = 0                # 화상 남은 턴
+var battle_dot_dmg = 0
+var battle_fx_color = "ffffff"    # 공통 기술 이펙트 색
+var ach_page = 0
 var sohyun_gauge = 0             # 100 이 되면 소현이 기술 한 번 (턴을 쓰지 않음)
 var battle_cheer = false         # 응원: 다음 공격 +60%
 var battle_nag = 0               # 잔소리: 상대 공격 −40% 남은 턴
@@ -440,6 +509,12 @@ func wear(id: String) -> void:
     toast(String(costume_of(id).name) + " 입었어요!  " + String(costume_of(id).line))
 
 func cbonus(kind: String) -> float:
+    var r = 0.0
+    for one in RELICS:
+        if one.has("stat") and relics.has(String(one.id)): r += float(one.stat.get(kind, 0.0))
+    return r + costume_bonus(kind)
+
+func costume_bonus(kind: String) -> float:
     match costume:
         "suit": return 0.10 if kind == "gold" else 0.0
         "hanbok": return 0.10 if kind == "xp" else 0.0
@@ -513,7 +588,87 @@ const SKILLS = [
     { "id": "vacuum", "name": "청소기 흡입", "need": 15, "energy": 1},
     { "id": "laundry", "name": "빨래 돌리기", "need": 18, "energy": 2},
     { "id": "recycle", "name": "분리수거 폭탄", "need": 24, "energy": 3},
+    # ── 시즌2 기술: 아래는 공통 엔진(kind)으로 움직인다 ──
+    { "id": "sponge_rain", "name": "수세미 소나기", "need": 6, "energy": 1, "kind": "multi", "hits": 6, "mul": 0.2, "cat": "dish", "col": "f0d04a", "line": "작은 수세미 여섯 개가 쏟아져요", "say": ["비 온다, 수세미 비!", "우산 없지?", "여섯 개 간다!"]},
+    { "id": "glove", "name": "고무장갑 펀치", "need": 10, "energy": 2, "kind": "hit", "mul": 1.4, "pierce": true, "cat": "dish", "col": "ff5f8f", "line": "방어를 뚫는 묵직한 한 방", "say": ["뽀드득 펀치!", "장갑 꼈다!", "손 씻고 왔다!"]},
+    { "id": "steam", "name": "스팀 청소", "need": 14, "energy": 1, "kind": "hit", "mul": 0.7, "dot": 3, "cat": "soak", "col": "e8f4ff", "line": "뜨거운 김 + 3턴 화상", "say": ["뜨겁다, 조심!", "살균 완료!", "칙칙폭폭!"]},
+    { "id": "fridge", "name": "냉장고 문 쾅", "need": 16, "energy": 2, "kind": "hit", "mul": 1.1, "stun": 0.5, "cat": "dish", "col": "a8e0ff", "line": "50% 확률로 상대가 한 턴 얼어붙어요", "say": ["문 닫아!", "시원하지?", "냉동실로 가라!"]},
+    { "id": "mop", "name": "대걸레 휩쓸기", "need": 20, "energy": 1, "kind": "hit", "mul": 1.1, "cat": "soak", "col": "7fd0e8", "line": "넓게 휩쓰는 냄비 계열 공격", "say": ["바닥 닦는다!", "미끄러지지 마!", "쓰윽 싹!"]},
+    { "id": "rice_cooker", "name": "밥솥 폭발", "need": 22, "energy": 3, "kind": "hit", "mul": 2.6, "cat": "soak", "col": "ffcf3a", "line": "취사 완료! 아주 큰 냄비 계열 폭발", "say": ["취사가 완료되었습니다!", "쿠쿠하세요~", "밥 다 됐다!"]},
+    { "id": "manager", "name": "부장님 호출", "need": 25, "energy": 2, "kind": "hit", "mul": 0.5, "stun": 1.0, "pierce": true, "cat": "money", "col": "8a8aa8", "line": "상대가 굳어 한 턴 쉬고 방어도 풀려요", "say": ["부장님이 찾으십니다.", "회의실로 오세요.", "보고서 어디 있어?"]},
+    { "id": "overtime", "name": "철야 각성", "need": 26, "energy": 0, "kind": "buff", "boost": 1.0, "self_cost": 0.1, "col": "ff7a2a", "line": "체력 10%를 내고 다음 공격 두 배 · 기력 +1", "say": ["오늘 밤 새운다.", "커피 다섯 잔째…", "눈이 안 감겨!"]},
+    { "id": "bonus", "name": "성과급 폭탄", "need": 28, "energy": 3, "kind": "hit", "mul": 1.0, "cost": 100, "pierce": true, "cat": "money", "col": "ffd84a", "line": "100원을 던져 월급 계열 큰 피해", "say": ["올해 성과급이다!", "통장이 운다…", "받아라, 보너스!"]},
+    { "id": "vacation", "name": "휴가 신청", "need": 30, "energy": 2, "kind": "heal", "heal": 0.45, "shield": 2, "col": "8fd96a", "line": "체력 45% 회복 + 2턴간 받는 피해 −60%", "say": ["연차 씁니다!", "바다 보러 가자.", "결재 받았다!"]},
+    { "id": "family_photo", "name": "가족사진", "need": 34, "energy": 3, "kind": "drain", "mul": 2.0, "drain": 0.6, "cat": "dish", "col": "ff9ec8", "line": "큰 피해를 주고 그 60%만큼 회복", "say": ["다 같이 김치~", "소현아, 웃어!", "이게 내 힘이야."]},
+    { "id": "dishwasher", "name": "식기세척기 소환", "need": 38, "energy": 3, "kind": "multi", "hits": 10, "mul": 0.26, "cat": "dish", "col": "9fd8ff", "line": "그릇이 열 번 날아가는 대연타", "say": ["기계의 힘!", "40분 표준 코스!", "건조까지 한 번에!"]},
 ]
+const NEW_SKILLS = ["iron", "vacuum", "laundry", "recycle"]
+
+# 공통 기술 엔진을 쓰는 기술인가
+func is_gen(id: String) -> bool:
+    for one in SKILLS:
+        if String(one.id) == id: return one.has("kind")
+    return false
+
+func gen_info(id: String = "") -> Dictionary:
+    return skill_of(battle_choice if id == "" else id)
+
+func gen_lv_mul(id: String) -> float:
+    return 1.0 + 0.08 * (sk(id) - 1)
+
+func gen_base(id: String) -> float:
+    return float(three_sum() + (salary_damage() if String(gen_info(id).get("cat", "dish")) == "money" else 0))
+
+func gen_damage(id: String) -> int:
+    return maxi(1, int(gen_base(id) * float(gen_info(id).get("mul", 1.0)) * gen_lv_mul(id)))
+
+func gen_line(id: String) -> String:
+    var info = gen_info(id)
+    var head = "기력 " + str(int(info.energy)) + " · "
+    match String(info.kind):
+        "multi": head += str(int(info.hits)) + "연타 × " + str(gen_damage(id))
+        "hit", "drain": head += str(gen_damage(id)) + " 피해"
+        "heal": head += "체력 " + str(int(float(info.heal) * 100)) + "%"
+        "buff": head += "다음 공격 ×" + str(snappedf(1.0 + float(info.boost) * gen_lv_mul(id), 0.1))
+    return head + " · " + String(info.line)
+
+# 한 방 계열 공격 (multi 는 연타 쪽에서 처리)
+func gen_act() -> void:
+    var id = battle_choice
+    var info = gen_info(id)
+    var cat = String(info.get("cat", "dish"))
+    var lucky = randf() < crit_rate()
+    var tap = float(tap_marks.get(0, 1.0))
+    match String(info.kind):
+        "hit", "drain":
+            var d = amp(int(round(gen_damage(id) * type_mul(cat) * tap)))
+            if battle_enemy_guard and not bool(info.get("pierce", false)): d = maxi(1, int(ceil(d * 0.5)))
+            if bool(info.get("pierce", false)): battle_enemy_guard = false
+            if lucky: d = int(ceil(d * crit_mul())); stat_add("crit")
+            eff_pop(cat)
+            battle_hp = maxi(0, battle_hp - d); battle_hits += 1
+            var extra = ""
+            if info.has("stun") and randf() < float(info.stun):
+                battle_stun = true; extra += " · 상대가 굳었다! 다음 반격 없음"
+            if info.has("dot"):
+                battle_dot = int(info.dot); battle_dot_dmg = maxi(1, int(d * 0.25)); extra += " · " + str(int(info.dot)) + "턴 화상"
+            if String(info.kind) == "drain":
+                var back = mini(int(d * float(info.drain)), PARTY_HP - health); health += back; extra += " · 체력 +" + str(back)
+                if back > 0: pop("+" + str(back), "party", "8fd96a")
+            battle_result = String(info.name) + "! " + ("치명타! " if lucky else "") + str(d) + " 피해" + extra + eff_text(cat)
+            battle_fx_color = String(info.col)
+            battle_impact("boom" if int(info.energy) >= 3 else "gen", "enemy", d, lucky)
+        "heal":
+            var gain = mini(int(PARTY_HP * float(info.heal) * (1.0 + cbonus("heal"))), PARTY_HP - health); health += gain
+            if info.has("shield"): battle_tray = int(info.shield) + 1
+            battle_result = String(info.name) + "! 체력 " + str(gain) + " 회복" + (" · " + str(int(info.shield)) + "턴간 피해 −60%" if info.has("shield") else "")
+            battle_impact("heal", "party", gain)
+        "buff":
+            var cost = int(PARTY_HP * float(info.get("self_cost", 0.0)))
+            health = maxi(1, health - cost)
+            battle_boost2 = float(info.boost) * gen_lv_mul(id); battle_energy = mini(3, battle_energy + 1)
+            battle_result = String(info.name) + "! 다음 공격 ×" + str(snappedf(1.0 + battle_boost2, 0.1)) + " · 기력 +1"
+            battle_fx_note = "각성!"; battle_impact("buff", "party", 0)
 const NEW_SKILLS = ["iron", "vacuum", "laundry", "recycle"]
 const TIER_NAME = ["", "숙련", "달인", "전설"]
 var skill_lv: Dictionary = { "strike": 1, "guard": 1, "team": 1, "soak": 1, "soap": 1, "coffee": 1, "iron": 1, "vacuum": 1, "laundry": 1, "recycle": 1}
@@ -1159,7 +1314,7 @@ func ult_cat() -> String:
 func land_times() -> Array:
     var out = []
     if battle_phase != "player": return out
-    if battle_choice in ["strike", "laundry"] or ult_kind() == "volley":
+    if battle_choice in ["strike", "laundry"] or ult_kind() == "volley" or (is_gen(battle_choice) and String(gen_info().kind) == "multi"):
         var first = 0.38 if battle_choice == "strike" else 0.3
         var gap = 0.24 if battle_choice == "strike" else (0.17 if battle_choice == "laundry" else 0.15)
         for k in range(volley_total): out.append(first + gap * k)
@@ -1666,6 +1821,7 @@ func amp(damage: int) -> int:
     if relic("rival_badge") and (not wild_battle or shadow_battle > 0 or legend_battle): boost += 0.2
     if battle_charge: boost += coffee_mul() - 1.0
     if battle_cheer: boost += 0.6
+    boost += battle_boost2
     value *= boost
     return maxi(1, int(round(value)))
 
@@ -1706,6 +1862,7 @@ func skill_open(id: String) -> bool:
     return level >= int(skill_of(id).need)
 
 func skill_line(id: String) -> String:
+    if is_gen(id): return gen_line(id)
     match id:
         "strike": return "수세미 " + str(strike_hits()) + "연타 " + str(dish_base(0)) + "/" + str(dish_base(1)) + "/" + str(dish_base(2)) + " · 기력 +1" + ("" if sk("strike") >= SKILL_MAX else " · Lv.10에 4연타")
         "guard": return "피해 75% 감소 · 체력 +" + str(guard_heal()) + " · 기력 +1"
@@ -1744,7 +1901,7 @@ func recycle_damage() -> int:
     return int(three_sum() * 2.4 * (1.0 + 0.09 * (sk("recycle") - 1)))
 
 func skill_energy(id: String) -> int:
-    return int(skill_of(id).get("energy", 0)) if id in NEW_SKILLS or id in ["soak", "soap", "team"] else 0
+    return int(skill_of(id).get("energy", 0)) if id in NEW_SKILLS or id in ["soak", "soap", "team"] or is_gen(id) else 0
 
 func fuse_turns() -> int:
     return 1 if gear_sum("fuse") > 0 or (job == 2 and job_rank() >= 3) or relic("sand_timer") else 2
@@ -2432,6 +2589,8 @@ func action(id: String) -> void:
         sheet_tab = clampi(int(id.trim_prefix("tab_")), 0, 7); sfx("click"); return
     if id.begins_with("gearslot_"):
         gear_slot = clampi(int(id.trim_prefix("gearslot_")), 0, 4); gear_page = 0; sfx("click"); return
+    if id.begins_with("achpage_"):
+        ach_page = maxi(0, ach_page + (1 if id == "achpage_next" else -1)); sfx("click"); return
     if id == "fight_page":
         fight_page += 1; sfx("click"); return
     if id.begins_with("itempage_"):
@@ -2653,6 +2812,7 @@ func begin_battle() -> void:
     survived_once = false; tap_marks = {}; guard_tap = 0.0
     battle_tray = 0; battle_stun = false; battle_magnet = false; battle_bell = false; fight_page = 0
     sohyun_gauge = 50; battle_cheer = false; battle_nag = 0; duo_t = 0.0
+    battle_boost2 = 0.0; battle_dot = 0; battle_dot_dmg = 0; battle_gold_extra = false
     battle_hp = battle_max_hp; health = PARTY_HP; perfects = 0; battle_hits = 0
     battle_turn = 1; battle_energy = mini(3, pet_bonus("energy") + next_energy + gear_sum("en") + (1 if relic("eiffel_key") else 0)); battle_berries = bag_count("candy"); battle_guard = false
     next_energy = 0
@@ -2719,9 +2879,11 @@ func choose_battle(choice: String) -> void:
         if what == "energybar" and battle_energy >= 3: return
         battle_item = what; bag_add(what, -1); choice = "item"
     if choice == "ult" and (not ult_open(ult_index) or battle_energy < int(ult_info().energy)): return
-    if choice not in ["strike", "guard", "heal", "team", "soak", "soap", "coffee", "ult", "item"] + NEW_SKILLS: return
-    if choice in ["soak", "soap", "coffee"] + NEW_SKILLS and not skill_open(choice): return
-    if choice in NEW_SKILLS and battle_energy < skill_energy(choice): return
+    var gen = is_gen(choice)
+    if choice not in ["strike", "guard", "heal", "team", "soak", "soap", "coffee", "ult", "item"] + NEW_SKILLS and not gen: return
+    if (choice in ["soak", "soap", "coffee"] + NEW_SKILLS or gen) and not skill_open(choice): return
+    if (choice in NEW_SKILLS or gen) and battle_energy < skill_energy(choice): return
+    if gen and coins < int(skill_of(choice).get("cost", 0)): return
     if choice in ["soak", "soap"] and battle_energy < 1: return
     if choice == "soak" and battle_bomb > 0: return
     if choice == "coffee" and battle_charge: return
@@ -2731,14 +2893,16 @@ func choose_battle(choice: String) -> void:
         battle_energy -= 3; coins -= 0 if relic("kimchi") else 40; save_progress()
     if choice == "heal": battle_berries -= 1; bag_add("candy", -1)
     if choice in ["soak", "soap"]: battle_energy -= 1
-    if choice in NEW_SKILLS: battle_energy -= skill_energy(choice)
+    if choice in NEW_SKILLS or gen: battle_energy -= skill_energy(choice)
+    if gen: coins -= int(skill_of(choice).get("cost", 0))
     volley_total = strike_hits() if choice == "strike" else (laundry_hits() if choice == "laundry" else int(ult_info().get("hits", 5)))
+    if gen and String(skill_of(choice).kind) == "multi": volley_total = int(skill_of(choice).hits) + (2 if sk(choice) >= SKILL_MAX else 0)
     if choice == "ult":
         battle_energy -= int(ult_info().energy)
         if ult_kind() == "ward":
             battle_guard = true; battle_reflect = true; ward_turns = int(ult_info().get("hits", 1))
-    battle_result = { "item": String(item_of(battle_item).name) + "!", "ult": "「" + (String(ult_info().name) if job > 0 else "") + "」!  " + job_name() + "의 직업 기술!", "strike": "설거지 연타! 수세미 " + str(strike_hits()) + "개, 갑니다!", "guard": "야근 버티기! 방어하면서 체력을 채워요.", "heal": "뽀뽀사탕! 동훈의 체력을 회복해요.", "team": "월급 박치기! 여행비 40원을 던졌다!", "soak": "냄비 불리기! 눌어붙은 냄비를 물에 담가 둔다…", "soap": "퐁퐁 뿌리기! 바닥이 미끌미끌해졌다!", "coffee": "커피 수혈! 눈이 번쩍 뜨인다!", "iron": "다리미 누르기! 뜨겁게 달군 다리미를 내리꽂는다!", "vacuum": "청소기 흡입! 위이이잉— 기운을 빨아들인다!", "laundry": "빨래 돌리기! 탈수 모드로 빨래가 날아간다!", "recycle": "분리수거 폭탄! 캔·병·종이 일제 투척!"}[choice]
-    battle_quote = { "item": ["이럴 때 쓰려고 챙겼지.", "가방 정리한 보람이 있네.", "아껴 둔 거야!"], "ult": [["", "", ""], ["헹굼까지 한 번에!", "건조는 자연 건조야!", "그릇이 뽀득뽀득!"], ["뜸 들일 시간 없어!", "김 빠진다, 물러서!", "밥 다 됐다!"], ["저 먼저 들어가 보겠습니다!", "내일 하겠습니다!", "여섯 시 정각입니다!"]][job], "strike": ["이 정도 설거지는 매일 해!", "퐁퐁 묻었다!", "손목 나가겠네…"], "guard": ["야근보단 낫지.", "버티는 건 자신 있어.", "새벽 세 시도 버텼어."], "team": ["이번 달 월급이다!", "카드값… 아니, 받아라!", "돈으로 되는 일도 있어!"], "heal": ["당 충전 완료!", "하나만 더 먹을까…", "조금 살 것 같다."], "soak": ["불려야 잘 닦여.", "지금은 건드리지 마.", "기다림도 기술이야."], "soap": ["한 방울이면 충분해.", "거품 조심해!", "미끄러우니까 뛰지 마."], "coffee": ["샷 추가요.", "이제 좀 살겠다.", "오늘 세 잔째야…"], "iron": ["주름 펴 줄게!", "칼주름 간다!", "스팀 최대!"], "vacuum": ["먼지 한 톨도 안 남겨!", "흡입력 최강!", "구석구석 빨아들여!"], "laundry": ["탈수 1400rpm!", "양말 짝은 나중에 찾자!", "섬유유연제 듬뿍!"], "recycle": ["분리수거는 화요일!", "캔은 캔끼리!", "재활용의 힘을 봐라!"]}[choice][randi_range(0, 2)]
+    battle_result = { "item": String(item_of(battle_item).name) + "!", "ult": "「" + (String(ult_info().name) if job > 0 else "") + "」!  " + job_name() + "의 직업 기술!", "strike": "설거지 연타! 수세미 " + str(strike_hits()) + "개, 갑니다!", "guard": "야근 버티기! 방어하면서 체력을 채워요.", "heal": "뽀뽀사탕! 동훈의 체력을 회복해요.", "team": "월급 박치기! 여행비 40원을 던졌다!", "soak": "냄비 불리기! 눌어붙은 냄비를 물에 담가 둔다…", "soap": "퐁퐁 뿌리기! 바닥이 미끌미끌해졌다!", "coffee": "커피 수혈! 눈이 번쩍 뜨인다!", "iron": "다리미 누르기! 뜨겁게 달군 다리미를 내리꽂는다!", "vacuum": "청소기 흡입! 위이이잉— 기운을 빨아들인다!", "laundry": "빨래 돌리기! 탈수 모드로 빨래가 날아간다!", "recycle": "분리수거 폭탄! 캔·병·종이 일제 투척!"}.get(choice, String(skill_of(choice).name) + "!  " + String(skill_of(choice).get("line", "")))
+    battle_quote = { "item": ["이럴 때 쓰려고 챙겼지.", "가방 정리한 보람이 있네.", "아껴 둔 거야!"], "ult": [["", "", ""], ["헹굼까지 한 번에!", "건조는 자연 건조야!", "그릇이 뽀득뽀득!"], ["뜸 들일 시간 없어!", "김 빠진다, 물러서!", "밥 다 됐다!"], ["저 먼저 들어가 보겠습니다!", "내일 하겠습니다!", "여섯 시 정각입니다!"]][job], "strike": ["이 정도 설거지는 매일 해!", "퐁퐁 묻었다!", "손목 나가겠네…"], "guard": ["야근보단 낫지.", "버티는 건 자신 있어.", "새벽 세 시도 버텼어."], "team": ["이번 달 월급이다!", "카드값… 아니, 받아라!", "돈으로 되는 일도 있어!"], "heal": ["당 충전 완료!", "하나만 더 먹을까…", "조금 살 것 같다."], "soak": ["불려야 잘 닦여.", "지금은 건드리지 마.", "기다림도 기술이야."], "soap": ["한 방울이면 충분해.", "거품 조심해!", "미끄러우니까 뛰지 마."], "coffee": ["샷 추가요.", "이제 좀 살겠다.", "오늘 세 잔째야…"], "iron": ["주름 펴 줄게!", "칼주름 간다!", "스팀 최대!"], "vacuum": ["먼지 한 톨도 안 남겨!", "흡입력 최강!", "구석구석 빨아들여!"], "laundry": ["탈수 1400rpm!", "양말 짝은 나중에 찾자!", "섬유유연제 듬뿍!"], "recycle": ["분리수거는 화요일!", "캔은 캔끼리!", "재활용의 힘을 봐라!"]}.get(choice, skill_of(choice).get("say", ["간다!", "받아라!", "이얍!"]))[randi_range(0, 2)]
     hud.release_all(); chime(880 if choice in ["team", "ult"] else 540)
 
 func battle_impact(kind: String, target_side: String, amount: int, crit: bool = false) -> void:
@@ -2789,7 +2953,8 @@ func battle_tick(dt: float) -> void:
     battle_phase_time += dt; battle_time += dt
     if battle_phase == "player":
 
-        var volley = battle_choice in ["strike", "laundry"] or ult_kind() == "volley"
+        var gen_multi = is_gen(battle_choice) and String(gen_info().kind) == "multi"
+        var volley = battle_choice in ["strike", "laundry"] or ult_kind() == "volley" or gen_multi
         var first = 0.38 if battle_choice == "strike" else 0.3
         var gap = 0.24 if battle_choice == "strike" else (0.17 if battle_choice == "laundry" else 0.15)
         if volley:
@@ -2801,6 +2966,11 @@ func battle_tick(dt: float) -> void:
                     damage = int(round(ult_damage() * type_mul(cat)))
                     if battle_enemy_guard: damage = maxi(1, int(ceil(damage * 0.5)))
                     damage = amp(damage)
+                elif gen_multi:
+                    cat = String(gen_info().get("cat", "dish"))
+                    damage = gen_damage(battle_choice)
+                    if battle_enemy_guard: damage = maxi(1, int(ceil(damage * 0.5)))
+                    damage = amp(maxi(1, int(round(damage * type_mul(cat)))))
                 elif battle_choice == "laundry":
                     cat = "soak"
                     damage = laundry_hit(battle_volley_hits)
@@ -2820,6 +2990,8 @@ func battle_tick(dt: float) -> void:
             battle_hit_applied = true
             if battle_choice in ["iron", "vacuum", "recycle"]:
                 new_skill_hit()
+            elif is_gen(battle_choice):
+                gen_act()
             elif ult_kind() == "blast":
                 var info = ult_info()
                 var blast = amp(int(round(ult_damage() * type_mul(ult_cat()) * float(tap_marks.get(0, 1.0)))))
@@ -2880,8 +3052,8 @@ func battle_tick(dt: float) -> void:
                 battle_impact("heal", "party", recovered)
         var duration = first + gap * (volley_total - 1) + 0.3 if volley else (0.95 if battle_choice in ["team", "ult", "iron", "recycle"] else 0.72)
         if battle_phase_time < duration: return
-        if battle_choice in ["strike", "team"] + NEW_SKILLS or ult_kind() in ["volley", "blast"]:
-            battle_charge = false; battle_cheer = false
+        if battle_choice in ["strike", "team"] + NEW_SKILLS or ult_kind() in ["volley", "blast"] or (is_gen(battle_choice) and String(gen_info().kind) != "buff" and String(gen_info().kind) != "heal"):
+            battle_charge = false; battle_cheer = false; battle_boost2 = 0.0
         if battle_hp == 0:
             win_battle(); return
         battle_fog = false
@@ -3019,6 +3191,8 @@ func new_skill_hit() -> void:
 
 func use_battle_item() -> void:
     var what = battle_item
+    if item_of(what).has("fx"):
+        gen_item(what); return
     match what:
         "bread":
             var bite = mini(int((8 + (route_pos() + cycle * 10) * 4 + level) * (1.5 if relic("olive_oil") else 1.0)), PARTY_HP - health); health += bite
@@ -3079,6 +3253,10 @@ func next_turn() -> void:
     battle_spicy = maxi(0, battle_spicy - 1)
     battle_tray = maxi(0, battle_tray - 1)
     battle_nag = maxi(0, battle_nag - 1)
+    if battle_dot > 0 and battle_hp > 1:
+        battle_dot -= 1
+        var burn = mini(battle_dot_dmg, battle_hp - 1)
+        battle_hp -= burn; pop("화상 -" + str(burn), "enemy", "ff9a3a")
     sohyun_gauge = mini(100, sohyun_gauge + 25)
     if relic("matcha") and health < PARTY_HP: health = mini(PARTY_HP, health + maxi(1, int(PARTY_HP * 0.02)))
     if relic("taxi_meter") and randf() < 0.3: battle_energy = mini(3, battle_energy + 1); pop("미터기 +1", "party", "ffd84a")
@@ -3114,7 +3292,7 @@ func win_battle() -> void:
     if wild_battle and not tower_battle and shadow_battle == 0 and not legend_battle:
         battle_reward = int(battle_reward * (1.0 + 0.1 * mini(win_streak, 10)))
     if relic("trevi"): battle_reward = int(battle_reward * 1.25)
-    battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0 + cbonus("gold")) * (2.0 if battle_magnet else 1.0))
+    battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0 + cbonus("gold")) * (2.0 if battle_magnet else 1.0) * (1.25 if battle_gold_extra else 1.0))
     state = "battle_won"; battle_phase = "done"; sfx("win"); win_time = 0
     roll_drops()
 
@@ -3693,6 +3871,41 @@ func buy_item(id: String) -> void:
     coins -= int(entry.cost); bag_add(id, 1); sfx("coin"); save_progress()
     toast(String(entry.name) + " 구입!  가방에 " + str(bag_count(id)) + "개")
 
+# 시즌2 소모품: fx 데이터대로 효과를 낸다
+func gen_item(what: String) -> void:
+    var info = item_of(what)
+    var fx = info.fx
+    var parts: PackedStringArray = []
+    if fx.has("heal"):
+        var gain = mini(int(PARTY_HP * float(fx.heal) * (1.5 if relic("olive_oil") else 1.0) * (1.0 + cbonus("heal"))), PARTY_HP - health); health += gain
+        parts.append("체력 +" + str(gain))
+    if fx.has("cure"):
+        battle_poison = 0; battle_fog = false; parts.append("상태 회복")
+    if fx.has("energy"):
+        battle_energy = mini(3, battle_energy + int(fx.energy)); parts.append("기력 +" + str(int(fx.energy)))
+    if fx.has("boost"):
+        battle_boost2 += float(fx.boost); parts.append("다음 공격 +" + str(int(float(fx.boost) * 100)) + "%")
+    if fx.has("sohyun"):
+        sohyun_gauge = 100; parts.append("소현이 준비 완료!")
+    if fx.has("stun"):
+        battle_stun = true; parts.append("다음 반격 없음")
+    if fx.has("shield"):
+        battle_tray = int(fx.shield) + 1; parts.append(str(int(fx.shield)) + "턴 피해 −60%")
+    if fx.has("luck"):
+        battle_luck += float(fx.luck); parts.append("치명타 +" + str(int(float(fx.luck) * 100)) + "%")
+    if fx.has("gold"):
+        battle_magnet = true; battle_gold_extra = true; parts.append("여행비 ×2.5")
+    if fx.has("xp"):
+        battle_bell = true; parts.append("경험치 ×2")
+    if fx.has("dmg"):
+        var boom = (25 + (route_pos() + cycle * 8) * 18) * int(fx.dmg)
+        battle_hp = maxi(0, battle_hp - boom); battle_hits += 1; parts.append(str(boom) + " 피해")
+        battle_result = String(info.name) + "! " + ", ".join(parts); battle_impact("boom", "enemy", boom); return
+    battle_result = String(info.name) + "! " + ", ".join(parts)
+    if fx.has("heal"): battle_impact("heal", "party", 0)
+    else:
+        battle_fx_note = String(info.name); battle_impact("buff", "party", 0)
+
 func use_item(id: String) -> void:
     if bag_count(id) <= 0: return
     match id:
@@ -3709,6 +3922,9 @@ func use_item(id: String) -> void:
             p.lv = int(p.lv) + 1; bag_add(id, -1)
             toast(pet_name(p) + "와 더 친해졌어요!  친밀도 " + str(p.lv) + "/5")
         "candy", "bread", "spicy", "icewater", "firework", "charm", "instantpot", "kimbap", "energybar", "tray", "pepper", "magnet", "bigfirework", "elixir", "goldbell": toast(String(item_of(id).name) + "은(는) 대결 중에 가방에서 꺼내 써요."); return
+        _:
+            if item_of(id).has("fx"):
+                toast(String(item_of(id).name) + "은(는) 대결 중에 가방에서 꺼내 써요."); return
         _: toast("추억 사진을 찍을 때 자동으로 쓰여요.")
     chime(680); save_progress()
 

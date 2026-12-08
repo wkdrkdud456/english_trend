@@ -246,6 +246,21 @@ func draw(c: Control) -> void:
     block(c, 0, floor_y + 14, c.w, c.h - floor_y, "e9e7cb")
     block(c, 0, floor_y + 10, c.w, 4, "789564")
     if g.city_index > 0: regional.background(c, floor_y)
+    # 시즌2: 도시마다 대결 배경에 날리는 것들 (벚꽃·모래·물보라·단풍·눈…)
+    if g.effects_on:
+        var amb = [["ffd0e0", 1], ["ffb0c8", 1], ["e8c27a", 0], ["f4f0e4", 1], ["ffe066", 2], ["ffffff", 3], ["9fd8ff", 2], ["c8c0d8", 3], ["a8e0f0", 2], ["e8743a", 1]][clampi(g.city_index, 0, 9)]
+        var col_a = Color(String(amb[0]))
+        for i in range(26):
+            var sp_ = 30.0 + (i % 5) * 14.0
+            var fall = fposmod(g.clock_time * sp_ + i * 97.0, c.h)
+            var drift = sin(g.clock_time * 1.3 + i * 1.7) * 30.0
+            var ax = fposmod(i * 61.0 + drift + (g.clock_time * 20.0 if int(amb[1]) == 0 else 0.0), c.w)
+            var sz = 3.0 + (i % 3) * 2.0
+            match int(amb[1]):
+                0: c.draw_rect(Rect2(ax, fposmod(i * 37.0, c.h * 0.8) + sin(g.clock_time * 2.0 + i) * 6.0, sz * 2.0, 2), Color(col_a, 0.5))
+                1: c.draw_rect(Rect2(ax, fall, sz, sz * 0.7), Color(col_a, 0.75))
+                2: c.draw_rect(Rect2(ax, c.h - fall * 0.6, 2, 2 + (i % 3)), Color(col_a, 0.6))
+                _: c.draw_rect(Rect2(ax, fall * 0.8, sz * 0.8, sz * 0.8), Color(col_a, 0.85))
     var foe = Vector2(c.w * 0.76, clampf(floor_y - 132, 286, 410))
     var boy = Vector2(c.w * 0.28, floor_y - 8)
     var active = g.state == "battle" or (g.state == "pause" and g.previous_state == "battle")

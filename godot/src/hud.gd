@@ -773,6 +773,18 @@ func draw_battle() -> void:
             ["laundry", "기력 2 · " + str(game.laundry_hits()) + "연타 냄비계", game.battle_energy >= 2],
             ["recycle", "기력 3 · " + str(game.recycle_damage()) + " 방어 무시", game.battle_energy >= 3],
         ]
+        # 시즌2 기술은 데이터에서 자동으로 칸을 만든다
+        for one in game.SKILLS:
+            if not one.has("kind"): continue
+            var gid = String(one.id)
+            var short = "기력 " + str(int(one.energy))
+            match String(one.kind):
+                "multi": short += " · " + str(int(one.hits)) + "연타"
+                "hit", "drain": short += " · " + str(game.gen_damage(gid))
+                "heal": short += " · 회복"
+                "buff": short += " · 강화"
+            if int(one.get("cost", 0)) > 0: short += " · " + str(int(one.cost)) + "원"
+            cells.append([gid, short, game.battle_energy >= int(one.energy) and game.coins >= int(one.get("cost", 0))])
         if game.job > 0: cells.insert(0, ["jobs_menu", game.job_name() + "의 기술 " + str(game.job_open_count()) + "개", true])
         var pages = int(ceil(cells.size() / 6.0))
         var page = game.fight_page % pages
@@ -951,6 +963,9 @@ func draw_pause() -> void:
 # 물건 그림: 소모품은 id, 장비는 칸(slot)과 단계(tier)로 고른다
 func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:
     panel(Rect2(p.x - 22, p.y - 22, 44, 44), Color("f1e6cf"), 10, Color("d8c9a8"))
+    var gi = game.item_of(kind)
+    if String(gi.id) == kind and gi.has("shape"):
+        gen_icon(String(gi.shape), Color(String(gi.col)), p); return
     match kind:
         "candy":
             draw_rect(Rect2(p.x - 17, p.y - 5, 8, 10), Color("ff9ec8")); draw_rect(Rect2(p.x + 9, p.y - 5, 8, 10), Color("ff9ec8"))
@@ -1073,6 +1088,34 @@ func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:
                 for i in range(3): draw_rect(Rect2(p.x - 2 + i * 5, p.y + 3, 2, 6), cream)
             elif tier == 3:
                 draw_rect(Rect2(p.x - 20, p.y - 6, 7, 4), cream); draw_rect(Rect2(p.x - 22, p.y - 11, 8, 4), cream)
+
+# 시즌2 소모품 그림: 모양 + 색
+func gen_icon(shape: String, c: Color, p: Vector2) -> void:
+    var d = c.darkened(0.35)
+    var l = c.lightened(0.4)
+    match shape:
+        "roll":
+            draw_circle(p, 15, Color("1f2a22")); draw_circle(p, 11, Color("fbf6ec")); draw_rect(Rect2(p.x - 4, p.y - 4, 8, 8), c); draw_rect(Rect2(p.x - 8, p.y, 4, 4), Color("e8a23c"))
+        "potion":
+            draw_rect(Rect2(p.x - 4, p.y - 16, 8, 6), Color("c9a66b")); draw_circle(p + Vector2(0, 4), 12, c); draw_circle(p + Vector2(-4, 0), 3, l); draw_rect(Rect2(p.x - 9, p.y + 8, 18, 3), d)
+        "can":
+            draw_rect(Rect2(p.x - 10, p.y - 14, 20, 28), c); draw_rect(Rect2(p.x - 10, p.y - 14, 20, 4), Color("dfe6ea")); draw_rect(Rect2(p.x - 10, p.y - 2, 20, 6), Color(1, 1, 1, 0.7)); draw_rect(Rect2(p.x + 4, p.y - 10, 3, 20), l)
+        "letter":
+            draw_rect(Rect2(p.x - 15, p.y - 10, 30, 20), Color("fff8e8")); draw_colored_polygon(PackedVector2Array([p + Vector2(-15, -10), p + Vector2(15, -10), p + Vector2(0, 2)]), c.lightened(0.3))
+            draw_circle(p + Vector2(0, 2), 4, c)
+        "bomb":
+            draw_circle(p + Vector2(0, 3), 12, c); draw_rect(Rect2(p.x - 3, p.y - 14, 6, 6), Color("3a3f4a")); draw_line(p + Vector2(0, -14), p + Vector2(7, -19), Color("c9a66b"), 2); draw_circle(p + Vector2(8, -19), 3, Color("ffd84a")); draw_circle(p + Vector2(-4, -1), 3, l)
+        "rocket":
+            draw_rect(Rect2(p.x - 5, p.y - 10, 10, 22), c); draw_colored_polygon(PackedVector2Array([p + Vector2(-5, -10), p + Vector2(5, -10), p + Vector2(0, -18)]), l); draw_rect(Rect2(p.x - 9, p.y + 6, 4, 8), d); draw_rect(Rect2(p.x + 5, p.y + 6, 4, 8), d)
+        "umbrella":
+            draw_arc(p + Vector2(0, 2), 15, PI, TAU, 14, c, 8); draw_line(p + Vector2(0, -4), p + Vector2(0, 15), Color("5a464a"), 3); draw_arc(p + Vector2(-3, 15), 3, 0, PI, 6, Color("5a464a"), 2)
+        "leaf":
+            for q in [Vector2(-6, -6), Vector2(6, -6), Vector2(-6, 6), Vector2(6, 6)]: draw_circle(p + q, 7, c)
+            draw_line(p, p + Vector2(4, 16), d, 3)
+        "book":
+            draw_rect(Rect2(p.x - 13, p.y - 15, 26, 30), c); draw_rect(Rect2(p.x - 13, p.y - 15, 5, 30), d); draw_rect(Rect2(p.x - 4, p.y - 8, 14, 3), l); draw_rect(Rect2(p.x - 4, p.y - 2, 10, 3), l)
+        _:
+            draw_circle(p, 13, c); draw_circle(p + Vector2(-4, -4), 4, l)
 
 func gear_icon(entry: Dictionary, p: Vector2, lv_show: int = -1) -> void:
     var lv = lv_show if lv_show >= 0 else game.enhance_lv(String(entry.get("id", "")))
@@ -1210,10 +1253,24 @@ func status_goals(y: float) -> void:
     txt("뽑기 전설 확정까지 " + str(maxi(0, 50 - game.gacha_pity)) + "번", 16, ty + 20, 11, gold)
 
 func status_ach(y: float) -> void:
-    var pitch = minf(48.0, (h - y - 70) / 12.0)
+    var pitch = 48.0
     var cw = (w - 30) / 2.0
-    for i in range(game.ACHS.size()):
-        var one = game.ACHS[i]
+    var rows = maxi(4, int((h - y - 130) / pitch))
+    var per = rows * 2
+    var pages = int(ceil(game.ACHS.size() / float(per)))
+    game.ach_page = clampi(game.ach_page, 0, pages - 1)
+    var done_n = 0
+    for a in game.ACHS:
+        if game.ach_done.has(String(a.id)): done_n += 1
+    txt("업적 " + str(done_n) + " / " + str(game.ACHS.size()), 16, y + 70 + rows * pitch, 12, gold)
+    if pages > 1:
+        var py = y + 50 + rows * pitch
+        button("achpage_prev", "←", Rect2(w - 196, py, 52, 38), false, game.ach_page > 0, 15)
+        txt(str(game.ach_page + 1) + " / " + str(pages), w - 140, py + 25, 13, cream, 68, HORIZONTAL_ALIGNMENT_CENTER)
+        button("achpage_next", "→", Rect2(w - 68, py, 52, 38), false, game.ach_page < pages - 1, 15)
+    for n in range(game.ach_page * per, mini(game.ACHS.size(), game.ach_page * per + per)):
+        var i = n - game.ach_page * per
+        var one = game.ACHS[n]
         var done = game.ach_done.has(String(one.id))
         var have = game.stat_value(String(one.key))
         var r = Rect2(12 + (i % 2) * (cw + 6), y + 50 + int(i / 2) * pitch, cw, pitch - 4)
@@ -1350,6 +1407,17 @@ func status_bag(y: float) -> void:
     for entry0 in game.ITEMS:
         if game.item_open(entry0) or game.bag_count(String(entry0.id)) > 0: shown.append(entry0)
     var cw = (w - 30) / 2.0
+    var brows = maxi(3, int((h - y - 150) / 50.0))
+    var bper = brows * 2
+    var bpages = maxi(1, int(ceil(shown.size() / float(bper))))
+    game.item_page = clampi(game.item_page, 0, bpages - 1)
+    if bpages > 1:
+        var bpy = y + 26 + brows * 50
+        button("itempage_prev", "←", Rect2(w - 196, bpy, 52, 38), false, game.item_page > 0, 15)
+        txt(str(game.item_page + 1) + " / " + str(bpages), w - 140, bpy + 25, 13, cream, 68, HORIZONTAL_ALIGNMENT_CENTER)
+        button("itempage_next", "→", Rect2(w - 68, bpy, 52, 38), false, game.item_page < bpages - 1, 15)
+    var shown_all = shown.size()
+    shown = shown.slice(game.item_page * bper, mini(shown.size(), game.item_page * bper + bper))
     for i in range(shown.size()):
         var entry = shown[i]
         var count = game.bag_count(String(entry.id))
@@ -1360,8 +1428,8 @@ func status_bag(y: float) -> void:
         txt(String(entry.name) + " ×" + str(count), r.position.x + 56, r.position.y + 20, 12, rose if count > 0 else muted, cw - (118 if usable_here else 62))
         if usable_here: button("useitem_" + String(entry.id), "사용", Rect2(r.end.x - 56, r.position.y + 4, 50, 38), false, count > 0, 11)
         txt(String(entry.line), r.position.x + 56, r.position.y + 38, 9, muted, cw - (118 if usable_here else 62))
-    var locked = game.ITEMS.size() - shown.size()
-    var ny = y + 26 + int(ceil(shown.size() / 2.0)) * 50
+    var locked = game.ITEMS.size() - shown_all
+    var ny = y + 26 + int(ceil(shown.size() / 2.0)) * 50 + (44 if bpages > 1 else 0)
     if locked > 0:
         txt("아직 모르는 물건 " + str(locked) + "개 · 여행을 계속하면 상점에 나와요", 16, ny + 4, 11, gold); ny += 14
     if game.next_energy > 0: txt("기력 드링크를 마셨어요 — 다음 대결은 기력 1칸으로 시작해요.", 16, ny + 20, 11, gold)
