@@ -9,6 +9,39 @@ const Story = preload ("res://scripts/story.gd")
 var story
 var choice: Dictionary = {}       # 이야기 선택지 화면
 var affection = 0                 # 소현이 호감도 ♥
+var tip: Dictionary = {}          # 처음 만나는 기능 도움말 (한 번씩)
+var guide_page = 0
+# 처음부터 다 열지 않고 도장을 모을수록 하나씩 열린다
+const FEATURES = [["gacha", 1, "뽑기 기계"], ["wardrobe", 1, "옷장"], ["enhance", 2, "장비 강화"], ["slot", 2, "행운의 슬롯"], ["racing", 3, "번외편 · 동훈 경마장"]]
+const GUIDE = [
+    ["이동과 목표", "왼손으로 걷고 오른손 버튼으로 행동해요. 화면 위 금색 칩이 지금 할 일이에요. 지도(도시 이름 칸)를 누르면 목표 위치가 보여요. 도시마다 임무 → 라이벌 결전 → 추억 사진 순서지만, 중간에 사건과 반전이 끼어들어요."],
+    ["대결의 기본", "턴제예요. '싸운다'에서 기술을 고르면 동훈이 공격하고, 이어서 상대가 반격해요. 상대가 다음에 할 행동은 화면 위 칩에 미리 보여요. 강공격이 보이면 '야근 버티기'로 막아요."],
+    ["기력과 타이밍", "기력(노란 칸 3개)은 큰 기술에 써요. 설거지 연타와 야근 버티기가 기력을 채워 줘요. 공격이 닿는 순간 화면을 톡 누르면 최대 1.5배, 반격 직전에 톡 누르면 피해가 줄어요."],
+    ["약점과 저항", "몬스터마다 연타·냄비·월급 중 약점과 저항이 있어요. 대결 화면 오른쪽 위에 표시돼요. 약점을 찌르면 '효과가 굉장했다!'"],
+    ["소현이와 합체기", "소현이 게이지(분홍 막대)는 턴마다 차요. 가득 차면 '소현이' 버튼으로 응원·잔소리·도시락·셀카 플래시 중 하나를 쓸 수 있어요. 턴을 쓰지 않아요. 기력 3칸까지 모이면 합체기 「둘이 함께!」."],
+    ["기술과 전직", "레벨이 오르면 기술 포인트를 받아요. 내 정보 → 기술에서 올려요. 레벨 10에 기본 기술 하나를 마스터하면 전직, 20·30에 2차·3차 전직. 직업 기술은 차수마다 두 개씩 새로 생겨요."],
+    ["장비와 강화", "장비는 다섯 칸(무기·옷·신발·소품·머리). 몬스터가 등급 장비를 떨어뜨려요(일반~신화). 도장 2개부터 강화가 열려요. +7부터는 파괴 위험이 있으니 파괴 방지권을 챙겨요."],
+    ["이야기 선택", "도시에 도착하면, 그리고 첫 임무를 끝내면 사건이 생겨요. 고른 선택지에 따라 보상과 결전 조건, 소현이 호감도(♥)가 달라져요. ♥는 마지막 엔딩 대사를 바꿔요."],
+    ["친구(펫)와 기념품", "야생 몬스터를 이기다 보면 친구가 되기도 해요. 친구 기술은 턴을 쓰지 않아요. 큰 승리 뒤에는 기념품 세 개 중 하나를 고르고, 효과는 여행 내내 계속돼요."],
+    ["상점과 놀거리", "앨리의 가게에서 도시락·장비·소모품을 사요. 도장을 모을수록 뽑기·슬롯·옷장, 번외편 경마장이 열려요. 오늘의 의뢰와 여행 패스로 매일 보상을 받아요."],
+    ["회차와 도전의 탑", "열 도시를 모두 돌면 2회차가 열려요. 순서가 거꾸로, 라이벌이 각성하고 새 대사와 사건이 기다려요. 도전의 탑은 자동 전투로 층을 올라가는 곳이에요."],
+]
+
+func feature_need(id: String) -> int:
+    for f in FEATURES:
+        if String(f[0]) == id: return int(f[1])
+    return 0
+
+func feature_open(id: String) -> bool:
+    return stamps() + cycle * 10 >= feature_need(id)
+
+func feature_lock_text(id: String) -> String:
+    return "도장 " + str(feature_need(id)) + "개를 모으면 열려요"
+
+func show_tip(key: String, title: String, text: String) -> void:
+    if stat.has("tip_" + key) or not tip.is_empty(): return
+    stat["tip_" + key] = 1
+    tip = { "title": title, "text": text}
 const Tour = preload ("res://scripts/tour.gd")
 var tour
 var city_index = 0
@@ -1555,6 +1588,9 @@ func enh_glow_name(lv: int) -> String:
 
 func open_forge(id: String) -> void:
     if not owned_gear.has(id): return
+    if not feature_open("enhance"):
+        sfx("bad"); toast("장비 강화는 " + feature_lock_text("enhance") + "."); return
+    show_tip("forge", "장비 강화", "여행비와 강화석으로 장비를 +10까지 올려요. +4 푸른빛, +7 보랏빛, +10 무지개 테두리! +7부터는 실패하면 단계가 내려가거나 장비가 깨질 수 있어요. 파괴 방지권을 켜면 깨지지 않아요.")
     forge = { "id": id, "phase": "ready", "t": 0.0, "result": "", "from": enhance_lv(id), "to": enhance_lv(id), "name": String(gear_of(id).name), "entry": gear_of(id).duplicate()}
     sfx("click")
 
@@ -2580,6 +2616,16 @@ func action(id: String) -> void:
     if id.begins_with("rc_"):
         if state == "racing": racing.press(id)
         return
+    if id == "tip_ok":
+        tip = {}; sfx("click"); return
+    if id == "guide_open":
+        state = "guide"; guide_page = 0; sfx("click"); return
+    if id in ["guide_prev", "guide_next"]:
+        guide_page = clampi(guide_page + (1 if id == "guide_next" else -1), 0, GUIDE.size() - 1); sfx("click"); return
+    if id == "guide_close":
+        state = "pause"; return
+    if id == "racing_open" and not feature_open("racing"):
+        sfx("bad"); toast("동훈 경마장은 " + feature_lock_text("racing") + "."); return
     if id == "racing_open":
         state = "racing"; racing.screen = "lobby"; joystick = Vector2.ZERO; sfx("click"); return
     if id == "racing_exit":
@@ -2641,7 +2687,11 @@ func action(id: String) -> void:
     if id.begins_with("skillup_"):
         skill_up(String(id.trim_prefix("skillup_"))); return
     if id.begins_with("shoptab_"):
-        shop_tab = clampi(int(id.trim_prefix("shoptab_")), 0, 5); sfx("click"); return
+        var want_tab = clampi(int(id.trim_prefix("shoptab_")), 0, 5)
+        var gate = { 3: "gacha", 4: "slot", 5: "wardrobe"}.get(want_tab, "")
+        if gate != "" and not feature_open(gate):
+            sfx("bad"); toast(String(FEATURES[[ "gacha", "wardrobe", "enhance", "slot", "racing"].find(gate)][2]) + "은(는) " + feature_lock_text(gate) + "."); return
+        shop_tab = want_tab; sfx("click"); return
     if id.begins_with("equip_"):
         equip_gear(String(id.trim_prefix("equip_"))); return
     if id.begins_with("enh_"):
@@ -2839,6 +2889,7 @@ func begin_battle() -> void:
     refresh_intent()
     battle_result = "무엇을 할까요? 천천히 골라도 괜찮아요."
     if not wild_battle and not tower_battle and shadow_battle == 0: story.boss_start()
+    show_tip("battle", "대결하는 법", "'싸운다'에서 기술을 골라요. 위쪽 칩에 상대의 다음 행동이 보여요 — 강공격이면 '야근 버티기'로 막아요. 공격이 닿는 순간 화면을 톡! 하면 최대 1.5배 피해예요.")
     reset_battle_pose()
     hero.rotation.y = PI; partner.rotation.y = PI
     rival.visible = true; rival.rotation.y = 0
@@ -3273,6 +3324,7 @@ func next_turn() -> void:
         var burn = mini(battle_dot_dmg, battle_hp - 1)
         battle_hp -= burn; pop("화상 -" + str(burn), "enemy", "ff9a3a")
     sohyun_gauge = mini(100, sohyun_gauge + 25)
+    if sohyun_gauge >= 100: show_tip("sohyun", "소현이 준비 완료!", "분홍 게이지가 가득 찼어요. '소현이' 버튼을 누르면 턴을 쓰지 않고 소현이 기술을 쓸 수 있어요. 기력 3칸이 모이면 합체기 「둘이 함께!」도 가능해요.")
     if relic("matcha") and health < PARTY_HP: health = mini(PARTY_HP, health + maxi(1, int(PARTY_HP * 0.02)))
     if relic("taxi_meter") and randf() < 0.3: battle_energy = mini(3, battle_energy + 1); pop("미터기 +1", "party", "ffd84a")
     if foe_trick() == "shield" and battle_turn % 2 == 0: battle_enemy_guard = true
@@ -3632,7 +3684,13 @@ func leave_battle() -> void:
 func capture_memory() -> void:
     if state != "photo": return
     stage = 4; state = "ending"; flash = 1
+    var before = stamps() + cycle * 10
     tour.stamp_city()
+    var now_open: PackedStringArray = []
+    for one in FEATURES:
+        if before < int(one[1]) and stamps() + cycle * 10 >= int(one[1]): now_open.append(String(one[2]))
+    if not now_open.is_empty():
+        tip = { "title": "새 기능 해금!", "text": ", ".join(now_open) + " 이(가) 열렸어요. 앨리의 가게와 시작 화면에서 만나 보세요."}
     sfx("chest"); save_progress()
 
 func burst(pos: Vector3, color: String, count: int = 12) -> void:

@@ -235,6 +235,9 @@ func _draw() -> void:
         para(game.toast_text, 40, y + 28, w - 80, 15, cream, 1.55)
     if not game.forge.is_empty():
         buttons.clear(); draw_forge()
+    if game.state == "guide": buttons.clear(); draw_guide()
+    if not game.tip.is_empty():
+        buttons.clear(); draw_tip()
     if game.flash > 0: draw_rect(Rect2(0, 0, w, h), Color(1, 0.97, 0.86, game.flash * 0.6))
 
 # ── 강화 화면: 모루 위에 장비를 올리고 망치로 두들긴다 ──
@@ -449,6 +452,30 @@ func draw_forge() -> void:
         txt("최고 단계 +" + str(game.ENHANCE_MAX) + " 달성!", 0, y + 10, 18, gold, w, HORIZONTAL_ALIGNMENT_CENTER)
     button("forge_close", "닫기", Rect2(40, h - 74, w - 80, 48), false, true, 15)
 
+# 처음 만나는 기능 도움말 (한 번만)
+func draw_tip() -> void:
+    draw_rect(Rect2(0, 0, w, h), Color(0.08, 0.06, 0.05, 0.55))
+    var r = Rect2(24, h * 0.3, w - 48, 250)
+    panel(r, cream, 24, gold)
+    txt("도움말", r.position.x + 24, r.position.y + 36, 13, rose)
+    txt(String(game.tip.title), r.position.x + 24, r.position.y + 70, 22)
+    para(String(game.tip.text), r.position.x + 24, r.position.y + 104, r.size.x - 48, 14, ink, 1.55)
+    button("tip_ok", "알겠어요", Rect2(r.end.x - 150, r.end.y - 66, 126, 48), true, true, 15)
+
+# 게임 가이드 (일시정지에서)
+func draw_guide() -> void:
+    panel(Rect2(0, 0, w, h), Color("294b46ee"), 0)
+    var r = Rect2(20, maxf(safe_top + 20, h / 2 - 280), w - 40, 520)
+    panel(r, cream, 26)
+    var page = game.GUIDE[game.guide_page]
+    txt("게임 가이드  " + str(game.guide_page + 1) + " / " + str(game.GUIDE.size()), r.position.x + 24, r.position.y + 40, 13, rose)
+    txt(String(page[0]), r.position.x + 24, r.position.y + 80, 24)
+    para(String(page[1]), r.position.x + 24, r.position.y + 120, r.size.x - 48, 16, ink, 1.65)
+    var bw = (r.size.x - 64) / 3.0
+    button("guide_prev", "← 이전", Rect2(r.position.x + 16, r.end.y - 70, bw, 52), false, game.guide_page > 0, 14)
+    button("guide_close", "닫기", Rect2(r.position.x + 24 + bw, r.end.y - 70, bw, 52), false, true, 14)
+    button("guide_next", "다음 →", Rect2(r.position.x + 32 + bw * 2, r.end.y - 70, bw, 52), true, game.guide_page < game.GUIDE.size() - 1, 14)
+
 func draw_title() -> void:
     panel(Rect2(0, 0, w, 226), Color("fff8e8ef"), 0)
     txt("SEASON 2  ·  JANG DONGHUN'S ADVENTURE", 28, 49, 12, muted)
@@ -458,8 +485,8 @@ func draw_title() -> void:
     chip("%02d / 10     %s" % [game.route_pos() + 1, game.city().english], Rect2(w - 175, 242, 150, 34))
     if game.last_crash != "":
         panel(Rect2(16, 236, w - 32, 170), Color("c8323c"), 18)
-        txt("지난번에 갑자기 꺼졌어요", 32, 266, 17, cream)
-        txt("이 화면을 캡처해서 보내 주면 고칠게요", 32, 288, 12, Color("ffe0e0"))
+        txt("지난번에 게임이 갑자기 닫혔어요", 32, 266, 17, cream)
+        txt("진행은 안전하게 저장돼 있어요 · 이 화면을 캡처해 알려 주세요", 32, 288, 11, Color("ffe0e0"))
         para(game.last_crash, 32, 310, w - 64, 10, cream, 1.35)
         button("crash_ok", "확인", Rect2(w - 110, 248, 80, 34), false, true, 12)
     var y = h - 350
@@ -468,7 +495,7 @@ func draw_title() -> void:
     txt("NEW! 소현이 참전 · 합체기 · 옷장 · 경마장", 36, y + 65, 13, rose)
     button("start", "여행 이어가기  →" if game.has_save else "파리로 출발  →", Rect2(32, y + 88, w - 64, 62), true)
     button("intro_replay", "처음 이야기 · 조작법 보기", Rect2(32, y + 160, w - 64, 54), false, true, 14)
-    button("racing_open", "번외편 · 동훈 경마장", Rect2(32, y + 222, w - 64, 54), false, true, 14)
+    button("racing_open", "번외편 · 동훈 경마장" if game.feature_open("racing") else "번외편 · 경마장 (" + game.feature_lock_text("racing") + ")", Rect2(32, y + 222, w - 64, 54), false, game.feature_open("racing"), 14)
     txt("파리부터 서울까지  ·  터치 / 키보드  ·  자동 저장", 32, y + 308, 12, muted, w - 64, HORIZONTAL_ALIGNMENT_CENTER)
 
 func top_bar(subtitle: String = "파리 · 첫 번째 도시") -> void:
@@ -972,7 +999,7 @@ func draw_ending() -> void:
 func draw_pause() -> void:
     panel(Rect2(0, 0, w, h), Color("294b4677"), 0)
     var y = maxf(30, h / 2 - 250)
-    panel(Rect2(20, y, w - 40, 500), cream, 26)
+    panel(Rect2(20, y, w - 40, 560), cream, 26)
     txt("잠깐, 쉬어가요.", 40, y + 50, 29)
     txt("진행은 자동으로 저장됩니다." if game.save_ok else "저장 실패 · 현재 진행은 앱을 닫으면 사라질 수 있어요.", 40, y + 82, 12, muted)
     button("resume", "여행 계속하기", Rect2(40, y + 111, w - 80, 57), true)
@@ -981,7 +1008,8 @@ func draw_pause() -> void:
     button("reset", "열 도시의 진행을 모두 지울까요?" if game.reset_confirm else "처음부터 다시 시작", Rect2(40, y + 303, w - 80, 49), false, true, 14)
     var open = game.previous_state == "explore" and game.stamps() + game.cycle >= 1
     button("tower_start", "도전의 탑  ·  최고 " + str(game.tower_best) + "층" if game.stamps() + game.cycle >= 1 else "도전의 탑  ·  첫 도장을 찍으면 열려요", Rect2(40, y + 363, w - 80, 49), false, open, 14)
-    para("왼손 이동 · 오른손 행동\n키보드 WASD / 방향키 · E 행동 · Esc 쉬기\n전투는 버튼 선택 / 요리는 1·2·3", 40, y + 436, w - 80, 12, muted, 1.8)
+    button("guide_open", "게임 가이드 · 모르는 게 있을 때", Rect2(40, y + 423, w - 80, 49), false, true, 14)
+    para("왼손 이동 · 오른손 행동\n키보드 WASD / 방향키 · E 행동 · Esc 쉬기", 40, y + 500, w - 80, 12, muted, 1.8)
 
 # 물건 그림: 소모품은 id, 장비는 칸(slot)과 단계(tier)로 고른다
 func item_icon(kind: String, p: Vector2, tier: int = 0) -> void:

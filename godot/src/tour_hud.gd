@@ -92,7 +92,7 @@ func draw(c) -> void:
             c.txt(d.shop, 24, 76, 26)
             c.icon_coin(Vector2(w - 96, 64), 10)
             c.txt(str(g.coins) + "원", w - 80, 71, 18, c.rose)
-            c.tabs(["shoptab_0", "shoptab_1", "shoptab_2", "shoptab_3", "shoptab_4", "shoptab_5"], ["도시락", "장비", "소모품", "뽑기", "슬롯", "옷장"], g.shop_tab, 96, 0)
+            c.tabs(["shoptab_0", "shoptab_1", "shoptab_2", "shoptab_3", "shoptab_4", "shoptab_5"], ["도시락", "장비", "소모품", "뽑기" if g.feature_open("gacha") else "잠김", "슬롯" if g.feature_open("slot") else "잠김", "옷장" if g.feature_open("wardrobe") else "잠김"], g.shop_tab, 96, 0)
             var sy = 152
             if g.shop_tab == 0:
                 var cost = 12 + g.city_index * 2
