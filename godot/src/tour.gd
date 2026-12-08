@@ -242,6 +242,7 @@ func low_tide() -> bool:
 
 func finish_step() -> void:
     sync_props()
+    if progress_count() == 1 and progress_total() > 1: game.story.on_progress()
     if progress_count() >= progress_total() and city().kind not in ["detective", "memories"]: complete_mission()
     game.update_target(); game.save_progress()
 

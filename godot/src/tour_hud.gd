@@ -358,7 +358,9 @@ func ending(c) -> void:
         c.button("passport", "여권 · 도시별 앨범", Rect2(24, h - 228, w - 48, 60))
         c.button("wander", String(d.name) + "에서 조금 더 걷기", Rect2(24, h - 156, w - 48, 60), false, true, 15)
         return
-    if last: c.centered("열 도시의 끝. 우리의 내일은 이제 시작.", h - 273, 15, c.rose)
+    if last:
+        c.centered("열 도시의 끝. 우리의 내일은 이제 시작.", h - 290, 15, c.rose)
+        c.para(g.story.ending_line(), 26, h - 270, w - 52, 13, c.ink, 1.45)
     c.button("passport" if last else "next_city", "열 도시의 추억 돌아보기" if last else "다음 도시, " + next_name + "(으)로 →", Rect2(24, h - 228, w - 48, 62), true)
     c.button("wander" if last else "passport", String(d.name) + "에서 조금 더 걷기" if last else "여권 · 도시별 앨범", Rect2(24, h - 154, w - 48, 60))
     c.button("new_cycle" if last else "wander", str(g.cycle + 2) + "회차 여행 떠나기 · " + ("파리부터 다시" if g.reversed_route() else "서울부터 거꾸로") if last else "이 도시에서 조금 더 걷기", Rect2(24, h - 82, w - 48, 60), false, true, 15)

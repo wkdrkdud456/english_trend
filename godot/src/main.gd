@@ -5,6 +5,10 @@ const Hud = preload ("res://scripts/hud.gd")
 const CityData = preload ("res://scripts/city_data.gd")
 const Racing = preload ("res://scripts/racing.gd")
 var racing
+const Story = preload ("res://scripts/story.gd")
+var story
+var choice: Dictionary = {}       # 이야기 선택지 화면
+var affection = 0                 # 소현이 호감도 ♥
 const Tour = preload ("res://scripts/tour.gd")
 var tour
 var city_index = 0
@@ -860,6 +864,7 @@ func _ready() -> void:
     tour = Tour.new(self)
     read_crumb()
     racing = Racing.new(self)
+    story = Story.new(self)
     var env = WorldEnvironment.new(); environment = env
     var e = Environment.new()
     e.background_mode = Environment.BG_COLOR
@@ -2517,6 +2522,10 @@ func check_pickups() -> void:
                 stage = 1; coins += 20; toast("재료 준비 완료! 빵집에서 첫 주문을 받아요. +20")
             save_progress(); update_target()
 
+# 이야기 선택 뒤에 다시 결전 쪽으로 이어 갈 때
+func interact_target() -> void:
+    interact()
+
 func interact() -> void:
     if state != "explore": return
     var door = near_gate()
@@ -2547,6 +2556,7 @@ func interact() -> void:
     elif stage == 2:
         if need_shard():
             toast(String(city().boss.name) + ": “아직 떠올리지 못한 게 있군요.” — " + String(world.AREA_NAMES[city_index][1]) + "에서 기억 조각을 찾아와요."); return
+        if story.before_boss(): return
         wild_battle = false; rival = story_rival
         battle_return = hero.position; partner_return = partner.position
         if city_index > 0:
@@ -2663,7 +2673,11 @@ func action(id: String) -> void:
         pick_pet(int(id.trim_prefix("petpick_"))); return
     match id:
         "journal_back": state = "journal"
-        "arrival_go": state = "explore"; tour.record().visited = true; update_target(); save_progress()
+        "arrival_go":
+            state = "explore"; tour.record().visited = true; update_target(); save_progress()
+            story.on_arrival()
+        "choice_0", "choice_1", "choice_2":
+            if state == "choice": story.choose(int(id.right(1)))
         "passport":
             if state not in ["map", "ending", "explore", "journal"]: return
             tour.store_current(); state = "passport"; joystick = Vector2.ZERO
@@ -2806,7 +2820,7 @@ func begin_battle() -> void:
     elif shadow_battle == 1: battle_max_hp = int(boss_hp * 1.25)
     elif legend_battle: battle_max_hp = int(boss_hp * 1.4)
     elif wild_battle: battle_max_hp = int((34 + wild_index * 4) * foe_hp_scale() * float(GRADES[wild_grade].hp))
-    else: battle_max_hp = int(boss_hp)
+    else: battle_max_hp = int(boss_hp * story.boss_hp_mul())
     battle_bomb = 0; battle_vuln = 0; battle_charge = false; battle_reflect = false; ward_turns = 0; bomb_mul = 1.0; pops.clear(); shake = 0
     battle_poison = 0; battle_spicy = 0; battle_luck = 0.0; split_done = false; pet_used = []; last_drop = ""; last_item = ""
     survived_once = false; tap_marks = {}; guard_tap = 0.0
@@ -2824,6 +2838,7 @@ func begin_battle() -> void:
     if battle_food == 2: battle_energy = 1
     refresh_intent()
     battle_result = "무엇을 할까요? 천천히 골라도 괜찮아요."
+    if not wild_battle and not tower_battle and shadow_battle == 0: story.boss_start()
     reset_battle_pose()
     hero.rotation.y = PI; partner.rotation.y = PI
     rival.visible = true; rival.rotation.y = 0
@@ -3292,6 +3307,7 @@ func win_battle() -> void:
     if wild_battle and not tower_battle and shadow_battle == 0 and not legend_battle:
         battle_reward = int(battle_reward * (1.0 + 0.1 * mini(win_streak, 10)))
     if relic("trevi"): battle_reward = int(battle_reward * 1.25)
+    if not wild_battle and not tower_battle and shadow_battle == 0: battle_reward = int(battle_reward * story.boss_reward_mul())
     battle_reward = int(battle_reward * (1.0 + gear_sum("gold") / 100.0 + cbonus("gold")) * (2.0 if battle_magnet else 1.0) * (1.25 if battle_gold_extra else 1.0))
     state = "battle_won"; battle_phase = "done"; sfx("win"); win_time = 0
     roll_drops()
@@ -3718,7 +3734,7 @@ func save_progress() -> void:
     if not ui_ready or (state == "title" and not has_save): return
     check_achievements()
     tour.store_current()
-    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes}
+    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes, "affection": affection}
     var temp = SAVE_FILE + ".tmp"; var file = FileAccess.open(temp, FileAccess.WRITE)
     save_ok = file != null
     if not file: return
@@ -3778,6 +3794,7 @@ func load_progress() -> void:
         for one in oc:
             if not owned_costumes.has(String(one)) and String(costume_of(String(one)).id) == String(one): owned_costumes.append(String(one))
     costume = String(data.get("costume", ""))
+    affection = int(data.get("affection", 0))
     if not owned_costumes.has(costume): costume = ""
     pass_points = maxi(0, int(data.get("pass_points", 0))); pass_level = maxi(0, int(data.get("pass_level", 0)))
     daily_day = String(data.get("daily_day", "")); daily = []
@@ -3948,7 +3965,7 @@ func restart() -> void:
     loot = {}; loot_seq = 0; final_done = -1; win_streak = 0; extra_mob = -1; shadow_battle = 0
     relics = []; stat = {}; ach_done = []; roamers.clear(); roam_pending = true
     tickets = 0; gacha_pity = 0; pass_points = 0; pass_level = 0; daily_day = ""; daily = []
-    costume = ""; owned_costumes = [""]
+    costume = ""; owned_costumes = [""]; affection = 0; choice = {}
     job = 0; job_tier = 0; skill_view = 0; cycle = 0; legend_battle = false; gear_slot = 0; tower_battle = false; tower_best = 0; pet_page = 0; gear_lv = {}; stones = 0
     rebuild_city(); photo_file = tour.current_photo_path(); PARTY_HP = party_max(); spawn_pet()
     rival = story_rival; wild_wins = 0; wild_seen = [false, false, false]

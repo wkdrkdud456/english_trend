@@ -224,6 +224,7 @@ func _draw() -> void:
         "puzzle": game.tour.pz.draw(self)
         "racing": game.racing.draw(self)
         "reward_pick": draw_reward_pick()
+        "choice": draw_choice()
         "pause": draw_pause()
         "status": draw_status()
         "map": tour_hud.map_screen(self)
@@ -641,6 +642,28 @@ func draw_cook() -> void:
     centered(str(game.cooking_streak) + " 연속 성공 · 실수해도 다시 할 수 있어요", y + 382, 12, muted)
 
 # 큰 승리 뒤: 기념품 세 개 중 하나 (슬레이 더 스파이어의 유물 고르기처럼)
+# 이야기 선택지: 사건 설명 + 세 갈래
+func draw_choice() -> void:
+    var c = game.choice
+    if c.is_empty(): return
+    panel(Rect2(0, 0, w, h), Color("1d1512d8"), 0)
+    var top = maxf(safe_top + 16, h * 0.12)
+    var kind = String(c.get("kind", ""))
+    var tag = { "arrival": "도착 사건", "twist": "예상 못 한 일", "boss": "결전 작전"}.get(kind, "이야기")
+    chip(tag + " · " + String(game.city().name) + "  ♥ " + str(game.affection), Rect2(24, top, w - 48, 36), Color("ffd8e6"))
+    panel(Rect2(18, top + 48, w - 36, 190), cream, 22)
+    txt(String(c.who), 36, top + 80, 14, rose)
+    txt(String(c.title), 36, top + 110, 22)
+    para(String(c.text), 36, top + 142, w - 72, 14, ink, 1.5)
+    for i in range(c.opts.size()):
+        var o = c.opts[i]
+        var r = Rect2(24, top + 254 + i * 92, w - 48, 82)
+        var rise = maxf(0.0, 1.0 - game.scene_time * 3.0 + i * 0.25) * 24.0
+        r.position.y += rise
+        button("choice_" + str(i), "", r, i == 0 and kind == "boss", true)
+        txt(String(o.label), r.position.x + 20, r.position.y + 34, 17, cream if i == 0 and kind == "boss" else ink)
+        txt(String(o.sub), r.position.x + 20, r.position.y + 60, 12, Color("ffe0ec") if i == 0 and kind == "boss" else rose, r.size.x - 36)
+
 func draw_reward_pick() -> void:
     panel(Rect2(0, 0, w, h), Color("1d1512e0"), 0)
     var top = maxf(safe_top + 20, h / 2 - 300)
