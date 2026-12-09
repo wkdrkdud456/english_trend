@@ -786,6 +786,18 @@ func draw_battle() -> void:
     var wide_menu = game.battle_phase == "choose" and game.battle_menu in ["fight", "job", "bag", "sohyun"]
     if not wide_menu: txt("여행비 " + str(game.coins) + "원", w - 141, y + 26, 11, muted)
     para(game.battle_result, 32, y + 53, w - 64, 16, ink, 1.35)
+    if game.battle_phase == "partner":
+        # 둘이 하기: 소현이 차례 (두 번째 사람이 고른다)
+        panel(Rect2(16, y - 40, w - 32, 34), Color("ff9ec8"), 12)
+        txt("2P · 소현이 차례 — 폰을 넘겨 주세요", 16, y - 17, 14, cream, w - 32, HORIZONTAL_ALIGNMENT_CENTER)
+        var pbw = (w - 76) / 2.0
+        for i in range(game.PARTNER_ACTS.size()):
+            var pa = game.PARTNER_ACTS[i]
+            var cell = Rect2(32 + (i % 2) * (pbw + 12), y + 96 + int(i / 2) * 62, pbw, 58)
+            button("pa_" + String(pa[0]), "", cell, i == 0, true)
+            txt(String(pa[1]), cell.position.x + 12, cell.position.y + 24, 15, cream if i == 0 else ink)
+            txt(String(pa[2]), cell.position.x + 12, cell.position.y + 44, 10, cream if i == 0 else muted, cell.size.x - 18)
+        return
     if game.battle_phase != "choose":
         para("“" + game.battle_quote + "”", 36, y + 145, w - 72, 21, ink, 1.4)
         centered("수세미 " + str(game.battle_volley_hits) + " / " + str(game.volley_total) if (game.battle_choice == "strike" or game.ult_kind() == "volley") and game.battle_phase == "player" else "동훈의 차례" if game.battle_phase == "player" else "상대의 차례", y + 225, 14, muted)
@@ -1009,8 +1021,10 @@ func draw_pause() -> void:
     txt("잠깐, 쉬어가요.", 40, y + 50, 29)
     txt("진행은 자동으로 저장됩니다." if game.save_ok else "저장 실패 · 현재 진행은 앱을 닫으면 사라질 수 있어요.", 40, y + 82, 12, muted)
     button("resume", "여행 계속하기", Rect2(40, y + 111, w - 80, 57), true)
-    button("sound", "소리  " + ("켜짐" if game.sound_on else "꺼짐"), Rect2(40, y + 183, w - 80, 49))
-    button("effects", "화면 효과  " + ("켜짐" if game.effects_on else "간소화"), Rect2(40, y + 243, w - 80, 49), false, true, 15)
+    var hw2 = (w - 92) / 2.0
+    button("sound", "소리 " + ("켜짐" if game.sound_on else "꺼짐"), Rect2(40, y + 183, hw2, 49), false, true, 15)
+    button("effects", "효과 " + ("켜짐" if game.effects_on else "간소화"), Rect2(52 + hw2, y + 183, hw2, 49), false, true, 15)
+    button("coop_toggle", "둘이 하기 (커플 모드)  " + ("켜짐 ♥" if game.coop else "꺼짐"), Rect2(40, y + 243, w - 80, 49), game.coop, true, 15)
     button("reset", "열 도시의 진행을 모두 지울까요?" if game.reset_confirm else "처음부터 다시 시작", Rect2(40, y + 303, w - 80, 49), false, true, 14)
     var open = game.previous_state == "explore" and game.stamps() + game.cycle >= 1
     button("tower_start", "도전의 탑  ·  최고 " + str(game.tower_best) + "층" if game.stamps() + game.cycle >= 1 else "도전의 탑  ·  첫 도장을 찍으면 열려요", Rect2(40, y + 363, w - 80, 49), false, open, 14)
@@ -1681,9 +1695,10 @@ func draw_names() -> void:
     para("게임 속 모든 대사와 반지 각인이 이 이름으로 바뀌어요. 나중에 일시정지 메뉴에서 바꿀 수 있어요.", 28, top + 96, w - 56, 13, Color("c8c0d8"), 1.5)
     txt("주인공 (모험을 떠나는 사람)", 28, top + 170, 13, Color("ffb0c8"))
     txt("함께하는 사람 (기억을 찾아 주는 사람)", 28, top + 270, 13, Color("ffb0c8"))
+    txt("마지막 장면에서 전할 한마디 (선택)", 28, top + 370, 13, Color("ffb0c8"))
     var a = game.preview_name(0)
     var b = game.preview_name(1)
-    para("미리보기 — " + a + game.josa(a, "이", "") + "의 기억은 사라졌지만, " + b + game.josa(b, "이", "") + "는 포기하지 않았다.", 28, top + 380, w - 56, 14, cream, 1.5)
+    para("미리보기 — " + a + game.josa(a, "이", "") + "의 기억은 사라졌지만, " + b + game.josa(b, "이", "") + "는 포기하지 않았다.", 28, top + 470, w - 56, 14, cream, 1.5)
     button("names_ok", "이 이름으로 시작  →", Rect2(26, h - 96, w - 52, 60), true, true, 17)
     button("names_default", "기본 이름 (동훈 · 소현)", Rect2(26, h - 166, w - 52, 52), false, true, 14)
 

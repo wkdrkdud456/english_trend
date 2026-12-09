@@ -877,6 +877,41 @@ var intro_page = 0
 var opening_page = 0              # 오프닝 컷신 장면 (0~5)
 # ── 커플 맞춤: 두 사람의 이름으로 모든 대사가 바뀐다 ──
 var hero_name = "동훈"
+var coop = false                  # 둘이 하기: 동훈이 행동 뒤 소현이 차례를 두 번째 사람이 고른다
+var battle_cover = false          # 소현이가 막아 주는 중 (이번 반격 −40%)
+var final_note = ""               # 마지막 장면에 전할 한마디
+const PARTNER_ACTS = [
+    ["pin", "머리핀 던지기", "작은 공격 · 소현이 게이지 +10"],
+    ["fight", "파이팅!", "기력 +1 · 소현이 게이지 +15"],
+    ["cover", "막아 주기", "이번 반격 피해 −40%"],
+    ["snack", "간식 건네기", "체력 12% 회복"],
+]
+
+func partner_act(id: String) -> void:
+    if state != "battle" or battle_phase != "partner": return
+    match id:
+        "pin":
+            var d = amp(maxi(1, int(three_sum() * 0.4)))
+            battle_hp = maxi(0, battle_hp - d); battle_hits += 1; sohyun_gauge = mini(100, sohyun_gauge + 10)
+            battle_result = "소현이의 머리핀 던지기! " + str(d) + " 피해"
+            battle_impact("sponge", "enemy", d)
+        "fight":
+            battle_energy = mini(3, battle_energy + 1); sohyun_gauge = mini(100, sohyun_gauge + 15)
+            battle_result = "소현이: \"파이팅!\" 기력 +1"
+            battle_fx_note = "파이팅!"; battle_impact("buff", "party", 0)
+        "cover":
+            battle_cover = true
+            battle_result = "소현이가 앞을 막아섰다! 이번 반격 피해 −40%"
+            battle_fx_note = "막아 줄게!"; battle_impact("buff", "party", 0)
+        _:
+            var gain = mini(int(PARTY_HP * 0.12), PARTY_HP - health); health += gain
+            battle_result = "소현이의 간식! 체력 +" + str(gain)
+            battle_impact("heal", "party", gain)
+    stat_add("coop")
+    battle_menu = "main"
+    if battle_hp == 0:
+        win_battle(); return
+    battle_phase = "windup"; battle_phase_time = 0; guard_tap = 0.0
 var partner_name = "소현"
 var name_cache: Dictionary = {}
 var name_edits: Array = []
@@ -919,13 +954,13 @@ func start_names(then: String) -> void:
     state = "names"; joystick = Vector2.ZERO; hud.release_all()
     for e in name_edits: e.queue_free()
     name_edits = []
-    for i in range(2):
+    for i in range(3):
         var le = LineEdit.new()
-        le.text = hero_name if i == 0 else partner_name
-        le.max_length = 6
-        le.placeholder_text = "이름 (최대 6글자)"
+        le.text = [hero_name, partner_name, final_note][i]
+        le.max_length = 6 if i < 2 else 40
+        le.placeholder_text = "이름 (최대 6글자)" if i < 2 else "예: 다음 여행도 같이 가자 (비워 둬도 돼요)"
         le.add_theme_font_override("font", font); le.add_theme_font_size_override("font_size", 22)
-        le.position = Vector2(26, hud.safe_top + 40 + (184 if i == 0 else 284))
+        le.position = Vector2(26, hud.safe_top + 40 + [184, 284, 384][i])
         le.size = Vector2(maxf(200.0, hud.w - 52), 56)
         hud.add_child(le); name_edits.append(le)
 
@@ -935,6 +970,7 @@ func finish_names(use_default: bool) -> void:
     if use_default:
         a = "동훈"; b = "소현"
     hero_name = a.left(6); partner_name = b.left(6); name_cache.clear()
+    if name_edits.size() > 2: final_note = String(name_edits[2].text).strip_edges().left(40)
     for e in name_edits: e.queue_free()
     name_edits = []
     save_progress()
@@ -2850,6 +2886,10 @@ func action(id: String) -> void:
         "names_ok": finish_names(false)
         "names_default": finish_names(true)
         "names_edit": start_names("pause")
+        "coop_toggle":
+            coop = not coop; sfx("click"); save_progress()
+            toast("둘이 하기를 켰어요. 대결에서 동훈이 뒤에 소현이 차례가 와요." if coop else "혼자 하기로 바꿨어요.")
+        "pa_pin", "pa_fight", "pa_cover", "pa_snack": partner_act(id.trim_prefix("pa_"))
         "intro_next":
             intro_page += 1
             if intro_page >= 3: start_tutorial()
@@ -3136,7 +3176,7 @@ func battle_impact(kind: String, target_side: String, amount: int, crit: bool = 
     if OS.has_feature("android"): Input.vibrate_handheld(22)
 
 func battle_tick(dt: float) -> void:
-    if battle_phase == "choose": return
+    if battle_phase == "choose" or battle_phase == "partner": return
     if battle_hitstop > 0:
         battle_hitstop = maxf(0, battle_hitstop - dt); return
     battle_phase_time += dt; battle_time += dt
@@ -3246,6 +3286,10 @@ func battle_tick(dt: float) -> void:
         if battle_hp == 0:
             win_battle(); return
         battle_fog = false
+        if coop and not auto_battle:
+            battle_phase = "partner"; battle_menu = "partner"; battle_phase_time = 0
+            battle_result = "소현이 차례! 폰을 넘겨 주세요."
+            return
         battle_phase = "windup"; battle_phase_time = 0; guard_tap = 0.0
     elif battle_phase == "windup":
         if battle_phase_time < 0.45: return
@@ -3263,6 +3307,8 @@ func battle_tick(dt: float) -> void:
             var damage = enemy_damage()
             if battle_nag > 0: damage = int(ceil(damage * 0.6))
             if battle_enrage: damage = int(ceil(damage * 1.3))
+            if battle_cover:
+                damage = int(ceil(damage * 0.6)); battle_cover = false
             if battle_guard: damage = maxi(1, int(ceil(damage * (0.1 if job == 3 and job_rank() >= 2 else 0.25)))) if damage > 0 else 0
             elif battle_intent == "sand": damage += 2
             if not battle_guard and battle_intent in ["chill", "gust"]: battle_energy = maxi(0, battle_energy - 1)
@@ -3921,7 +3967,7 @@ func save_progress() -> void:
     if not ui_ready or (state == "title" and not has_save): return
     check_achievements()
     tour.store_current()
-    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes, "affection": affection, "hero_name": hero_name, "partner_name": partner_name}
+    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes, "affection": affection, "hero_name": hero_name, "partner_name": partner_name, "coop": coop, "final_note": final_note}
     var temp = SAVE_FILE + ".tmp"; var file = FileAccess.open(temp, FileAccess.WRITE)
     save_ok = file != null
     if not file: return
@@ -3984,6 +4030,7 @@ func load_progress() -> void:
     if data.get("stat", {}) is Dictionary: battle_speed = 2.0 if int(data.get("stat", {}).get("speed2", 0)) == 1 else 1.0
     affection = int(data.get("affection", 0))
     hero_name = String(data.get("hero_name", "동훈")); partner_name = String(data.get("partner_name", "소현")); name_cache.clear()
+    coop = bool(data.get("coop", false)); final_note = String(data.get("final_note", ""))
     if hero_name.strip_edges() == "": hero_name = "동훈"
     if partner_name.strip_edges() == "": partner_name = "소현"
     if not owned_costumes.has(costume): costume = ""

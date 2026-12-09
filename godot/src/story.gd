@@ -191,6 +191,7 @@ func finale_lines() -> Array:
     var out = []
     if game.cycle == 0:
         for one in CHAPTERS[9].get("finale", []): out.append([String(one[0]), String(one[1])])
+    if String(game.final_note) != "": out.append([String(game.hero_name), String(game.final_note)])
     out.append(["엔딩", ending_line()])
     return out
 
