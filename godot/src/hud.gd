@@ -37,9 +37,10 @@ func panel(rect: Rect2, color: Color = cream, radius: float = 22, border: Color 
     draw_style_box(s, rect)
 
 func txt(text: String, x: float, y: float, size_px: int = 18, color: Color = ink, width_px: float = -1, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-    draw_string(font, Vector2(x, y), text, align, width_px, size_px, color)
+    draw_string(font, Vector2(x, y), game.namefix(text) if game else text, align, width_px, size_px, color)
 
 func para(text: String, x: float, y: float, width_px: float, size_px: int = 18, color: Color = ink, leading: float = 1.65) -> float:
+    if game: text = game.namefix(text)
     var line = ""
     for ch in text:
         if ch == "\n" or (font.get_string_size(line + ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x > width_px and line != ""):
@@ -209,6 +210,7 @@ func _draw() -> void:
         "title": draw_title()
         "intro": draw_intro()
         "opening": draw_opening()
+        "names": draw_names()
         "tutorial": draw_tutorial()
         "explore": draw_explore()
         "ride":
@@ -1012,7 +1014,9 @@ func draw_pause() -> void:
     button("reset", "열 도시의 진행을 모두 지울까요?" if game.reset_confirm else "처음부터 다시 시작", Rect2(40, y + 303, w - 80, 49), false, true, 14)
     var open = game.previous_state == "explore" and game.stamps() + game.cycle >= 1
     button("tower_start", "도전의 탑  ·  최고 " + str(game.tower_best) + "층" if game.stamps() + game.cycle >= 1 else "도전의 탑  ·  첫 도장을 찍으면 열려요", Rect2(40, y + 363, w - 80, 49), false, open, 14)
-    button("guide_open", "게임 가이드 · 모르는 게 있을 때", Rect2(40, y + 423, w - 80, 49), false, true, 14)
+    var gw = (w - 92) / 2.0
+    button("guide_open", "게임 가이드", Rect2(40, y + 423, gw, 49), false, true, 14)
+    button("names_edit", "이름 바꾸기", Rect2(52 + gw, y + 423, gw, 49), false, true, 14)
     para("왼손 이동 · 오른손 행동\n키보드 WASD / 방향키 · E 행동 · Esc 쉬기", 40, y + 500, w - 80, 12, muted, 1.8)
 
 # 물건 그림: 소모품은 id, 장비는 칸(slot)과 단계(tier)로 고른다
@@ -1667,6 +1671,21 @@ func px_person(o: Vector2, u: float, x: float, y: float, hair: Color, top: Color
         px_rect(o, u, x, y + 1, 1, 6, hair); px_rect(o, u, x + 5, y + 1, 1, 6, hair)
     px_rect(o, u, x + 1, y + 5, 4, 5, top)
     px_rect(o, u, x + 1, y + 10, 4, 4, pants)
+
+# 두 사람의 이름 정하기 (입력 칸은 main 이 만든 LineEdit)
+func draw_names() -> void:
+    draw_rect(Rect2(0, 0, w, h), Color("0e0c14"))
+    var top = safe_top + 40
+    txt("우리 둘의 이야기", 28, top + 20, 13, gold)
+    txt("두 사람의 이름을 알려 주세요", 26, top + 60, 24, cream)
+    para("게임 속 모든 대사와 반지 각인이 이 이름으로 바뀌어요. 나중에 일시정지 메뉴에서 바꿀 수 있어요.", 28, top + 96, w - 56, 13, Color("c8c0d8"), 1.5)
+    txt("주인공 (모험을 떠나는 사람)", 28, top + 170, 13, Color("ffb0c8"))
+    txt("함께하는 사람 (기억을 찾아 주는 사람)", 28, top + 270, 13, Color("ffb0c8"))
+    var a = game.preview_name(0)
+    var b = game.preview_name(1)
+    para("미리보기 — " + a + game.josa(a, "이", "") + "의 기억은 사라졌지만, " + b + game.josa(b, "이", "") + "는 포기하지 않았다.", 28, top + 380, w - 56, 14, cream, 1.5)
+    button("names_ok", "이 이름으로 시작  →", Rect2(26, h - 96, w - 52, 60), true, true, 17)
+    button("names_default", "기본 이름 (동훈 · 소현)", Rect2(26, h - 166, w - 52, 52), false, true, 14)
 
 func draw_opening() -> void:
     var page = clampi(game.opening_page, 0, game.OPENING.size() - 1)

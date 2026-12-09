@@ -875,6 +875,71 @@ var overview = false
 var app_paused = false
 var intro_page = 0
 var opening_page = 0              # 오프닝 컷신 장면 (0~5)
+# ── 커플 맞춤: 두 사람의 이름으로 모든 대사가 바뀐다 ──
+var hero_name = "동훈"
+var partner_name = "소현"
+var name_cache: Dictionary = {}
+var name_edits: Array = []
+var names_return = "opening"
+
+func has_batchim(s: String) -> bool:
+    if s.is_empty(): return false
+    var c = s.unicode_at(s.length() - 1)
+    if c < 0xAC00 or c > 0xD7A3: return false
+    return (c - 0xAC00) % 28 != 0
+
+func josa(name: String, with_b: String, without_b: String) -> String:
+    return with_b if has_batchim(name) else without_b
+
+# 대사 속 "동훈/소현"을 정한 이름으로, 조사(이/가 · 은/는 · 을/를 · 아/야 …)도 받침에 맞춰
+func namefix(t: String) -> String:
+    if hero_name == "동훈" and partner_name == "소현": return t
+    if not (t.contains("동훈") or t.contains("소현") or t.contains("D♥S")): return t
+    if name_cache.has(t): return name_cache[t]
+    var out = t.replace("장동훈", hero_name).replace("D♥S", hero_name.left(1) + "♥" + partner_name.left(1))
+    for pair in [["동훈", hero_name], ["소현", partner_name]]:
+        var old = String(pair[0])
+        var nw = String(pair[1])
+        var b = has_batchim(nw)
+        for s in [["이에게", "에게"], ["이한테", "한테"], ["이가", "가"], ["이는", "는"], ["이를", "를"], ["이랑", "랑"], ["이도", "도"], ["이의", "의"], ["이야", "야"], ["이", ""], ["은", "는"], ["을", "를"], ["과", "와"], ["아", "야"]]:
+            out = out.replace(old + String(s[0]), nw + (String(s[0]) if b else String(s[1])))
+        out = out.replace(old, nw)
+    if name_cache.size() > 3000: name_cache.clear()
+    name_cache[t] = out
+    return out
+
+func preview_name(i: int) -> String:
+    if name_edits.size() > i:
+        var s = String(name_edits[i].text).strip_edges()
+        if s != "": return s
+    return hero_name if i == 0 else partner_name
+
+func start_names(then: String) -> void:
+    names_return = then
+    state = "names"; joystick = Vector2.ZERO; hud.release_all()
+    for e in name_edits: e.queue_free()
+    name_edits = []
+    for i in range(2):
+        var le = LineEdit.new()
+        le.text = hero_name if i == 0 else partner_name
+        le.max_length = 6
+        le.placeholder_text = "이름 (최대 6글자)"
+        le.add_theme_font_override("font", font); le.add_theme_font_size_override("font_size", 22)
+        le.position = Vector2(26, hud.safe_top + 40 + (184 if i == 0 else 284))
+        le.size = Vector2(maxf(200.0, hud.w - 52), 56)
+        hud.add_child(le); name_edits.append(le)
+
+func finish_names(use_default: bool) -> void:
+    var a = preview_name(0)
+    var b = preview_name(1)
+    if use_default:
+        a = "동훈"; b = "소현"
+    hero_name = a.left(6); partner_name = b.left(6); name_cache.clear()
+    for e in name_edits: e.queue_free()
+    name_edits = []
+    save_progress()
+    if names_return == "pause": state = "pause"
+    else: start_opening("intro")
 var opening_then = "intro"        # 컷신이 끝나면 어디로
 const OPENING = [
     ["새벽 3시 · 서울", "결혼 10주년을 일주일 앞둔 밤.\n사무실에 불이 켜진 자리는 하나뿐이었다.", "소현: 언제 와? 오늘은 일찍 온다며."],
@@ -2772,7 +2837,7 @@ func action(id: String) -> void:
                 state = "explore" if stage < 4 else "ending"
                 update_target()
             else:
-                start_opening("intro")
+                start_names("opening")
         "intro_replay":
             start_opening("intro" if city_index == 0 else "arrival")
         "opening_next":
@@ -2782,6 +2847,9 @@ func action(id: String) -> void:
                 opening_page += 1; scene_time = 0; sfx("click")
                 if opening_page >= OPENING.size(): finish_opening()
         "opening_skip": finish_opening()
+        "names_ok": finish_names(false)
+        "names_default": finish_names(true)
+        "names_edit": start_names("pause")
         "intro_next":
             intro_page += 1
             if intro_page >= 3: start_tutorial()
@@ -3853,7 +3921,7 @@ func save_progress() -> void:
     if not ui_ready or (state == "title" and not has_save): return
     check_achievements()
     tour.store_current()
-    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes, "affection": affection}
+    var data = { "version": 3, "city": city_index, "cities": tour.records, "completed": tour.completed, "unlocked": tour.unlocked, "coins": coins, "meal": tour.meal, "time": game_time, "sound": sound_on, "effects": effects_on, "wide_view": overview, "tutorial_seen": tutorial_seen, "level": level, "xp": xp, "pets": pets, "pet_active": pet_active, "owned_gear": owned_gear, "equipped": equipped, "bag": bag, "next_energy": next_energy, "pet_team": pet_team, "skill_lv": skill_lv, "skill_points": skill_points, "job": job, "job_tier": job_tier, "cycle": cycle, "tower_best": tower_best, "gear_lv": gear_lv, "stones": stones, "loot": loot, "loot_seq": loot_seq, "final_done": final_done, "relics": relics, "stat": stat, "ach_done": ach_done, "tickets": tickets, "gacha_pity": gacha_pity, "pass_points": pass_points, "pass_level": pass_level, "daily_day": daily_day, "daily": daily, "costume": costume, "owned_costumes": owned_costumes, "affection": affection, "hero_name": hero_name, "partner_name": partner_name}
     var temp = SAVE_FILE + ".tmp"; var file = FileAccess.open(temp, FileAccess.WRITE)
     save_ok = file != null
     if not file: return
@@ -3915,6 +3983,9 @@ func load_progress() -> void:
     costume = String(data.get("costume", ""))
     if data.get("stat", {}) is Dictionary: battle_speed = 2.0 if int(data.get("stat", {}).get("speed2", 0)) == 1 else 1.0
     affection = int(data.get("affection", 0))
+    hero_name = String(data.get("hero_name", "동훈")); partner_name = String(data.get("partner_name", "소현")); name_cache.clear()
+    if hero_name.strip_edges() == "": hero_name = "동훈"
+    if partner_name.strip_edges() == "": partner_name = "소현"
     if not owned_costumes.has(costume): costume = ""
     pass_points = maxi(0, int(data.get("pass_points", 0))); pass_level = maxi(0, int(data.get("pass_level", 0)))
     daily_day = String(data.get("daily_day", "")); daily = []
