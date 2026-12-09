@@ -874,6 +874,16 @@ var pending_photo = false
 var overview = false
 var app_paused = false
 var intro_page = 0
+var opening_page = 0              # 오프닝 컷신 장면 (0~5)
+var opening_then = "intro"        # 컷신이 끝나면 어디로
+const OPENING = [
+    ["새벽 3시 · 서울", "결혼 10주년을 일주일 앞둔 밤.\n사무실에 불이 켜진 자리는 하나뿐이었다.", "소현: 언제 와? 오늘은 일찍 온다며."],
+    ["책상 서랍 속", "동훈은 작은 상자를 서랍 깊숙이 넣었다.\n'D♥S 10' — 다음 주에 꼭 건네려고.", "동훈: (이번 프로젝트만 끝나면. 정말로.)"],
+    ["그리고", "모니터 불빛이 흐려지고,\n세상이 기울었다.", "삐———"],
+    ["병원 · 사흘 뒤", "눈을 떴을 때, 누군가 손을 꼭 잡고 있었다.\n울어서 빨개진 눈.", "동훈: …누구세요?"],
+    ["소현이의 수첩", "동훈의 수첩 뒷장에 적힌 목록. '나중에 소현이랑 갈 곳 — 열 군데.'\n의사는 말했다. 좋았던 곳을 다시 걸으면 돌아올 거라고. 열 도시가 끝날 때까지는.", "소현: 그럼 가자. 열 군데 전부."],
+    ["파리행 비행기", "기억은 사라졌지만, 약속은 남아 있었다.\n열 개의 도시, 열 개의 기억. 그리고 아직 찾지 못한 반지 하나.", "장동훈의 모험"],
+]
 var tutorial_page = 0
 var scene_time = 0.0
 var tutorial_seen = false
@@ -2272,6 +2282,18 @@ func move_follower(dt: float) -> void:
     move_pet(dt)
     update_grass_tension(dt)
 
+func start_opening(then: String) -> void:
+    opening_page = 0; opening_then = then; scene_time = 0
+    state = "opening"; joystick = Vector2.ZERO; hud.release_all(); toast_time = 0
+
+func opening_full_time() -> float:
+    var p = OPENING[clampi(opening_page, 0, OPENING.size() - 1)]
+    return (String(p[1]).length() + String(p[2]).length()) / 28.0 + 0.4
+
+func finish_opening() -> void:
+    if opening_then == "intro": start_intro()
+    else: state = "arrival"
+
 func start_intro() -> void:
     intro_return = hero.position; intro_partner_return = partner.position
     intro_follow_path = follow_path.duplicate(); intro_follow_anchor = follow_anchor
@@ -2750,10 +2772,16 @@ func action(id: String) -> void:
                 state = "explore" if stage < 4 else "ending"
                 update_target()
             else:
-                start_intro()
+                start_opening("intro")
         "intro_replay":
-            if city_index == 0: start_intro()
-            else: state = "arrival"
+            start_opening("intro" if city_index == 0 else "arrival")
+        "opening_next":
+            # 글자가 다 나오기 전이면 먼저 다 보여 준다
+            if scene_time < opening_full_time(): scene_time = 99.0
+            else:
+                opening_page += 1; scene_time = 0; sfx("click")
+                if opening_page >= OPENING.size(): finish_opening()
+        "opening_skip": finish_opening()
         "intro_next":
             intro_page += 1
             if intro_page >= 3: start_tutorial()

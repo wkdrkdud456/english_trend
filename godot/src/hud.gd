@@ -208,6 +208,7 @@ func _draw() -> void:
         "arrival", "passport", "journal", "city_help", "deduction", "memory_question", "food_shop", "vista", "vista_album": tour_hud.draw(self)
         "title": draw_title()
         "intro": draw_intro()
+        "opening": draw_opening()
         "tutorial": draw_tutorial()
         "explore": draw_explore()
         "ride":
@@ -1652,6 +1653,125 @@ func _input(event: InputEvent) -> void:
                 "battle_won": game.action("battle_continue")
                 "photo": game.action("photo")
         elif event.keycode in [KEY_1, KEY_2, KEY_3] and game.state == "cook": game.action("recipe" + str(event.keycode - KEY_1))
+
+# ── 오프닝 컷신: 도트 그림 여섯 장면 + 타자기 글씨 ──
+func px_rect(o: Vector2, u: float, x: float, y: float, ww: float, hh: float, c: Color) -> void:
+    draw_rect(Rect2(o + Vector2(x, y) * u, Vector2(ww, hh) * u), c)
+
+# 작은 도트 사람 (뒷모습/옆모습 겸용): 머리 · 몸 · 다리
+func px_person(o: Vector2, u: float, x: float, y: float, hair: Color, top: Color, pants: Color, long_hair: bool = false) -> void:
+    var skin = Color("ffd2a6")
+    px_rect(o, u, x + 1, y, 4, 4, hair)
+    px_rect(o, u, x + 1, y + 2, 4, 3, skin)
+    if long_hair:
+        px_rect(o, u, x, y + 1, 1, 6, hair); px_rect(o, u, x + 5, y + 1, 1, 6, hair)
+    px_rect(o, u, x + 1, y + 5, 4, 5, top)
+    px_rect(o, u, x + 1, y + 10, 4, 4, pants)
+
+func draw_opening() -> void:
+    var page = clampi(game.opening_page, 0, game.OPENING.size() - 1)
+    var data = game.OPENING[page]
+    var t = game.scene_time
+    draw_rect(Rect2(0, 0, w, h), Color("0e0c14"))
+    # 장면 그림 (90 × 60 칸)
+    var area = Rect2(0, safe_top + 40, w, minf(h * 0.52, w * 0.9))
+    var u = area.size.x / 90.0
+    var o = area.position
+    draw_rect(area, Color("16131e"))
+    match page:
+        0:
+            # 새벽 사무실: 창밖 야경, 모니터 불빛, 엎드린 동훈, 진동하는 휴대폰
+            px_rect(o, u, 0, 0, 90, 60, Color("1a1a2e"))
+            for k in range(14): px_rect(o, u, 4 + k * 6, 6 + (k * 7) % 14, 3, 30 - (k * 7) % 14, Color("232342"))
+            for k in range(24):
+                if (k * 13 + int(t * 2.0)) % 5 != 0: px_rect(o, u, 5 + (k * 11) % 80, 9 + (k * 7) % 22, 1, 1, Color("ffd86a"))
+            px_rect(o, u, 0, 40, 90, 20, Color("2a2838"))
+            px_rect(o, u, 30, 30, 22, 13, Color("3a3a4a")); px_rect(o, u, 32, 32, 18, 9, Color(0.55, 0.75, 1.0, 0.8 + 0.2 * sin(t * 6.0)))
+            draw_circle(o + Vector2(41, 36) * u, 22 * u, Color(0.5, 0.7, 1.0, 0.08))
+            px_rect(o, u, 20, 43, 50, 3, Color("6a5040"))
+            px_person(o, u, 36, 34, Color("5c3620"), Color("2f3550"), Color("1f2438"))
+            var buzz = sin(t * 40.0) * 0.6 if fmod(t, 1.4) < 0.6 else 0.0
+            px_rect(o, u, 58 + buzz, 40, 4, 3, Color("2a2a2a")); px_rect(o, u, 58.5 + buzz, 40.5, 3, 2, Color("8fd0ff"))
+            txt("3:00", o.x + 66 * u, o.y + 12 * u, int(6 * u), Color("ff6b6b"))
+        1:
+            # 서랍 속 반지 상자, 반짝이
+            px_rect(o, u, 0, 0, 90, 60, Color("1e1a26"))
+            px_rect(o, u, 15, 22, 60, 30, Color("6a5040")); px_rect(o, u, 18, 25, 54, 24, Color("3a2a20"))
+            var open_k = clampf(t / 1.2, 0.0, 1.0)
+            px_rect(o, u, 38, 34, 14, 10, Color("c8323c")); px_rect(o, u, 38, 34 - 6 * open_k, 14, 3, Color("e04a54"))
+            draw_circle(o + Vector2(45, 33 - 2 * open_k) * u, 3 * u, Color("ffd84a"))
+            draw_circle(o + Vector2(45, 33 - 2 * open_k) * u, 1.6 * u, Color("1e1a26"))
+            for k in range(6):
+                var a = t * 2.0 + k * TAU / 6.0
+                px_rect(o, u, 45 + cos(a) * 9, 31 + sin(a) * 6, 1, 1, Color(1, 0.95, 0.6, 0.5 + 0.5 * sin(t * 5.0 + k)))
+            txt("D♥S 10", o.x + 36 * u, o.y + 56 * u, int(4 * u), Color("ffd84a"))
+        2:
+            # 쓰러짐: 기울어지는 화면 + 심전도
+            var tilt = minf(t / 1.5, 1.0)
+            draw_set_transform(o + Vector2(45, 30) * u, tilt * 0.35, Vector2.ONE)
+            draw_rect(Rect2(Vector2(-45, -30) * u, Vector2(90, 60) * u), Color("1a1a2e"))
+            draw_rect(Rect2(Vector2(-15, -6) * u, Vector2(22, 13) * u), Color(0.55, 0.75, 1.0, maxf(0.0, 0.8 - t * 0.4)))
+            draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+            if t > 1.4:
+                var line_y = o.y + 30 * u
+                var pts = PackedVector2Array()
+                var reach = clampf((t - 1.4) / 1.2, 0.0, 1.0) * 90.0
+                for k in range(int(reach)):
+                    var yy = 0.0
+                    if k > 30 and k < 34: yy = [-10, 12, -6, 0][k - 30]
+                    pts.append(o + Vector2(k, 30 + yy) * u)
+                if pts.size() > 1: draw_polyline(pts, Color("5fe08a"), maxf(2.0, u * 0.8))
+            if t > 2.6: draw_rect(area, Color(1, 1, 1, clampf((t - 2.6) * 0.8, 0.0, 0.9)))
+        3:
+            # 병실: 침대의 동훈, 손잡은 소현, 창문 빛
+            px_rect(o, u, 0, 0, 90, 60, Color("dfe8ee"))
+            px_rect(o, u, 60, 6, 22, 20, Color("bfe6f2")); px_rect(o, u, 70, 6, 1, 20, Color("dfe8ee")); px_rect(o, u, 60, 15, 22, 1, Color("dfe8ee"))
+            px_rect(o, u, 14, 34, 40, 8, Color("f4f4f4")); px_rect(o, u, 14, 42, 40, 3, Color("9aa4ad")); px_rect(o, u, 14, 30, 8, 5, Color("ffffff"))
+            px_rect(o, u, 15, 31, 5, 4, Color("ffd2a6")); px_rect(o, u, 15, 30, 5, 2, Color("5c3620"))
+            px_rect(o, u, 22, 33, 30, 3, Color("a8c8e8"))
+            px_person(o, u, 50, 30, Color("8a5434"), Color("f08898"), Color("3a4a6a"), true)
+            px_rect(o, u, 46, 36, 5, 2, Color("ffd2a6"))
+            px_rect(o, u, 4, 20, 6, 22, Color("8a96a8")); px_rect(o, u, 3, 18, 8, 4, Color("6a7688"))
+            var beat = 1.0 if fmod(t, 1.0) < 0.15 else 0.4
+            px_rect(o, u, 5, 22, 4, 3, Color(0.4, 0.9, 0.5, beat))
+        4:
+            # 수첩: 열 도시 목록이 하나씩 써진다
+            px_rect(o, u, 0, 0, 90, 60, Color("2a2230"))
+            px_rect(o, u, 14, 4, 62, 52, Color("f4ecd8")); px_rect(o, u, 44, 4, 2, 52, Color("d8c8a8"))
+            var cities = ["파리", "교토", "카이로", "로마", "뉴욕", "아이슬란드", "산토리니", "런던", "시드니", "서울"]
+            var shown = clampi(int(t * 3.0), 0, 10)
+            for k in range(shown):
+                var cx = 17 if k < 5 else 48
+                var cy = 12 + (k % 5) * 9
+                txt(str(k + 1) + ". " + cities[k], o.x + cx * u, o.y + cy * u, int(3.6 * u), Color("3a2a4a"))
+            if shown >= 10: txt("D-10", o.x + 64 * u, o.y + 52 * u, int(5 * u), Color("c8323c"))
+        _:
+            # 비행기: 구름 위로 날아간다
+            px_rect(o, u, 0, 0, 90, 60, Color("8fc8f0"))
+            px_rect(o, u, 0, 40, 90, 20, Color("c8e4f8"))
+            for k in range(6):
+                var cxx = fposmod(k * 23.0 - t * 12.0, 110.0) - 10.0
+                px_rect(o, u, cxx, 34 + (k % 3) * 6, 16, 4, Color("ffffff")); px_rect(o, u, cxx + 3, 32 + (k % 3) * 6, 9, 3, Color("ffffff"))
+            var py = 22 + sin(t * 1.5) * 1.5
+            px_rect(o, u, 30, py, 30, 5, Color("f4f4f4")); px_rect(o, u, 58, py + 1, 4, 3, Color("8fc8f0"))
+            px_rect(o, u, 40, py - 6, 8, 6, Color("e4e4e4")); px_rect(o, u, 40, py + 5, 8, 5, Color("e4e4e4")); px_rect(o, u, 30, py - 4, 4, 4, Color("c8323c"))
+            for k in range(5): px_rect(o, u, 36 + k * 4, py + 1, 2, 2, Color("6a8aa8"))
+    # 글씨: 장면 제목 · 본문(타자기) · 대사
+    var ty = area.end.y + 34
+    txt(String(data[0]), 28, ty, 14, gold)
+    var body = String(data[1])
+    var line = String(data[2])
+    var n = int(t * 28.0)
+    var shown_body = body.left(mini(n, body.length()))
+    para(shown_body, 28, ty + 34, w - 56, 17, cream, 1.6)
+    if n > body.length():
+        var k2 = n - body.length()
+        var big = page == game.OPENING.size() - 1
+        txt(line.left(mini(k2, line.length())), 28, h - 150, 26 if big else 17, gold if big else Color("ffb0c8"), w - 56, HORIZONTAL_ALIGNMENT_CENTER if big else HORIZONTAL_ALIGNMENT_LEFT)
+    for i in range(game.OPENING.size()):
+        panel(Rect2(28 + i * 18, safe_top + 16, 12, 4), gold if i <= page else Color("4a4458"), 2)
+    button("opening_next", "다음  →" if page < game.OPENING.size() - 1 else "여행 시작  →", Rect2(w - 176, h - 96, 150, 56), true, true, 16)
+    button("opening_skip", "건너뛰기", Rect2(w - 116, safe_top + 2, 94, 36), false, true, 12)
 
 func draw_intro() -> void:
 
