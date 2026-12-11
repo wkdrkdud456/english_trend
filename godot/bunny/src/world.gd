@@ -37,19 +37,19 @@ func _draw() -> void:
     var py = g.player_y()
     var t = g.t
     # 체크포인트를 지날 때마다 바뀌는 맵 (밤의 다리 · 사막 고속도로 · 설원 · 용암 · 우주)
-    var bm = BIOMES[g.biome % BIOMES.size()]
-    var sky = bm.sky
+    var bio = BIOMES[g.biome % BIOMES.size()]
+    var sky = bio.sky
     for k in range(5): rect(0, hy * k / 5.0, W, hy / 5.0 + 2, Color(sky[k]))
-    if bm.stars:
+    if bio.stars:
         for s in stars:
             var a = 0.4 + sin(t * 2.0 + s.z) * 0.3
             rect(s.x * W, s.y * hy * 0.9, 2, 2, Color(1, 1, 1, a))
     var mc = Vector2(W * 0.8, hy * 0.45)
-    var orb = Color(bm.orb)
+    var orb = Color(bio.orb)
     draw_circle(mc, 36, Color(orb.r, orb.g, orb.b, 0.15))
     draw_circle(mc, 20, orb)
     # 땅 / 물
-    var ground = bm.ground
+    var ground = bio.ground
     for k in range(5): rect(0, hy + (H - hy) * k / 5.0, W, (H - hy) / 5.0 + 2, Color(ground[k]))
     for i in range(14):
         var wy = hy + 8 + i * (H - hy) / 15.0
@@ -58,8 +58,8 @@ func _draw() -> void:
     var zfar = 9.0
     var pfl = g.proj(-1.02, zfar)
     var pfr = g.proj(1.02, zfar)
-    quad(Vector2(g.x_at_y(-1.02, H), H), Vector2(g.x_at_y(1.02, H), H), Vector2(pfr.x, pfr.y), Vector2(pfl.x, pfl.y), Color(bm.road))
-    var band = Color(bm.band)
+    quad(Vector2(g.x_at_y(-1.02, H), H), Vector2(g.x_at_y(1.02, H), H), Vector2(pfr.x, pfr.y), Vector2(pfl.x, pfl.y), Color(bio.road))
+    var band = Color(bio.band)
     var zb = 0.0
     var kb = 0
     while zb < zfar:
@@ -80,8 +80,8 @@ func _draw() -> void:
         rect(sp.x, sp.y, dsz, dsz * 0.6, Color(1, 1, 1, 0.12) if i % 3 else Color(0, 0, 0, 0.18))
     # 연석 줄무늬
     var csp = 0.1
-    var ca = Color(bm.curb_a)
-    var cb = Color(bm.curb_b)
+    var ca = Color(bio.curb_a)
+    var cb = Color(bio.curb_b)
     for i in range(70):
         var zc = i * csp + (csp - fposmod(g.dist, csp))
         if zc > 6.5: break
@@ -98,7 +98,7 @@ func _draw() -> void:
         quad(Vector2(c0.x, c0.y), Vector2(c1.x, c1.y), Vector2(d1.x, d1.y), Vector2(d0.x, d0.y), Color(1, 0.84, 0.35, 0.8))
     # 난간 기둥과 가로등
     var rsp = 0.2
-    var glow = Color(bm.glow)
+    var glow = Color(bio.glow)
     for i in range(40):
         var z = i * rsp + (rsp - fposmod(g.dist, rsp))
         if z > 7.0: break
@@ -117,12 +117,12 @@ func _draw() -> void:
                 draw_circle(Vector2(pb.x + arm, pb.y - lh), 40.0 * pb.z, Color(glow.r, glow.g, glow.b, 0.12))
                 rect(pb.x + arm - 4 * pb.z, pb.y - lh, 8 * pb.z + 1, 6 * pb.z + 1, glow)
     # 지평선 안개
-    var fog = Color(bm.fog)
+    var fog = Color(bio.fog)
     rect(0, hy - 8, W, 10, Color(fog.r, fog.g, fog.b, 0.25))
     rect(0, hy + 2, W, 16, Color(fog.r, fog.g, fog.b, 0.4))
     rect(0, hy + 18, W, 14, Color(fog.r, fog.g, fog.b, 0.15))
     # 맵마다 날리는 것 (모래 · 눈 · 불씨 · 별똥)
-    match String(bm.fx):
+    match String(bio.fx):
         "sand":
             for i in range(30): rect(fposmod(i * 71.0 + t * 260.0, W + 40) - 20, hy + fposmod(i * 53.0, H - hy), 14, 2, Color(1, 0.85, 0.6, 0.35))
         "snow":
