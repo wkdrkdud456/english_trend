@@ -116,16 +116,106 @@ var pet_t = 0.0
 var missiles: Array = []
 var banner: Dictionary = {}      # 새 좀비 안내 띠
 const UPGRADES = [
-    { "id": "magnet", "name": "당근 자석", "line": "아이템을 멀리서도 끌어당겨요", "max": 5, "cost": 30},
-    { "id": "pet", "name": "미사일 펫", "line": "따라다니며 유도 미사일을 쏴요 (단계마다 더 자주·세게)", "max": 5, "cost": 80},
-    { "id": "cap", "name": "토끼 최대 수", "line": "부대 최대 +5마리", "max": 6, "cost": 50},
-    { "id": "start", "name": "시작 토끼", "line": "처음부터 토끼 +1마리", "max": 5, "cost": 40},
-    { "id": "speed", "name": "이동 속도", "line": "부대가 15%씩 빨라져요", "max": 5, "cost": 30},
-    { "id": "weapon", "name": "시작 무기", "line": "무기 Lv +3으로 시작", "max": 5, "cost": 60},
-    { "id": "fever", "name": "피버 충전", "line": "피버 게이지가 20%씩 빨리 차요", "max": 5, "cost": 40},
-    { "id": "shield", "name": "당근 방패", "line": "좀비에게 닿아도 한 번 막아 줘요 (판마다)", "max": 3, "cost": 100},
-    { "id": "luck", "name": "행운", "line": "아이템이 나올 확률 +3%", "max": 5, "cost": 40},
+    { "id": "dmg", "name": "공격력", "line": "모든 피해 +10%", "max": 20, "cost": 80},
+    { "id": "crit", "name": "치명타", "line": "3%씩 확률로 피해 ×3", "max": 10, "cost": 100},
+    { "id": "weapon", "name": "시작 무기", "line": "무기 Lv +3으로 시작", "max": 10, "cost": 90},
+    { "id": "start", "name": "시작 토끼", "line": "처음부터 토끼 +1마리", "max": 10, "cost": 60},
+    { "id": "cap", "name": "토끼 최대 수", "line": "부대 최대 +5마리", "max": 10, "cost": 70},
+    { "id": "pet", "name": "미사일 펫", "line": "따라다니며 유도 미사일 (단계마다 더 자주·세게)", "max": 10, "cost": 120},
+    { "id": "fever", "name": "피버 충전", "line": "피버 게이지가 20%씩 빨리 차요", "max": 8, "cost": 60},
+    { "id": "shield", "name": "당근 방패", "line": "좀비에게 닿아도 한 번 막아 줘요 (판마다)", "max": 5, "cost": 150},
+    { "id": "speed", "name": "이동 속도", "line": "부대가 15%씩 빨라져요", "max": 8, "cost": 50},
+    { "id": "magnet", "name": "당근 자석", "line": "아이템을 멀리서도 끌어당겨요", "max": 8, "cost": 40},
+    { "id": "luck", "name": "행운", "line": "아이템이 나올 확률 +3%", "max": 8, "cost": 60},
+    { "id": "income", "name": "당근 농장", "line": "얻는 당근 +10%", "max": 10, "cost": 90},
+    { "id": "revive", "name": "부활 당근", "line": "전멸해도 토끼 10마리로 다시 일어나요 (판마다)", "max": 2, "cost": 600},
 ]
+# 특성: 넷 중 하나만 켤 수 있다 (한 번 사 두면 바꾸는 건 공짜)
+const TRAIT_COST = 500
+const TRAITS = [
+    { "id": "power", "name": "화력형", "line": "피해 +25%  ·  토끼 최대 -10", "col": "ff6b6b"},
+    { "id": "swarm", "name": "물량형", "line": "시작 토끼 +5  ·  최대 +15  ·  피해 -10%", "col": "4dd0ff"},
+    { "id": "lucky", "name": "행운형", "line": "당근 ×1.5  ·  드랍 +5%  ·  빨간 게이트 덜 나옴", "col": "ffd43b"},
+    { "id": "guard", "name": "수비형", "line": "방패 +2  ·  큰 좀비에게 1마리 덜 잃음  ·  이동 +10%", "col": "8fe36a"},
+]
+# 난이도 5단계: 체크포인트 3개를 넘기면 다음 단계가 열린다
+const DIFFS = [
+    { "name": "산책", "hp": 0.8, "extra": 0, "spd": 0.9, "carrot": 1.0, "col": "8fe36a"},
+    { "name": "보통", "hp": 1.2, "extra": 2, "spd": 1.0, "carrot": 1.5, "col": "4dd0ff"},
+    { "name": "어려움", "hp": 1.8, "extra": 4, "spd": 1.12, "carrot": 2.2, "col": "ffd43b"},
+    { "name": "악몽", "hp": 2.8, "extra": 6, "spd": 1.25, "carrot": 3.2, "col": "ff922b"},
+    { "name": "지옥", "hp": 4.2, "extra": 9, "spd": 1.4, "carrot": 4.5, "col": "ff4a5a"},
+]
+const ZK = 1.8                   # 원근 깊이: 좀비·게이트가 이만큼 더 먼 곳에서 나타난다
+const CP_TIME = 40.0             # 체크포인트 간격
+const PERKS = [
+    { "id": "power", "name": "화력 강화", "line": "모든 피해 +30%", "max": 5},
+    { "id": "rapid", "name": "속사", "line": "연사 속도 +20%", "max": 5},
+    { "id": "pierce", "name": "관통탄", "line": "일반 총알이 좀비를 1마리 더 뚫어요", "max": 3},
+    { "id": "crit", "name": "급소 사격", "line": "12% 확률로 피해 ×3", "max": 4},
+    { "id": "boom", "name": "폭발탄", "line": "맞힐 때 10% 확률로 작은 폭발", "max": 4},
+    { "id": "vamp", "name": "토끼 번식", "line": "좀비를 잡을 때 4% 확률로 토끼 +1", "max": 4},
+    { "id": "fever", "name": "피버 마스터", "line": "피버 +3초 · 게이지 30% 빨리", "max": 3},
+    { "id": "boss", "name": "보스 사냥꾼", "line": "보스에게 피해 +60%", "max": 3},
+    { "id": "luck", "name": "게이트 행운", "line": "빨간 게이트가 덜 나와요", "max": 3},
+    { "id": "slow", "name": "끈끈이 길", "line": "좀비 이동 속도 -8%", "max": 3},
+    { "id": "squad", "name": "지원군", "line": "토끼 +8 · 이번 판 최대 +10", "max": 5},
+    { "id": "arms", "name": "무기 보급", "line": "무기 +12", "max": 9},
+    { "id": "shield", "name": "당근 방패", "line": "방패 +2", "max": 5},
+    { "id": "carrot", "name": "당근 풍년", "line": "이번 판 당근 +50%", "max": 3},
+]
+var diff = 1
+var diff_max = 1
+var trait_on = ""
+var traits_owned: Dictionary = {}
+var revives = 0
+var biome = 0
+var cp_t = CP_TIME
+var cp_n = 0
+var pk_lv: Dictionary = {}       # 이번 판 특전 단계
+var perk_mode = false
+
+func pk(id: String) -> int:
+    return int(pk_lv.get(id, 0))
+
+func dcfg() -> Dictionary:
+    return DIFFS[clampi(diff, 0, DIFFS.size() - 1)]
+
+func dmg_mul() -> float:
+    var m = (1.0 + 0.1 * lv("dmg")) * (1.0 + 0.3 * pk("power"))
+    if trait_on == "power": m *= 1.25
+    elif trait_on == "swarm": m *= 0.9
+    return m
+
+func carrot_mul() -> float:
+    var m = (1.0 + 0.1 * lv("income")) * float(dcfg().carrot) * (1.0 + 0.5 * pk("carrot"))
+    if trait_on == "lucky": m *= 1.5
+    return m
+
+func fever_len() -> float:
+    return 6.0 + 3.0 * pk("fever")
+
+func hit_dmg(b: Dictionary, e: Dictionary) -> int:
+    var d = float(b.dmg)
+    if bool(e.boss): d *= 1.0 + 0.6 * pk("boss")
+    if randf() < 0.03 * lv("crit") + 0.12 * pk("crit"):
+        d *= 3.0
+        if parts.size() < 150:
+            var cp = proj(float(e.wx), maxf(0.0, float(e.z)))
+            floats.append({ "x": cp.x, "y": cp.y - 30 * cp.z, "txt": "치명타!", "color": Color("ff5a5a"), "life": 0.6})
+    if pk("boom") > 0 and not b.has("aoe") and randf() < 0.1 * pk("boom"):
+        explode(float(e.wx), float(e.z), maxi(1, int(d * 0.6)), 60.0, 0.2, 0.1)
+    return maxi(1, int(round(d)))
+
+func diff_step(k: int) -> void:
+    diff = clampi(diff + k, 0, diff_max); write_save(); sfx("tick")
+
+func pick_trait(id: String) -> void:
+    if traits_owned.has(id):
+        trait_on = "" if trait_on == id else id; write_save(); sfx("good"); return
+    if carrots < TRAIT_COST: sfx("bad"); return
+    carrots -= TRAIT_COST; traits_owned[id] = true; trait_on = id; write_save(); sfx("upgrade")
+
 # 좀비 도감: 이름과 한 줄 설명 (처음 만날 때 띠로 보여 준다)
 const KIND_INFO = {
     "normal": ["좀비", "평범하게 걸어와요"], "runner": ["러너 좀비", "줄지어 부대를 쫓아와요"], "tank": ["탱크 좀비", "느리지만 아주 질겨요"],
@@ -147,7 +237,7 @@ func up_info(id: String) -> Dictionary:
     return UPGRADES[0]
 
 func up_cost(id: String) -> int:
-    return int(float(up_info(id).cost) * pow(lv(id) + 1, 1.6))
+    return int(float(up_info(id).cost) * pow(lv(id) + 1, 1.8))
 
 func buy_up(id: String) -> void:
     var info = up_info(id)
@@ -157,9 +247,13 @@ func buy_up(id: String) -> void:
     carrots -= c; up[id] = lv(id) + 1; write_save(); sfx("upgrade")
 
 func unit_cap() -> int:
-    return 50 + 5 * lv("cap")
+    var c = 50 + 5 * lv("cap") + 10 * pk("squad")
+    if trait_on == "swarm": c += 15
+    elif trait_on == "power": c -= 10
+    return c
 
-func gain_carrot(n: int, x: float, y: float) -> void:
+func gain_carrot(n0: int, x: float, y: float) -> void:
+    var n = maxi(1, int(round(n0 * carrot_mul())))
     carrots += n; run_carrots += n
     add_float(x, y, "당근 +" + str(n), Color("ff9a3a"))
 var shots: Array = []            # 보스가 던지는 식칼
@@ -236,13 +330,20 @@ func load_save() -> void:
         var u = d.get("up", {})
         if u is Dictionary:
             for k in u: up[String(k)] = int(u[k])
+        diff_max = clampi(int(d.get("diff_max", 1)), 1, DIFFS.size() - 1)
+        diff = clampi(int(d.get("diff", 1)), 0, diff_max)
+        trait_on = String(d.get("trait", ""))
+        var tw = d.get("traits", {})
+        if tw is Dictionary:
+            for k in tw: traits_owned[String(k)] = true
+        if not traits_owned.has(trait_on): trait_on = ""
         var s = d.get("seen", {})
         if s is Dictionary:
             for k in s: seen[String(k)] = true
 
 func write_save() -> void:
     var fa = FileAccess.open(SAVE_FILE, FileAccess.WRITE)
-    if fa: fa.store_string(JSON.stringify({ "best": best, "sound": sound_on, "played": played, "carrots": carrots, "up": up, "seen": seen}))
+    if fa: fa.store_string(JSON.stringify({ "best": best, "sound": sound_on, "played": played, "carrots": carrots, "up": up, "seen": seen, "diff": diff, "diff_max": diff_max, "trait": trait_on, "traits": traits_owned}))
 
 # ── 소리 ──
 func load_wav(name: String):
@@ -308,7 +409,7 @@ func hue_color(h: float, s: float = 0.9, v: float = 0.95) -> Color:
     return Color.from_hsv(fposmod(h, 360.0) / 360.0, s, v)
 
 # ── 3D 원근 ──
-func horizon_y() -> float: return top_inset + 70.0 + H * 0.06     # 카메라를 높여 하늘은 조금, 다리는 길게
+func horizon_y() -> float: return top_inset + 44.0 + H * 0.02     # 하늘은 띠만 남기고 다리를 지평선까지 길게
 func player_y() -> float: return H - 170.0
 func half_w() -> float: return W * 0.55
 
@@ -329,7 +430,8 @@ func new_game() -> void:
     wave_t = 1.0; gate_t = 2.0; boss_t = 24.0; boss_n = 0; horde_t = 35.0; alarm_t = 0.0
     fever = 0.0; fever_t = 0.0; combo = 0; combo_t = 0.0; heart_t = 0.0; shake = 0.0
     over = false; over_wait = -1.0; card_wait = -1.0; cards = []; roul = {}; new_best = false
-    units = 3 + lv("start"); weapon_lv = 1 + 3 * lv("weapon"); shields = lv("shield")
+    pk_lv = {}; perk_mode = false; biome = 0; cp_t = CP_TIME; cp_n = 0; revives = lv("revive")
+    units = 3 + lv("start") + (5 if trait_on == "swarm" else 0); weapon_lv = 1 + 3 * lv("weapon"); shields = lv("shield") + (2 if trait_on == "guard" else 0)
     run_carrots = 0; freeze_t = 0.0; pet_t = 1.0; missiles = []; banner = {}
 
 func start_game() -> void:
@@ -387,12 +489,13 @@ func make_bad() -> Dictionary:
 
 func spawn_gate_pair() -> void:
     var a = make_good()
-    var b = make_bad() if randf() < 0.72 else make_good()
+    var bad_p = 0.74 - 0.12 * pk("luck") - (0.1 if trait_on == "lucky" else 0.0) + 0.03 * diff
+    var b = make_bad() if randf() < bad_p else make_good()
     if randf() < 0.5:
         var tmp = a; a = b; b = tmp
-    var spd = 0.24 + t * 0.002
-    a.merge({ "wx0": -0.9, "wx1": -0.05, "z": 1.15, "spd": spd, "used": false}, true)
-    b.merge({ "wx0": 0.05, "wx1": 0.9, "z": 1.15, "spd": spd, "used": false}, true)
+    var spd = (0.24 + t * 0.002) * ZK
+    a.merge({ "wx0": -0.9, "wx1": -0.05, "z": 1.15 * ZK, "spd": spd, "used": false}, true)
+    b.merge({ "wx0": 0.05, "wx1": 0.9, "z": 1.15 * ZK, "spd": spd, "used": false}, true)
     gates.append(a); gates.append(b)
 
 func upgrade_weapon(n: int, px: float, py: float) -> void:
@@ -426,7 +529,8 @@ func apply_gate(gt: Dictionary) -> void:
 
 # ── 좀비 8종 웨이브 ──
 func enemy_stat(mult: float) -> int:
-    return maxi(1, int(round((2.0 + t / 8.0) * mult)))
+    var base = 2.0 + t / 7.0 + pow(t / 80.0, 2.0) * 2.0
+    return maxi(1, int(round(base * mult * float(dcfg().hp))))
 
 func queue_enemy(delay: float, x: float, z: float, opts: Dictionary) -> void:
     var e = { "d": delay, "wx": x, "z": z}
@@ -481,43 +585,43 @@ func make_special(kind: String, x: float, z: float, spd: float) -> void:
 func spawn_wave() -> void:
     var pats = ["line", "v", "blob", "stream", "double"]
     var p = pats[randi_range(0, 4)]
-    var spd = 0.14 + t * 0.002
-    var extra = int(t / 25)
+    var spd = (0.14 + t * 0.0022) * ZK * float(dcfg().spd)
+    var extra = int(t / 18) + int(dcfg().extra)
     match p:
         "line":
             var n = 9 + extra + randi_range(0, 2)
             for i in range(n):
-                queue_enemy(i * 0.05, -0.78 + 1.56 * (float(i) / (n - 1)), 1.05 + randf() * 0.1, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
+                queue_enemy(i * 0.05, -0.78 + 1.56 * (float(i) / (n - 1)), 1.05 * ZK + randf() * 0.1, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
         "v":
             var cx = (randf() - 0.5) * 0.9
             var n2 = 9 + extra
             for i in range(n2):
                 var side = 1 if i % 2 == 0 else -1
                 var rank = int(ceil(i / 2.0))
-                queue_enemy(rank * 0.1, cx + side * rank * 0.12, 1.05 + rank * 0.08, { "hp": enemy_stat(1), "spd": spd, "kind": "normal", "rpx": 16})
+                queue_enemy(rank * 0.1, cx + side * rank * 0.12, 1.05 * ZK + rank * 0.08, { "hp": enemy_stat(1), "spd": spd, "kind": "normal", "rpx": 16})
         "blob":
             var cx2 = (randf() - 0.5) * 1.0
             var n3 = 12 + extra + randi_range(0, 4)
             for i in range(n3):
                 var a = randf() * TAU
                 var r = randf() * 0.26
-                queue_enemy(randf() * 0.4, cx2 + cos(a) * r, 1.05 + absf(sin(a)) * 0.15, { "hp": enemy_stat(0.75), "spd": spd * 1.05, "kind": "normal", "rpx": 15})
+                queue_enemy(randf() * 0.4, cx2 + cos(a) * r, 1.05 * ZK + absf(sin(a)) * 0.15, { "hp": enemy_stat(0.75), "spd": spd * 1.05, "kind": "normal", "rpx": 15})
         "stream":
             var sx = (randf() - 0.5) * 1.3
             var n4 = 10 + extra
             for i in range(n4):
-                queue_enemy(i * 0.13, sx + (randf() - 0.5) * 0.1, 1.05, { "hp": enemy_stat(0.6), "spd": spd * 1.45, "kind": "runner", "rpx": 14, "chase": true})
+                queue_enemy(i * 0.13, sx + (randf() - 0.5) * 0.1, 1.05 * ZK, { "hp": enemy_stat(0.6), "spd": spd * 1.45, "kind": "runner", "rpx": 14, "chase": true})
         _:
             var n5 = 6 + int(extra / 2)
             for i in range(n5):
-                queue_enemy(i * 0.09, -0.65 + randf() * 0.18, 1.05 + i * 0.06, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
-                queue_enemy(i * 0.09, 0.65 - randf() * 0.18, 1.05 + i * 0.06, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
-    if t > 20 and randf() < 0.07: make_special("gold", (randf() - 0.5) * 1.2, 1.08, spd)
+                queue_enemy(i * 0.09, -0.65 + randf() * 0.18, 1.05 * ZK + i * 0.06, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
+                queue_enemy(i * 0.09, 0.65 - randf() * 0.18, 1.05 * ZK + i * 0.06, { "hp": enemy_stat(0.9), "spd": spd, "kind": "normal", "rpx": 16})
+    if t > 20 and randf() < 0.07: make_special("gold", (randf() - 0.5) * 1.2, 1.08 * ZK, spd)
     var specials = special_kinds()
     if not specials.is_empty():
-        var cnt = 1 + randi_range(0, mini(3, specials.size()) - 1)
+        var cnt = 1 + randi_range(0, mini(3 + int(t / 60), specials.size()) - 1) + (1 if diff >= 3 else 0)
         for k in range(cnt):
-            make_special(String(specials[randi_range(0, specials.size() - 1)]), (randf() - 0.5) * 1.4, 1.08 + randf() * 0.1, spd)
+            make_special(String(specials[randi_range(0, specials.size() - 1)]), (randf() - 0.5) * 1.4, 1.08 * ZK + randf() * 0.1, spd)
 
 func new_enemy(opts: Dictionary) -> Dictionary:
     var kind = String(opts.get("kind", "normal"))
@@ -540,8 +644,8 @@ func spawn_boss() -> void:
     var mega = boss_n % 3 == 0
     var bt = String(BOSS_TYPES[(boss_n - 1) % BOSS_TYPES.size()])
     var info = BOSS_INFO[bt]
-    var hp = int(round((60 + t * 3) * (1.7 if mega else 1.0)))
-    var e = new_enemy({ "wx": 0.0, "z": 1.2, "rpx": 46 if mega else 38, "hp": hp, "spd": 0.075 + t * 0.0005, "kind": "boss", "boss": true, "mega": mega,
+    var hp = int(round((60 + t * 3.5 + pow(t / 60.0, 2.0) * 20.0) * (1.7 if mega else 1.0) * float(dcfg().hp)))
+    var e = new_enemy({ "wx": 0.0, "z": 1.2 * ZK, "rpx": 46 if mega else 38, "hp": hp, "spd": (0.075 + t * 0.0005) * ZK, "kind": "boss", "boss": true, "mega": mega,
         "btype": bt, "bname": ("메가 " if mega else "") + String(info.name), "hat": String(info.hat), "skill": 2.0})
     e["skin"] = String(info.skin)
     if bt == "armor":
@@ -565,7 +669,7 @@ func boss_act(e: Dictionary, dt: float) -> void:
         "king":
             e.skill = 3.5
             for k in range(3 + (2 if bool(e.mega) else 0)):
-                queue_enemy(k * 0.1, float(e.wx) + (k - 1) * 0.14, float(e.z) + 0.05, { "hp": enemy_stat(0.8), "spd": 0.16 + t * 0.002, "kind": "normal", "rpx": 15})
+                queue_enemy(k * 0.1, float(e.wx) + (k - 1) * 0.14, float(e.z) + 0.05, { "hp": enemy_stat(0.8), "spd": (0.16 + t * 0.002) * ZK, "kind": "normal", "rpx": 15})
             add_float(p.x, p.y - 60, "부하들아!", Color("c8a0ff"))
         "armor":
             e.skill = 5.0
@@ -574,7 +678,7 @@ func boss_act(e: Dictionary, dt: float) -> void:
         "witch":
             e.skill = 3.0
             heal_around(e, 0.25)
-            for k in range(2): queue_enemy(k * 0.2, float(e.wx) + (k * 2 - 1) * 0.2, float(e.z) + 0.03, { "hp": enemy_stat(1.0), "spd": 0.18 + t * 0.002, "kind": "ghost", "rpx": 16})
+            for k in range(2): queue_enemy(k * 0.2, float(e.wx) + (k * 2 - 1) * 0.2, float(e.z) + 0.03, { "hp": enemy_stat(1.0), "spd": (0.18 + t * 0.002) * ZK, "kind": "ghost", "rpx": 16})
             add_float(p.x, p.y - 60, "히히히!", Color("8fe8a0"))
         "chef":
             e.skill = 2.2 if not bool(e.mega) else 1.5
@@ -641,6 +745,7 @@ func boss_card(i: int, mega: bool) -> Dictionary:
 
 func open_cards(mega: bool) -> void:
     if over: return
+    perk_mode = false
     var idxs = [0, 1, 2, 3, 4, 5]
     idxs.shuffle()
     cards = []
@@ -650,17 +755,51 @@ func open_cards(mega: bool) -> void:
 func pick_card(i: int) -> void:
     if mode != "cards" or i < 0 or i >= cards.size(): return
     var c = cards[i]
+    if c.has("perk"):
+        mode = "play"; apply_perk(String(c.perk)); return
     if c.has("roulette"):
         run_roulette(int(c.roulette[0]), int(c.roulette[1])); return
     mode = "play"
     weapon_lv = mini(MAX_WLV, weapon_lv + int(c.get("w", 0)))
     units = mini(unit_cap(), units + int(c.get("u", 0)))
     if c.has("fever"):
-        fever_t = 6.0; fever = 0.0; sfx("fever")
+        fever_t = fever_len(); fever = 0.0; sfx("fever")
     if c.has("score"): score += int(c.score)
     sfx("tierup")
     add_float(W / 2.0, H * 0.45, String(c.t) + " 선택!", Color("ffd43b"))
     shake = 0.15
+
+# 체크포인트: 맵이 바뀌고 특전 3장 중 하나를 고른다
+func reach_checkpoint() -> void:
+    cp_n += 1; biome += 1
+    var bn = String(World.BIOMES[biome % World.BIOMES.size()].name)
+    gain_carrot(8 * cp_n, W / 2.0, H * 0.5)
+    add_float(W / 2.0, H * 0.36, "체크포인트 " + str(cp_n) + "!  " + bn + " 진입", Color("8fe8ff"))
+    if cp_n == 3 and diff == diff_max and diff_max < DIFFS.size() - 1:
+        diff_max += 1; write_save()
+        add_float(W / 2.0, H * 0.42, "새 난이도 「" + String(DIFFS[diff_max].name) + "」 해금!", Color("ffd43b"))
+    var pool = []
+    for p in PERKS:
+        if pk(String(p.id)) < int(p.max): pool.append(p)
+    pool.shuffle()
+    cards = []
+    for k in range(mini(3, pool.size())):
+        var p2 = pool[k]
+        var cur = pk(String(p2.id))
+        cards.append({ "t": String(p2.name) + ("  Lv" + str(cur + 1) if int(p2.max) > 1 else ""), "l": String(p2.line),
+            "s": ("지금 " + str(cur) + "/" + str(p2.max) + "단계" if cur > 0 else "새 특전!") + "  ·  다음 맵: " + String(World.BIOMES[(biome + 1) % World.BIOMES.size()].name), "perk": String(p2.id)})
+    if cards.is_empty(): return
+    perk_mode = true; mode = "cards"; sfx("tierup")
+
+func apply_perk(id: String) -> void:
+    pk_lv[id] = pk(id) + 1
+    match id:
+        "squad": units = mini(unit_cap(), units + 8)
+        "arms": upgrade_weapon(12, W / 2.0, H * 0.5)
+        "shield": shields += 2
+    sfx("tierup"); shake = 0.15
+    for p in PERKS:
+        if String(p.id) == id: add_float(W / 2.0, H * 0.45, String(p.name) + " 획득!", Color("ffd43b"))
 
 # 룰렛: 빠르게 돌다가 점점 느려지며 멈춘다
 func run_roulette(lo: int, hi: int) -> void:
@@ -750,9 +889,9 @@ func kill_enemy(i: int, e: Dictionary) -> void:
     add_parts(p.x, p.y, Color("ffd43b") if bool(e.boss) else Color("9be15d"), 30 if bool(e.boss) else 8, maxf(0.5, p.z))
     ghosts.append({ "x": p.x, "y": p.y, "size": float(e.rpx) * 2.6 * p.z, "skin": String(e.skin), "life": 0.3})
     if fever_t <= 0:
-        fever = minf(100.0, fever + (25.0 if bool(e.boss) else 4.0) * (1.0 + 0.2 * lv("fever")))
+        fever = minf(100.0, fever + (25.0 if bool(e.boss) else 4.0) * (1.0 + 0.2 * lv("fever") + 0.3 * pk("fever")))
         if fever >= 100.0:
-            fever_t = 6.0; fever = 0.0; sfx("fever")
+            fever_t = fever_len(); fever = 0.0; sfx("fever")
             add_float(W / 2.0, H * 0.45, "FEVER TIME!!", Color("ffd43b")); shake = 0.3
     if String(e.kind) == "bomber":
         explode(float(e.wx), float(e.z), 6, 110.0)
@@ -764,7 +903,7 @@ func kill_enemy(i: int, e: Dictionary) -> void:
         add_float(p.x, p.y, "분열!!", Color("c3f584"))
     if bool(e.boss) and String(e.get("btype", "")) == "split":
         for k in range(6):
-            enemies.append(new_enemy({ "wx": float(e.wx) + (k - 2.5) * 0.08, "z": float(e.z) + 0.03 * (k % 2), "rpx": 13, "hp": maxi(2, int(int(e.hp0) * 0.08)), "spd": 0.2 + t * 0.002, "kind": "splitter", "scale": 1.0}))
+            enemies.append(new_enemy({ "wx": float(e.wx) + (k - 2.5) * 0.08, "z": float(e.z) + 0.03 * (k % 2), "rpx": 13, "hp": maxi(2, int(int(e.hp0) * 0.08)), "spd": (0.2 + t * 0.002) * ZK, "kind": "splitter", "scale": 1.0}))
         add_float(p.x, p.y + 30, "여섯으로 갈라졌다!!", Color("d0ff6a"))
     if bool(e.boss):
         add_float(p.x, p.y, String(e.get("bname", "보스")) + " 처치!! 보상을 고르세요!", Color("ffd43b"))
@@ -782,7 +921,9 @@ func kill_enemy(i: int, e: Dictionary) -> void:
     if String(e.kind) == "skeleton" and not bool(e.get("revived", false)):
         queue_enemy(1.0, float(e.wx), float(e.z), { "hp": maxi(1, int(int(e.hp0) * 0.5)), "spd": float(e.spd), "kind": "skeleton", "rpx": 15, "revived": true})
         add_float(p.x, p.y, "딸깍딸깍…", Color("e8e4d8"))
-    if not bool(e.boss) and randf() < 0.12 + 0.03 * lv("luck"):
+    if not bool(e.boss) and pk("vamp") > 0 and randf() < 0.04 * pk("vamp"):
+        units = mini(unit_cap(), units + 1); add_float(p.x, p.y - 34, "+1 토끼", Color("ff8fab"))
+    if not bool(e.boss) and randf() < 0.12 + 0.03 * lv("luck") + (0.05 if trait_on == "lucky" else 0.0):
         var r = randf()
         drops.append({ "wx": float(e.wx), "z": maxf(0.1, float(e.z)), "type": "coin" if r < 0.45 else ("heart" if r < 0.8 else "weapon"), "bob": randf() * 6.0})
     enemies.remove_at(i)
@@ -817,7 +958,7 @@ func update(dt: float) -> void:
     t += dt
     dist += dt * 0.5
     var dx = target_wx - wx
-    var max_step = 1.7 * dt * (1.0 + 0.15 * lv("speed")) * (0.5 if freeze_t > 0 else 1.0)
+    var max_step = 1.7 * dt * (1.0 + 0.15 * lv("speed") + (0.1 if trait_on == "guard" else 0.0)) * (0.5 if freeze_t > 0 else 1.0)
     freeze_t = maxf(0.0, freeze_t - dt)
     if not banner.is_empty():
         banner.life = float(banner.life) - dt
@@ -829,10 +970,14 @@ func update(dt: float) -> void:
     if card_wait >= 0:
         card_wait -= dt
         if card_wait < 0: open_cards(card_mega); return
+    cp_t -= dt
+    if cp_t <= 0:
+        cp_t = CP_TIME; reach_checkpoint()
+        if mode != "play": return
 
     # 발사
     var wp = weapon_info(weapon_lv)
-    var eff_int = float(wp.interval) * (0.55 if fever_t > 0 else 1.0)
+    var eff_int = float(wp.interval) * (0.55 if fever_t > 0 else 1.0) / (1.0 + 0.2 * pk("rapid"))
     fire_timer -= dt
     flash_t = maxf(0.0, flash_t - dt)
     if fire_timer <= 0:
@@ -863,7 +1008,7 @@ func update(dt: float) -> void:
     var reach = 0.08 + 0.07 * lv("magnet")
     for i in range(drops.size() - 1, -1, -1):
         var d = drops[i]
-        d.z = float(d.z) - 0.14 * dt
+        d.z = float(d.z) - 0.24 * dt
         # 자석: 가까워지면 부대 쪽으로 끌려온다
         if lv("magnet") > 0 and float(d.z) < 0.25 + 0.08 * lv("magnet"):
             d.wx = float(d.wx) + (wx - float(d.wx)) * minf(1.0, dt * (2.0 + lv("magnet")))
@@ -882,7 +1027,7 @@ func update(dt: float) -> void:
     # 게이트
     gate_t -= dt
     if gate_t <= 0:
-        gate_t = maxf(3.0, 5.5 - t * 0.03); spawn_gate_pair()
+        gate_t = maxf(3.2, 5.5 - t * 0.02); spawn_gate_pair()
     for i in range(gates.size() - 1, -1, -1):
         var gt = gates[i]
         gt.z = float(gt.z) - float(gt.spd) * dt
@@ -893,15 +1038,16 @@ func update(dt: float) -> void:
     # 웨이브 · 보스 · 대습격
     wave_t -= dt
     if wave_t <= 0:
-        wave_t = maxf(1.1, 3.0 - t * 0.03); spawn_wave()
+        wave_t = maxf(0.85, 2.7 - t * 0.025) / (1.0 + 0.06 * diff); spawn_wave()
     boss_t -= dt
     if boss_t <= 0:
         boss_t = 24.0; spawn_boss()
     horde_t -= dt
     if horde_t <= 0:
-        horde_t = 35.0; alarm_t = 1.2; sfx("alarm")
+        horde_t = 30.0; alarm_t = 1.2; sfx("alarm")
         add_float(W / 2.0, H * 0.4, "대습격!!", Color("ff6b6b"))
         spawn_wave(); spawn_wave()
+        if t > 90 or diff >= 2: spawn_wave()
     alarm_t = maxf(0.0, alarm_t - dt)
     for i in range(pend.size() - 1, -1, -1):
         var pe = pend[i]
@@ -953,15 +1099,16 @@ func fire(wp: Dictionary) -> void:
     for d in dots:
         if bool(d.front) and emitters.size() < max_emit: emitters.append(d)
     if emitters.is_empty() and not dots.is_empty(): emitters.append(dots[0])
-    var dmg = int(wp.dmg)
+    var dmg = maxi(1, int(round(int(wp.dmg) * dmg_mul())))
+    cur_dmg = dmg
     if pat == "meteor":
         var targets = []
         for e in enemies:
-            if float(e.z) > 0.12 and float(e.z) < 1.05: targets.append(e)
+            if float(e.z) > 0.12 and float(e.z) < 1.05 * ZK: targets.append(e)
         for m in range(int(wp.meteors)):
             var dur = 0.32 + m * 0.07
             var twx = (randf() - 0.5) * 1.4
-            var tz = 0.3 + randf() * 0.5
+            var tz = (0.3 + randf() * 0.5) * ZK
             if not targets.is_empty():
                 var e2 = targets[randi_range(0, targets.size() - 1)]
                 twx = float(e2.wx); tz = maxf(0.08, float(e2.z) - float(e2.spd) * dur)
@@ -998,9 +1145,13 @@ func fire(wp: Dictionary) -> void:
                     for k in [-1, 0, 1]: bullets.append(bullet(d, { "vwx": k * 0.2, "spd": 2.6, "pierce": int(wp.pierce), "hit": [], "rainbow": true, "trail": "rainbow"}, wp))
     shoot_sound(pat)
 
+var cur_dmg = 1
 func bullet(d: Dictionary, over_opts: Dictionary, wp: Dictionary) -> Dictionary:
-    var b = { "wx": float(d.wx), "z": float(d.z) + 0.03, "spd": 2.1, "vwx": 0.0, "dmg": int(wp.dmg), "pat": String(wp.pattern), "hue": float(wp.hue), "hit": null, "pierce": 0}
+    var b = { "wx": float(d.wx), "z": float(d.z) + 0.03, "spd": 2.1, "vwx": 0.0, "dmg": cur_dmg, "pat": String(wp.pattern), "hue": float(wp.hue), "hit": null, "pierce": 0}
     b.merge(over_opts, true)
+    b.spd = float(b.spd) * 1.4         # 길어진 다리 끝까지 닿도록
+    if pk("pierce") > 0 and String(b.pat) in ["single", "double", "triple", "spread", "minigun"] and b.hit == null:
+        b.hit = []; b.pierce = pk("pierce")
     return b
 
 func move_bullets(dt: float) -> void:
@@ -1023,10 +1174,10 @@ func move_bullets(dt: float) -> void:
                     "color": Color(0.65, 0.65, 0.7, 0.7) if smoke else hue_color(t * 600.0, 0.95, 1.0), "r": 2.5 * tp.z + 1.0})
         var dead = false
         if b.has("maxZ") and float(b.z) > float(b.maxZ): dead = true
-        if float(b.z) > 1.25 or absf(float(b.wx)) > 1.2: dead = true
+        if float(b.z) > 1.25 * ZK + 0.1 or absf(float(b.wx)) > 1.2: dead = true
         if dead:
-            if b.has("rainbow"): explode(float(b.wx), minf(1.1, float(b.z)), int(ceil(int(b.dmg) / 2.0)), 60.0)
-            if b.has("poison"): clouds.append({ "wx": float(b.wx), "z": minf(1.1, float(b.z)), "life": 2.6, "tick": 0.0, "dmg": maxi(1, int(int(b.dmg) * 0.6))})
+            if b.has("rainbow"): explode(float(b.wx), minf(1.1 * ZK, float(b.z)), int(ceil(int(b.dmg) / 2.0)), 60.0)
+            if b.has("poison"): clouds.append({ "wx": float(b.wx), "z": minf(1.1 * ZK, float(b.z)), "life": 2.6, "tick": 0.0, "dmg": maxi(1, int(int(b.dmg) * 0.6))})
             bullets.remove_at(i)
 
 func move_enemies(dt: float, cluster_half: float) -> void:
@@ -1037,7 +1188,7 @@ func move_enemies(dt: float, cluster_half: float) -> void:
         var e = enemies[i]
         e.scale = minf(1.0, float(e.scale) + dt * 5.0)
         e.slowT = maxf(0.0, float(e.slowT) - dt)
-        var spd_mul = 0.42 if float(e.slowT) > 0 else 1.0
+        var spd_mul = (0.42 if float(e.slowT) > 0 else 1.0) * (1.0 - 0.08 * pk("slow"))
         e.z = float(e.z) - float(e.spd) * spd_mul * dt
         e.wx = float(e.wx) + sin(t * 2.2 + float(e.wob)) * 0.05 * dt
         if bool(e.chase): e.wx = float(e.wx) + (wx - float(e.wx)) * 0.55 * dt
@@ -1079,7 +1230,7 @@ func move_enemies(dt: float, cluster_half: float) -> void:
         while j >= 0:
             var b = bullets[j]
             var hit_r = erw + (0.03 if b.has("plasma") else 0.0)
-            if absf(float(b.z) - float(e.z)) < 0.06 and absf(float(b.wx) - float(e.wx)) < hit_r:
+            if absf(float(b.z) - float(e.z)) < 0.075 and absf(float(b.wx) - float(e.wx)) < hit_r:
                 if b.has("aoe"):
                     explode(float(b.wx), float(b.z), int(b.dmg) * 2, 95.0)
                     bullets.remove_at(j); break
@@ -1095,13 +1246,13 @@ func move_enemies(dt: float, cluster_half: float) -> void:
                     if b.hit.has(int(e.id)):
                         j -= 1; continue
                     b.hit.append(int(e.id))
-                    e.hp = int(e.hp) - int(b.dmg); e.hitT = 0.08
+                    e.hp = int(e.hp) - hit_dmg(b, e); e.hitT = 0.08
                     if b.hit.size() > int(b.pierce):
                         if b.has("rainbow"): explode(float(b.wx), float(b.z), int(ceil(int(b.dmg) / 2.0)), 60.0)
                         bullets.remove_at(j)
                 else:
                     bullets.remove_at(j)
-                    e.hp = int(e.hp) - int(b.dmg); e.hitT = 0.08
+                    e.hp = int(e.hp) - hit_dmg(b, e); e.hitT = 0.08
                     if String(b.pat) == "flame": e.burnT = 2.0
                     if b.has("chains"): chain_lightning(e, maxi(1, int(b.dmg) - 1), int(b.chains))
                     if b.has("freeze"):
@@ -1119,6 +1270,7 @@ func move_enemies(dt: float, cluster_half: float) -> void:
                 var dmg_map = { "boss": 10, "tank": 4, "bomber": 4, "runner": 1, "mini": 1, "giant": 6, "balloon": 1, "cone": 2, "healer": 2, "dasher": 2, "ghost": 2,
                     "skeleton": 1, "bucket": 2, "clown": 2, "mummy": 3, "ninja": 2, "icy": 1, "gold": 0}
                 var loss = int(dmg_map.get(String(e.kind), 2))
+                if trait_on == "guard" and loss > 1: loss -= 1
                 if String(e.kind) == "icy":
                     freeze_t = 2.5; add_float(W / 2.0, player_y() - 80, "부대가 얼었다!", Color("a5d8ff"))
                 if loss > 0 and shields > 0 and not bool(e.boss):
@@ -1153,7 +1305,7 @@ func pet_tick(dt: float) -> void:
         var target = null
         var bz = 99.0
         for e in enemies:
-            if float(e.z) > 0.05 and float(e.z) < 1.1 and float(e.z) < bz:
+            if float(e.z) > 0.05 and float(e.z) < 1.1 * ZK and float(e.z) < bz:
                 bz = float(e.z); target = e
         if target != null:
             for k in range(1 + int(lv("pet") / 3)):
@@ -1174,8 +1326,8 @@ func pet_tick(dt: float) -> void:
             var dx = float(tgt.wx) - float(m.wx)
             var dz = float(tgt.z) - float(m.z)
             var dl = maxf(0.001, sqrt(dx * dx + dz * dz))
-            m.vx = lerpf(float(m.vx), dx / dl * 1.6, minf(1.0, dt * 5.0))
-            m.vz = lerpf(float(m.vz), dz / dl * 1.6, minf(1.0, dt * 5.0))
+            m.vx = lerpf(float(m.vx), dx / dl * 2.4, minf(1.0, dt * 5.0))
+            m.vz = lerpf(float(m.vz), dz / dl * 2.4, minf(1.0, dt * 5.0))
         m.wx = float(m.wx) + float(m.vx) * dt; m.z = float(m.z) + float(m.vz) * dt
         if parts.size() < 180:
             var tp = proj(float(m.wx), maxf(0.0, float(m.z)))
@@ -1183,12 +1335,18 @@ func pet_tick(dt: float) -> void:
         if tgt != null and absf(float(tgt.wx) - float(m.wx)) < 0.07 and absf(float(tgt.z) - float(m.z)) < 0.06:
             explode(float(m.wx), float(m.z), int(m.dmg), 80.0, 0.18, 0.1)
             missiles.remove_at(i); continue
-        if float(m.life) <= 0 or float(m.z) > 1.3 or float(m.z) < -0.1: missiles.remove_at(i)
+        if float(m.life) <= 0 or float(m.z) > 1.3 * ZK or float(m.z) < -0.1: missiles.remove_at(i)
 
 func game_over() -> void:
     if over: return
+    if revives > 0:
+        revives -= 1; units = 10; shake = 0.6; alarm_t = 1.0; sfx("fever")
+        enemies = enemies.filter(func(e): return bool(e.boss) or float(e.z) > 0.7)
+        shots = []
+        add_float(W / 2.0, H * 0.45, "부활 당근!! 다시 일어났다!", Color("ff9a3a"))
+        return
     over = true; units = maxi(0, units)
-    var bonus = int(score / 200)
+    var bonus = int(score / 300 * (1.0 + 0.1 * lv("income")) * (1.5 if trait_on == "lucky" else 1.0))
     carrots += bonus; run_carrots += bonus
     sfx("over")
     new_best = score > best

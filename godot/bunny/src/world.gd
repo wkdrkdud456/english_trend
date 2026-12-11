@@ -3,6 +3,13 @@ extends Node2D
 var game
 var stars: Array = []
 var cur_shift = Vector2.ZERO
+const BIOMES = [
+    { "name": "밤의 다리", "sky": ["070b1e", "0e1230", "161a3e", "1e1f48", "2a2352"], "ground": ["0e1b3d", "0f1d42", "101f47", "11204c", "122252"], "road": "353a4f", "band": "454a62", "curb_a": "d84a4a", "curb_b": "e8e4f0", "fog": "4f4a8c", "glow": "ffdc82", "orb": "fff4c8", "stars": true, "fx": ""},
+    { "name": "사막 고속도로", "sky": ["2a1030", "5a2040", "a03a40", "e0703a", "f0a050"], "ground": ["c89a58", "b8884a", "a8783c", "98683a", "885830"], "road": "4a4038", "band": "5a4e44", "curb_a": "e8a040", "curb_b": "f4e8d0", "fog": "ffa060", "glow": "ffe0a0", "orb": "ff8a3a", "stars": false, "fx": "sand"},
+    { "name": "설원 다리", "sky": ["6a8ab0", "8aa8c8", "a8c4dc", "c4d8ea", "dce8f4"], "ground": ["e8f0f8", "dce8f4", "d0e0f0", "c4d8ea", "b8d0e4"], "road": "5a6478", "band": "6a7488", "curb_a": "4a8ad0", "curb_b": "f4f8ff", "fog": "e8f0ff", "glow": "c8f0ff", "orb": "fffaf0", "stars": false, "fx": "snow"},
+    { "name": "용암 다리", "sky": ["1a0808", "3a0e0a", "5a1408", "8a2008", "b83008"], "ground": ["3a0a04", "6a1404", "a82a04", "e04a08", "ff7a1a"], "road": "2a2224", "band": "3a3034", "curb_a": "ff6a1a", "curb_b": "2a2224", "fog": "ff6030", "glow": "ffa040", "orb": "ffd040", "stars": false, "fx": "ember"},
+    { "name": "우주 다리", "sky": ["05040f", "0a0820", "120a30", "1a0e40", "24104a"], "ground": ["0a0820", "100a2a", "160c34", "1c0e3e", "221048"], "road": "2a2a4a", "band": "36365a", "curb_a": "8a5aff", "curb_b": "40e0ff", "fog": "7050e0", "glow": "a0f0ff", "orb": "c8a0ff", "stars": true, "fx": "space"},
+]
 
 func ellipse(c: Vector2, rx: float, ry: float, col: Color) -> void:
     var pts = PackedVector2Array()
@@ -29,65 +36,72 @@ func _draw() -> void:
     var hy = g.horizon_y()
     var py = g.player_y()
     var t = g.t
-    # 하늘: 띠를 나눠 칠해서 도트 그라데이션
-    var sky = [Color("070b1e"), Color("0e1230"), Color("161a3e"), Color("1e1f48"), Color("2a2352")]
-    for k in range(5): rect(0, hy * k / 5.0, W, hy / 5.0 + 2, sky[k])
-    for s in stars:
-        var a = 0.4 + sin(t * 2.0 + s.z) * 0.3
-        rect(s.x * W, s.y * hy * 0.9, 2, 2, Color(1, 1, 1, a))
-    # 달
-    var mc = Vector2(W * 0.8, hy * 0.32)
-    draw_circle(mc, 40, Color(1, 0.96, 0.78, 0.13))
-    draw_circle(mc, 24, Color("fff4c8"))
-    draw_circle(mc + Vector2(-8, -5), 5, Color(0.78, 0.74, 0.62, 0.5))
-    draw_circle(mc + Vector2(7, 7), 3.5, Color(0.78, 0.74, 0.62, 0.5))
-    # 강물
-    var water = [Color("0e1b3d"), Color("0f1d42"), Color("101f47"), Color("11204c"), Color("122252")]
-    for k in range(5): rect(0, hy + (H - hy) * k / 5.0, W, (H - hy) / 5.0 + 2, water[k])
+    # 체크포인트를 지날 때마다 바뀌는 맵 (밤의 다리 · 사막 고속도로 · 설원 · 용암 · 우주)
+    var bm = BIOMES[g.biome % BIOMES.size()]
+    var sky = bm.sky
+    for k in range(5): rect(0, hy * k / 5.0, W, hy / 5.0 + 2, Color(sky[k]))
+    if bm.stars:
+        for s in stars:
+            var a = 0.4 + sin(t * 2.0 + s.z) * 0.3
+            rect(s.x * W, s.y * hy * 0.9, 2, 2, Color(1, 1, 1, a))
+    var mc = Vector2(W * 0.8, hy * 0.45)
+    var orb = Color(bm.orb)
+    draw_circle(mc, 36, Color(orb.r, orb.g, orb.b, 0.15))
+    draw_circle(mc, 20, orb)
+    # 땅 / 물
+    var ground = bm.ground
+    for k in range(5): rect(0, hy + (H - hy) * k / 5.0, W, (H - hy) / 5.0 + 2, Color(ground[k]))
     for i in range(14):
-        var wy = hy + 12 + i * (H - hy) / 15.0
-        rect(W * 0.68 + sin(t + i * 2) * 14, wy, 46 + i * 3, 2, Color(0.81, 0.89, 1.0, 0.06 + absf(sin(t * 1.5 + i)) * 0.05))
-    # 다리 노면
-    var zfar = 1.25
+        var wy = hy + 8 + i * (H - hy) / 15.0
+        rect(fposmod(W * 0.1 + i * 97.0 + sin(t + i * 2) * 14, W), wy, 36 + i * 3, 2, Color(1, 1, 1, 0.05 + absf(sin(t * 1.5 + i)) * 0.04))
+    # 다리 노면: 지평선 근처까지 길게 뻗는다
+    var zfar = 9.0
     var pfl = g.proj(-1.02, zfar)
     var pfr = g.proj(1.02, zfar)
-    quad(Vector2(g.x_at_y(-1.02, H), H), Vector2(g.x_at_y(1.02, H), H), Vector2(pfr.x, pfr.y), Vector2(pfl.x, pfl.y), Color("353a4f"))
-    # 노면 줄무늬 (멀수록 어둡게)
-    for k in range(6):
-        var z0 = k * 0.21
-        var a0 = g.proj(-1.02, z0); var a1 = g.proj(1.02, z0); var b1 = g.proj(1.02, z0 + 0.21); var b0 = g.proj(-1.02, z0 + 0.21)
-        quad(Vector2(a0.x, a0.y), Vector2(a1.x, a1.y), Vector2(b1.x, b1.y), Vector2(b0.x, b0.y), Color(0.27 + 0.02 * (5 - k), 0.29 + 0.02 * (5 - k), 0.39 + 0.025 * (5 - k)))
+    quad(Vector2(g.x_at_y(-1.02, H), H), Vector2(g.x_at_y(1.02, H), H), Vector2(pfr.x, pfr.y), Vector2(pfl.x, pfl.y), Color(bm.road))
+    var band = Color(bm.band)
+    var zb = 0.0
+    var kb = 0
+    while zb < zfar:
+        var ln = 0.25 + zb * 0.35
+        var a0 = g.proj(-1.02, zb); var a1 = g.proj(1.02, zb); var b1 = g.proj(1.02, zb + ln); var b0 = g.proj(-1.02, zb + ln)
+        var lift = 0.05 if kb % 2 == 0 else 0.0
+        quad(Vector2(a0.x, a0.y), Vector2(a1.x, a1.y), Vector2(b1.x, b1.y), Vector2(b0.x, b0.y), Color(band.r + lift, band.g + lift, band.b + lift).darkened(clampf(zb / zfar, 0.0, 0.5)))
+        zb += ln; kb += 1
     for side in [-0.94, 0.94]:
         var pf = g.proj(side, zfar)
-        draw_line(Vector2(g.x_at_y(side, H), H), Vector2(pf.x, pf.y), Color(1, 1, 1, 0.5), 2.0)
-    # 아스팔트 알갱이 (다리와 함께 흘러간다)
-    for i in range(70):
-        var zz = fposmod(i * 0.0179 - g.dist * 0.5, 1.25)
+        draw_line(Vector2(g.x_at_y(side, H), H), Vector2(pf.x, pf.y), Color(1, 1, 1, 0.45), 2.0)
+    # 아스팔트 알갱이
+    for i in range(80):
+        var zz = fposmod(i * 0.031 - g.dist * 0.5, 2.5)
         var xx = fposmod(i * 0.377, 1.0) * 1.9 - 0.95
         var sp = g.proj(xx, zz)
         var dsz = maxf(2.0, 4.0 * sp.z)
-        rect(sp.x, sp.y, dsz, dsz * 0.6, Color(0.55, 0.57, 0.68, 0.35) if i % 3 else Color(0.18, 0.19, 0.26, 0.4))
-    # 연석: 빨강·흰 줄무늬
-    var csp = 0.08
-    for i in range(18):
+        rect(sp.x, sp.y, dsz, dsz * 0.6, Color(1, 1, 1, 0.12) if i % 3 else Color(0, 0, 0, 0.18))
+    # 연석 줄무늬
+    var csp = 0.1
+    var ca = Color(bm.curb_a)
+    var cb = Color(bm.curb_b)
+    for i in range(70):
         var zc = i * csp + (csp - fposmod(g.dist, csp))
-        if zc > zfar: break
+        if zc > 6.5: break
         for sx in [-1.0, 1.0]:
             var q0 = g.proj(sx * 0.98, zc); var q1 = g.proj(sx * 1.04, zc); var q2 = g.proj(sx * 1.04, zc + csp); var q3 = g.proj(sx * 0.98, zc + csp)
-            quad(Vector2(q0.x, q0.y), Vector2(q1.x, q1.y), Vector2(q2.x, q2.y), Vector2(q3.x, q3.y), Color("d84a4a") if i % 2 == 0 else Color("e8e4f0"))
-    # 가운데 노란 점선
-    var dsp = 0.09
-    for i in range(16):
+            quad(Vector2(q0.x, q0.y), Vector2(q1.x, q1.y), Vector2(q2.x, q2.y), Vector2(q3.x, q3.y), ca if i % 2 == 0 else cb)
+    # 가운데 점선
+    var dsp = 0.12
+    for i in range(60):
         var z0b = i * dsp + (dsp - fposmod(g.dist, dsp))
         var z1 = z0b + dsp * 0.45
-        if z0b > zfar: break
+        if z0b > 6.5: break
         var c0 = g.proj(-0.015, z0b); var c1 = g.proj(0.015, z0b); var d1 = g.proj(0.015, z1); var d0 = g.proj(-0.015, z1)
         quad(Vector2(c0.x, c0.y), Vector2(c1.x, c1.y), Vector2(d1.x, d1.y), Vector2(d0.x, d0.y), Color(1, 0.84, 0.35, 0.8))
     # 난간 기둥과 가로등
-    var rsp = 0.16
-    for i in range(12):
+    var rsp = 0.2
+    var glow = Color(bm.glow)
+    for i in range(40):
         var z = i * rsp + (rsp - fposmod(g.dist, rsp))
-        if z > zfar: break
+        if z > 7.0: break
         for side in [0, 1]:
             var x = [-1.06, 1.06][side]
             var pb = g.proj(x, z)
@@ -98,21 +112,27 @@ func _draw() -> void:
                 var arm = (14.0 if x < 0 else -14.0) * pb.z
                 rect(pb.x - 1, pb.y - lh, maxf(2.0, 3.0 * pb.z), lh, Color("8a93a8"))
                 rect(minf(pb.x, pb.x + arm), pb.y - lh, absf(arm), maxf(2.0, 3.0 * pb.z), Color("8a93a8"))
-                # 노면에 떨어진 가로등 불빛
                 var pool = g.proj(x * 0.75, z)
-                ellipse(Vector2(pool.x, pool.y), 90.0 * pb.z, 26.0 * pb.z, Color(1, 0.85, 0.5, 0.1))
-                ellipse(Vector2(pool.x, pool.y), 50.0 * pb.z, 14.0 * pb.z, Color(1, 0.88, 0.55, 0.1))
-                draw_circle(Vector2(pb.x + arm, pb.y - lh), 55.0 * pb.z, Color(1, 0.86, 0.5, 0.08))
-                draw_circle(Vector2(pb.x + arm, pb.y - lh), 30.0 * pb.z, Color(1, 0.86, 0.5, 0.1))
-                rect(pb.x + arm - 4 * pb.z, pb.y - lh, 8 * pb.z + 1, 6 * pb.z + 1, Color("ffdc82"))
-    for x2 in [-1.06, 1.06]:
-        var sH = (H - hy) / (py - hy)
-        var pf2 = g.proj(x2, zfar)
-        draw_line(Vector2(W / 2.0 + x2 * g.half_w() * sH, hy + (py - hy - 42) * sH), Vector2(pf2.x, pf2.y - 42 * pf2.z), Color(0.7, 0.75, 0.86, 0.5), 3.0)
+                ellipse(Vector2(pool.x, pool.y), 90.0 * pb.z, 26.0 * pb.z, Color(glow.r, glow.g, glow.b, 0.1))
+                draw_circle(Vector2(pb.x + arm, pb.y - lh), 40.0 * pb.z, Color(glow.r, glow.g, glow.b, 0.12))
+                rect(pb.x + arm - 4 * pb.z, pb.y - lh, 8 * pb.z + 1, 6 * pb.z + 1, glow)
     # 지평선 안개
-    rect(0, hy - 10, W, 12, Color(0.31, 0.29, 0.55, 0.3))
-    rect(0, hy + 2, W, 22, Color(0.31, 0.29, 0.55, 0.45))
-    rect(0, hy + 24, W, 16, Color(0.31, 0.29, 0.55, 0.2))
+    var fog = Color(bm.fog)
+    rect(0, hy - 8, W, 10, Color(fog.r, fog.g, fog.b, 0.25))
+    rect(0, hy + 2, W, 16, Color(fog.r, fog.g, fog.b, 0.4))
+    rect(0, hy + 18, W, 14, Color(fog.r, fog.g, fog.b, 0.15))
+    # 맵마다 날리는 것 (모래 · 눈 · 불씨 · 별똥)
+    match String(bm.fx):
+        "sand":
+            for i in range(30): rect(fposmod(i * 71.0 + t * 260.0, W + 40) - 20, hy + fposmod(i * 53.0, H - hy), 14, 2, Color(1, 0.85, 0.6, 0.35))
+        "snow":
+            for i in range(50): rect(fposmod(i * 61.0 + sin(t + i) * 20.0, W), fposmod(i * 37.0 + t * 70.0, H), 3, 3, Color(1, 1, 1, 0.8))
+        "ember":
+            for i in range(40): rect(fposmod(i * 61.0 + sin(t * 2.0 + i) * 12.0, W), H - fposmod(i * 43.0 + t * 90.0, H - hy), 3, 3, Color(1, 0.55 + (i % 3) * 0.12, 0.2, 0.8))
+        "space":
+            for i in range(6):
+                var sx2 = fposmod(i * 173.0 - t * 160.0, W + 200) - 100
+                draw_line(Vector2(sx2, hy * 0.2 + i * 12), Vector2(sx2 + 40, hy * 0.2 + i * 12 - 14), Color(1, 1, 1, 0.6), 2.0)
 
     if g.mode == "title": draw_title_scene(); return
     var sh = Vector2.ZERO
@@ -166,7 +186,7 @@ func _draw() -> void:
 func far_first(arr: Array) -> Array:
     var keys = []
     for i in range(arr.size()):
-        keys.append(int(clampf(float(arr[i].z) + 0.2, 0.0, 2.0) * 10000.0) * 1000 + i)
+        keys.append(int(clampf(float(arr[i].z) + 0.2, 0.0, 4.0) * 10000.0) * 1000 + i)
     keys.sort()
     var out = []
     for k in range(keys.size() - 1, -1, -1): out.append(arr[int(keys[k]) % 1000])
@@ -238,7 +258,7 @@ func zombie(skin: String, foot: Vector2, size: float, ph: float, hit: bool, e: D
     var bob = absf(sin(ph * 3.0)) * size * 0.04
     # 멀리 있을수록 안개 색으로 흐려진다 (깊이감)
     var far = 0.0
-    if not e.is_empty(): far = clampf((float(e.z) - 0.25) / 1.0, 0.0, 0.55)
+    if not e.is_empty(): far = clampf((float(e.z) - 0.25) / 1.8, 0.0, 0.55)
     var tint = Color(1, 1, 1).lerp(Color(0.62, 0.6, 0.9), far)
     # 걸을 때 몸이 살짝 기우뚱
     var tilt = sin(ph * 1.5 * PI / 2.0) * 0.06

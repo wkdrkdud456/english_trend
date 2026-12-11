@@ -5,6 +5,7 @@ var font: Font
 var buttons: Dictionary = {}
 var pressed_id = ""
 var dragging = false
+var shop_tab = 0
 
 const INK = Color("1a1430")
 const CREAM = Color("fff6e4")
@@ -69,14 +70,20 @@ func draw_top() -> void:
     # 피버 게이지
     var fr = Rect2(8, y + 56, w - 16, 12)
     draw_rect(fr, Color("2a2050"))
-    var fill_w = (g.fever_t / 6.0 if g.fever_t > 0 else g.fever / 100.0) * (fr.size.x - 4)
+    var fill_w = (g.fever_t / g.fever_len() if g.fever_t > 0 else g.fever / 100.0) * (fr.size.x - 4)
     var fc = Color.from_hsv(fposmod(g.t * 2.0, 1.0), 0.7, 1.0) if g.fever_t > 0 else Color("ff922b")
     draw_rect(Rect2(fr.position + Vector2(2, 2), Vector2(maxf(0.0, fill_w), fr.size.y - 4)), fc)
     if g.fever_t > 0: txt("FEVER!", fr.position.x, fr.position.y + 11, 11, INK, fr.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    # 난이도 · 맵 · 다음 체크포인트
+    var bm = g.World.BIOMES[g.biome % g.World.BIOMES.size()]
+    var info2 = String(g.dcfg().name) + " · " + String(bm.name) + " · 체크포인트 " + str(int(ceil(g.cp_t))) + "초"
+    if g.shields > 0: info2 += " · 방패 " + str(g.shields)
+    if g.revives > 0: info2 += " · 부활 " + str(g.revives)
+    txt(info2, fr.position.x, fr.position.y + 26, 11, Color("e8e0ff"), fr.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
     # 보스 체력 막대
     for e in g.enemies:
         if not bool(e.boss): continue
-        var br = Rect2(8, y + 74, w - 16, 30)
+        var br = Rect2(8, y + 86, w - 16, 30)
         if g.banner.size() > 0: br.position.y += 62
         box(br, Color(0.16, 0.05, 0.12, 0.9), Color("ff6b81"))
         var k = clampf(float(e.hp) / float(e.hp0), 0.0, 1.0)
@@ -86,7 +93,7 @@ func draw_top() -> void:
     # 처음 보는 좀비 안내 띠
     if not g.banner.is_empty():
         var a = clampf(float(g.banner.life), 0.0, 1.0)
-        var nr = Rect2(8, y + 74, w - 16, 56)
+        var nr = Rect2(8, y + 86, w - 16, 56)
         box(nr, Color(0.25, 0.08, 0.2, 0.92 * a), Color(1, 0.55, 0.7, a))
         txt("NEW!", nr.position.x + 14, nr.position.y + 34, 18, Color(1, 0.85, 0.2, a), -1, HORIZONTAL_ALIGNMENT_LEFT, 3)
         txt(String(g.banner.name), nr.position.x + 72, nr.position.y + 25, 16, Color(1, 0.96, 0.9, a))
@@ -115,26 +122,33 @@ func draw_title() -> void:
     var g = game
     var w = size.x
     var h = size.y
-    var r = Rect2(20, maxf(g.top_inset + 10, h * 0.12), w - 40, 470)
+    var r = Rect2(20, maxf(g.top_inset + 10, h * 0.1), w - 40, 490)
     card_panel(r)
     var y = r.position.y + 44
     txt("토끼 VS 좀비", r.position.x, y, 15, PINK, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 40
     txt("소현이의 토끼총 대전", r.position.x, y, 28, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4); y += 28
     txt("by 동훈 ♥", r.position.x, y, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 34
     var lines = [
-        "밤의 다리 위, 좀비 군단의 대행진…",
-        "무기 100종 × 1000레벨! 당근총부터",
-        "  지옥 화염방사기·용의 숨결·우주최강 파멸포까지",
+        "끝없이 뻗은 다리 위, 좀비 군단의 대행진…",
+        "무기 100종 × 1000레벨 · 좀비 21종 + 보스 6종",
+        "40초마다 체크포인트! 특전을 골라 나만의 빌드",
+        "  밤의 다리 → 사막 → 설원 → 용암 → 우주",
         "보스를 잡으면 보상 카드 3장 중 선택!",
-        "좀비 21종 + 보스 6종: 닌자·유령·거인·광대…",
         "빨간 게이트 조심: ÷2 토끼, 무기 -N, 무기 ÷2",
-        "피버 게이지를 채우면 FEVER TIME!",
-        "당근 코인을 모아 자석·미사일 펫·방패로 강화!",
     ]
     for line in lines:
         txt(line, r.position.x + 22, y, 13, CREAM, r.size.x - 44); y += 24
-    y += 6
+    y += 4
     txt("좌우로 끌어서 부대를 움직여요 · 총은 자동 발사", r.position.x, y, 12, Color("a8a0e0"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    # 난이도 고르기
+    var dr = Rect2(r.position.x + 20, r.end.y - 150, r.size.x - 40, 54)
+    box(dr, Color("1a1438"), Color(g.dcfg().col))
+    button("diff_prev", "◀", Rect2(dr.position.x + 6, dr.position.y + 6, 44, 42), Color("3a2f6a") if g.diff > 0 else Color("241c40"), 18, CREAM)
+    button("diff_next", "▶", Rect2(dr.end.x - 50, dr.position.y + 6, 44, 42), Color("3a2f6a") if g.diff < g.diff_max else Color("241c40"), 18, CREAM)
+    txt("난이도 " + String(g.dcfg().name), dr.position.x, dr.position.y + 24, 17, Color(g.dcfg().col), dr.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    var dl = "당근 ×" + str(g.dcfg().carrot) + "  ·  좀비 체력 ×" + str(g.dcfg().hp)
+    if g.diff_max < g.DIFFS.size() - 1: dl += "  ·  다음 단계: 체크포인트 3개"
+    txt(dl, dr.position.x + 50, dr.position.y + 44, 10, Color("c8c0ff"), dr.size.x - 100, HORIZONTAL_ALIGNMENT_CENTER)
     button("start", "시작!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 24)
     if g.best > 0: txt("최고 기록 " + str(g.best) + "점  ·  당근 " + str(g.carrots) + "개", 0, r.end.y + 34, 15, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 3)
     var bw2 = (w - 52) / 2.0
@@ -148,8 +162,8 @@ func draw_cards() -> void:
     draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.6))
     var r = Rect2(24, h * 0.18, w - 48, 120 + 3 * 104)
     card_panel(r)
-    txt("보스 처치 보상!", r.position.x, r.position.y + 44, 24, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
-    txt("원하는 카드를 고르세요", r.position.x, r.position.y + 72, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    txt("체크포인트 " + str(g.cp_n) + " — 특전 선택!" if g.perk_mode else "보스 처치 보상!", r.position.x, r.position.y + 44, 22 if g.perk_mode else 24, Color("8fe8ff") if g.perk_mode else GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    txt("이번 판에만 쌓이는 능력 — 빌드를 만들어 보세요" if g.perk_mode else "원하는 카드를 고르세요", r.position.x, r.position.y + 72, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
     for k in range(g.cards.size()):
         var c = g.cards[k]
         var cr = Rect2(r.position.x + 18, r.position.y + 92 + k * 104, r.size.x - 36, 94)
@@ -184,7 +198,8 @@ func draw_over() -> void:
     card_panel(r)
     var y = r.position.y + 54
     txt("게임 오버!", r.position.x, y, 30, Color("ff8fab"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 4); y += 36
-    txt("토끼 부대가 전멸했어요…", r.position.x, y, 15, CREAM, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 66
+    txt("토끼 부대가 전멸했어요…", r.position.x, y, 15, CREAM, r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 24
+    txt(String(g.dcfg().name) + " · 체크포인트 " + str(g.cp_n) + "개 통과", r.position.x, y, 13, Color(g.dcfg().col), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 42
     txt(str(g.score) + "점", r.position.x, y, 44, GOLD, r.size.x, HORIZONTAL_ALIGNMENT_CENTER, 5); y += 40
     var info = g.weapon_info(g.weapon_lv)
     txt("최종 무기: " + String(info.name) + " Lv" + str(g.weapon_lv) + " / " + str(g.MAX_WLV), r.position.x, y, 13, Color("c8c0ff"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER); y += 30
@@ -202,22 +217,45 @@ func draw_shop() -> void:
     draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.01, 0.06, 0.55))
     var y = g.top_inset + 10
     txt("당근 강화소", 0, y + 26, 26, Color("ff9a3a"), w, HORIZONTAL_ALIGNMENT_CENTER, 4)
-    txt("가진 당근 " + str(g.carrots) + "개 · 동전을 주우면 1개, 점수 200점마다 1개", 0, y + 52, 12, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 2)
-    y += 66
-    var rowh = minf(64.0, (h - y - 90) / float(g.UPGRADES.size()))
-    for u in g.UPGRADES:
-        var id = String(u.id)
-        var l = g.lv(id)
-        var mx = int(u.max)
-        var r = Rect2(12, y, w - 24, rowh - 6)
-        box(r, Color("231a4a"), Color("8a6aff"))
-        txt(String(u.name) + "  Lv" + str(l) + "/" + str(mx), r.position.x + 14, r.position.y + 22, 15, GOLD)
-        txt(String(u.line), r.position.x + 14, r.position.y + 42, 11, Color("c8c0ff"), r.size.x - 130)
-        for k in range(mx): draw_rect(Rect2(r.position.x + 14 + k * 12, r.end.y - 10, 9, 4), Color("ff9a3a") if k < l else Color("4a3a8a"))
-        var cost = g.up_cost(id)
-        if l >= mx: txt("최고!", r.end.x - 104, r.position.y + r.size.y / 2 + 6, 15, Color("8fe36a"), 92, HORIZONTAL_ALIGNMENT_CENTER)
-        else: button("buy_" + id, "당근 " + str(cost), Rect2(r.end.x - 112, r.position.y + 8, 100, r.size.y - 16), Color("ff9a3a") if g.carrots >= cost else Color("6a6080"), 14, INK if g.carrots >= cost else CREAM)
-        y += rowh
+    txt("가진 당근 " + str(g.carrots) + "개 · 높은 난이도일수록 당근을 더 많이 줘요", 0, y + 52, 12, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 2)
+    y += 62
+    var tabs = ["기본 강화", "고급 강화", "특성"]
+    var tw = (w - 24 - 12) / 3.0
+    for k in range(3):
+        button("tab" + str(k), tabs[k], Rect2(12 + k * (tw + 6), y, tw, 40), GOLD if shop_tab == k else Color("3a2f6a"), 14, INK if shop_tab == k else CREAM)
+    y += 48
+    if shop_tab == 2:
+        txt("넷 중 하나만 켤 수 있어요 · 처음 열 때 당근 " + str(g.TRAIT_COST) + "개, 그 뒤 바꾸기는 공짜", 0, y + 12, 11, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 2)
+        y += 24
+        var th = minf(96.0, (h - y - 90) / 4.0)
+        for tr in g.TRAITS:
+            var id = String(tr.id)
+            var on = g.trait_on == id
+            var r = Rect2(12, y, w - 24, th - 8)
+            box(r, Color("2c2058") if on else Color("231a4a"), Color(tr.col) if on else Color("8a6aff"))
+            txt(String(tr.name) + ("  · 사용 중" if on else ""), r.position.x + 14, r.position.y + 28, 17, Color(tr.col))
+            txt(String(tr.line), r.position.x + 14, r.position.y + 52, 11, Color("c8c0ff"), r.size.x - 130)
+            var lab = "끄기" if on else ("켜기" if g.traits_owned.has(id) else "당근 " + str(g.TRAIT_COST))
+            var can = g.traits_owned.has(id) or g.carrots >= g.TRAIT_COST
+            button("trait_" + id, lab, Rect2(r.end.x - 112, r.position.y + 10, 100, r.size.y - 20), Color(tr.col) if can else Color("6a6080"), 14, INK if can else CREAM)
+            y += th
+    else:
+        var list = g.UPGRADES.slice(0, 7) if shop_tab == 0 else g.UPGRADES.slice(7)
+        var rowh = minf(64.0, (h - y - 90) / 7.0)
+        for u in list:
+            var id = String(u.id)
+            var l = g.lv(id)
+            var mx = int(u.max)
+            var r = Rect2(12, y, w - 24, rowh - 6)
+            box(r, Color("231a4a"), Color("8a6aff"))
+            txt(String(u.name) + "  Lv" + str(l) + "/" + str(mx), r.position.x + 14, r.position.y + 21, 15, GOLD)
+            txt(String(u.line), r.position.x + 14, r.position.y + 39, 11, Color("c8c0ff"), r.size.x - 130)
+            var pw = minf(12.0, (r.size.x - 140) / float(mx))
+            for k in range(mx): draw_rect(Rect2(r.position.x + 14 + k * pw, r.end.y - 10, pw - 3, 4), Color("ff9a3a") if k < l else Color("4a3a8a"))
+            var cost = g.up_cost(id)
+            if l >= mx: txt("최고!", r.end.x - 104, r.position.y + r.size.y / 2 + 6, 15, Color("8fe36a"), 92, HORIZONTAL_ALIGNMENT_CENTER)
+            else: button("buy_" + id, "당근 " + str(cost), Rect2(r.end.x - 112, r.position.y + 8, 100, r.size.y - 16), Color("ff9a3a") if g.carrots >= cost else Color("6a6080"), 14, INK if g.carrots >= cost else CREAM)
+            y += rowh
     button("back", "돌아가기", Rect2(w / 2 - 90, h - 76, 180, 56), GOLD, 18)
 
 # ── 입력 ──
@@ -234,8 +272,12 @@ func press(id: String) -> void:
         "back": g.mode = "title" if g.shop_from == "title" else "over"
         "sound": g.toggle_sound()
         "card0", "card1", "card2": g.pick_card(int(id.right(1)))
+        "diff_prev": g.diff_step(-1)
+        "diff_next": g.diff_step(1)
+        "tab0", "tab1", "tab2": shop_tab = int(id.right(1)); g.sfx("tick")
         _:
             if id.begins_with("buy_"): g.buy_up(id.trim_prefix("buy_"))
+            elif id.begins_with("trait_"): g.pick_trait(id.trim_prefix("trait_"))
 
 func _input(event: InputEvent) -> void:
     if game == null: return
