@@ -644,7 +644,6 @@ const SKILLS = [
     { "id": "family_photo", "name": "가족사진", "need": 34, "energy": 3, "kind": "drain", "mul": 2.0, "drain": 0.6, "cat": "dish", "col": "ff9ec8", "line": "큰 피해를 주고 그 60%만큼 회복", "say": ["다 같이 김치~", "소현아, 웃어!", "이게 내 힘이야."]},
     { "id": "dishwasher", "name": "식기세척기 소환", "need": 38, "energy": 3, "kind": "multi", "hits": 10, "mul": 0.26, "cat": "dish", "col": "9fd8ff", "line": "그릇이 열 번 날아가는 대연타", "say": ["기계의 힘!", "40분 표준 코스!", "건조까지 한 번에!"]},
 ]
-const NEW_SKILLS = ["iron", "vacuum", "laundry", "recycle"]
 
 # 공통 기술 엔진을 쓰는 기술인가
 func is_gen(id: String) -> bool:
