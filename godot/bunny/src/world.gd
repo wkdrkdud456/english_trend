@@ -60,10 +60,10 @@ func _draw() -> void:
     var pfr = g.proj(1.02, zfar)
     quad(Vector2(g.x_at_y(-1.02, H), H), Vector2(g.x_at_y(1.02, H), H), Vector2(pfr.x, pfr.y), Vector2(pfl.x, pfl.y), Color(bio.road))
     var band = Color(bio.band)
-    var zb = 0.0
+    var zb = -0.4
     var kb = 0
     while zb < zfar:
-        var ln = 0.25 + zb * 0.35
+        var ln = 0.25 + maxf(zb, 0.0) * 0.35
         var a0 = g.proj(-1.02, zb); var a1 = g.proj(1.02, zb); var b1 = g.proj(1.02, zb + ln); var b0 = g.proj(-1.02, zb + ln)
         var lift = 0.05 if kb % 2 == 0 else 0.0
         quad(Vector2(a0.x, a0.y), Vector2(a1.x, a1.y), Vector2(b1.x, b1.y), Vector2(b0.x, b0.y), Color(band.r + lift, band.g + lift, band.b + lift).darkened(clampf(zb / zfar, 0.0, 0.5)))
@@ -83,7 +83,7 @@ func _draw() -> void:
     var ca = Color(bio.curb_a)
     var cb = Color(bio.curb_b)
     for i in range(70):
-        var zc = i * csp + (csp - fposmod(g.dist, csp))
+        var zc = i * csp + (csp - fposmod(g.dist, csp)) - 0.4     # 부대 발밑부터 화면 아래까지
         if zc > 6.5: break
         for sx in [-1.0, 1.0]:
             var q0 = g.proj(sx * 0.98, zc); var q1 = g.proj(sx * 1.04, zc); var q2 = g.proj(sx * 1.04, zc + csp); var q3 = g.proj(sx * 0.98, zc + csp)
@@ -91,7 +91,7 @@ func _draw() -> void:
     # 가운데 점선
     var dsp = 0.12
     for i in range(60):
-        var z0b = i * dsp + (dsp - fposmod(g.dist, dsp))
+        var z0b = i * dsp + (dsp - fposmod(g.dist, dsp)) - 0.4
         var z1 = z0b + dsp * 0.45
         if z0b > 6.5: break
         var c0 = g.proj(-0.015, z0b); var c1 = g.proj(0.015, z0b); var d1 = g.proj(0.015, z1); var d0 = g.proj(-0.015, z1)
@@ -100,7 +100,7 @@ func _draw() -> void:
     var rsp = 0.2
     var glow = Color(bio.glow)
     for i in range(40):
-        var z = i * rsp + (rsp - fposmod(g.dist, rsp))
+        var z = i * rsp + (rsp - fposmod(g.dist, rsp)) - 0.4
         if z > 7.0: break
         for side in [0, 1]:
             var x = [-1.06, 1.06][side]
@@ -208,9 +208,11 @@ func draw_title_scene() -> void:
         var p = g.proj(-0.12 + k * 0.12, 0.0)
         var hop = absf(sin(g.t * 20.0 + k)) * 10.0
         rabbit(Vector2(p.x, p.y - hop), 40.0, k, "single", 25.0, false, k)
-    for k in range(5):
-        var pz = g.proj(-0.6 + k * 0.3, 0.75)
-        zombie("normal" + str(k % 3), Vector2(pz.x, pz.y), 46.0 * pz.z, g.t * 15.0 + k, false, {})
+    # 길 저 멀리서부터 몰려오는 좀비 떼 (먼 것부터 그린다)
+    for k in range(13, -1, -1):
+        var zz = fposmod(0.5 + k * 0.17 - g.t * 0.12, 2.4) + 0.5
+        var pz = g.proj(-0.7 + fposmod(k * 0.37, 1.4), zz)
+        zombie("normal" + str(k % 3), Vector2(pz.x, pz.y), 46.0 * pz.z, g.t * 15.0 + k, false, { "z": zz})
 
 func draw_gates() -> void:
     var g = game

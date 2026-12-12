@@ -942,6 +942,9 @@ func _process(delta: float) -> void:
         over_wait -= dt
         if over_wait < 0: mode = "over"
     if mode in ["title", "over"]: t += dt * 0.3        # 배경만 천천히
+    if mode == "title":
+        dist += dt * 0.4
+        biome = int(t / 1.2) % World.BIOMES.size()   # 시작 화면 뒤로 다섯 맵이 번갈아 지나간다
     update_bgm()
     world.queue_redraw(); hud.queue_redraw()
 

@@ -141,14 +141,16 @@ func draw_title() -> void:
     y += 4
     txt("좌우로 끌어서 부대를 움직여요 · 총은 자동 발사", r.position.x, y, 12, Color("a8a0e0"), r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
     # 난이도 고르기
-    var dr = Rect2(r.position.x + 20, r.end.y - 150, r.size.x - 40, 54)
+    var dr = Rect2(r.position.x + 20, r.end.y - 160, r.size.x - 40, 66)
     box(dr, Color("1a1438"), Color(g.dcfg().col))
-    button("diff_prev", "◀", Rect2(dr.position.x + 6, dr.position.y + 6, 44, 42), Color("3a2f6a") if g.diff > 0 else Color("241c40"), 18, CREAM)
-    button("diff_next", "▶", Rect2(dr.end.x - 50, dr.position.y + 6, 44, 42), Color("3a2f6a") if g.diff < g.diff_max else Color("241c40"), 18, CREAM)
-    txt("난이도 " + String(g.dcfg().name), dr.position.x, dr.position.y + 24, 17, Color(g.dcfg().col), dr.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
-    var dl = "당근 ×" + str(g.dcfg().carrot) + "  ·  좀비 체력 ×" + str(g.dcfg().hp)
-    if g.diff_max < g.DIFFS.size() - 1: dl += "  ·  다음 단계: 체크포인트 3개"
-    txt(dl, dr.position.x + 50, dr.position.y + 44, 10, Color("c8c0ff"), dr.size.x - 100, HORIZONTAL_ALIGNMENT_CENTER)
+    button("diff_prev", "◀", Rect2(dr.position.x + 6, dr.position.y + 8, 44, 50), Color("3a2f6a") if g.diff > 0 else Color("241c40"), 18, CREAM)
+    button("diff_next", "▶", Rect2(dr.end.x - 50, dr.position.y + 8, 44, 50), Color("3a2f6a") if g.diff < g.diff_max else Color("241c40"), 18, CREAM)
+    var mid = Rect2(dr.position.x + 54, dr.position.y, dr.size.x - 108, dr.size.y)
+    txt("난이도 " + String(g.dcfg().name), mid.position.x, mid.position.y + 24, 17, Color(g.dcfg().col), mid.size.x, HORIZONTAL_ALIGNMENT_CENTER, 3)
+    txt("당근 ×" + str(g.dcfg().carrot) + " · 체력 ×" + str(g.dcfg().hp), mid.position.x, mid.position.y + 42, 11, Color("c8c0ff"), mid.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+    var hint = "다음 단계: 체크포인트 3개 통과" if g.diff_max < g.DIFFS.size() - 1 else "모든 난이도 열림!"
+    if g.diff < g.diff_max: hint = "▶ 더 어려운 단계도 열려 있어요"
+    txt(hint, mid.position.x, mid.position.y + 58, 10, Color("8a84b8"), mid.size.x, HORIZONTAL_ALIGNMENT_CENTER)
     button("start", "시작!", Rect2(r.position.x + 40, r.end.y - 84, r.size.x - 80, 60), GOLD, 24)
     if g.best > 0: txt("최고 기록 " + str(g.best) + "점  ·  당근 " + str(g.carrots) + "개", 0, r.end.y + 34, 15, CREAM, w, HORIZONTAL_ALIGNMENT_CENTER, 3)
     var bw2 = (w - 52) / 2.0
