@@ -4,10 +4,10 @@ import subprocess, base64, os, re, io, zipfile, sys
 R = os.path.dirname(os.path.abspath(__file__)); NM = os.environ.get('NODE_PATH', R+'/node_modules')
 from fontTools import subset
 from fontTools.ttLib import TTFont
-src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('text.js', 'game.js', 'stage3d.js', 'gfx.js', 'page.html'))
+src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('text.js', 'maps.js', 'game.js', 'stage3d.js', 'gfx.js', 'page.html'))
 def font(name, chars):
     f = TTFont(f'{NM}/@fontsource/jua/files/{name}.woff2'); o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern']; s = subset.Subsetter(o); s.populate(text=chars); s.subset(f); b = io.BytesIO(); f.flavor = 'woff2'; f.save(b); return base64.b64encode(b.getvalue()).decode()
-ko = ''.join(sorted({c for c in src if ord(c) > 0x2fff})); la = ''.join(chr(i) for i in range(32, 127))+'·×÷…—▲♥’★☆'
+ko = ''.join(sorted({c for c in src if ord(c) > 0x2fff})); la = ''.join(chr(i) for i in range(32, 127))+'·×÷…—▲♥’★☆♥·'
 js = subprocess.run([f'{NM}/.bin/esbuild', f'{R}/src/game.js', '--bundle', '--minify', '--target=es2020', '--charset=utf8', '--legal-comments=none'], capture_output=True, text=True, env={**os.environ, 'NODE_PATH': NM})
 if js.returncode: sys.exit(js.stderr)
 css = open(f'{R}/src/style.css', encoding='utf-8').read().replace('__KO__', font('jua-korean-400-normal', ko)).replace('__LA__', font('jua-latin-400-normal', la))

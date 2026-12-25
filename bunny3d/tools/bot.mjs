@@ -10,12 +10,14 @@ export function makeBot(skill, rnd) {        // skill 0(처음 해보는 사람)
       for (const o of s.items) { if (o.z === undefined || o.done || o.z < -30 || o.z > 0) continue; const near = 1 + (o.z + 30) / 12;
         if (o.type === 'gate' && x > o.x0 - .1 && x < o.x1 + .1) v += near * (o.op === 'add' ? (o.grow ? (o.z < -5 ? 5 : o.v) : o.v) : o.op === 'mul' ? s.b.length * .5 : o.op === 'div' ? -s.b.length * .5 : 6) * .4;
         if (o.type === 'cage' && Math.abs(o.x - x) < 1.2) v += near * (o.z < -5 || o.hp < 20 * s.dmgMul ? 2.4 : -5); if (o.type === 'crate' && Math.abs(o.x - x) < 1.2) v += near * (o.z < -4 ? 1.8 : -5); if (o.type === 'coin' && Math.abs(o.x - x) < 1) v += .16 * near;
-        if (['roll', 'pit', 'jet'].includes(o.type) && o.z > -9 && skill > rnd() * .5) { const c = o.type === 'roll' ? Math.sin((s.t - o.z / 7.2) * o.w + o.ph) * o.amp : o.x; if (Math.abs(c - x) < o.r + rad) v -= 6 * (1 - Math.abs(c - x) / (o.r + rad + 1)) } }
+        if (o.type === 'bar' && o.z > -9 && Math.abs(o.x - x) < o.L * .8 + rad) v -= 5 * skill; if (['roll', 'pit', 'jet', 'train'].includes(o.type) && o.z > -9 && skill > rnd() * .5) { const c = o.type === 'train' ? (((o.v * (s.t - o.z / 7.2) + o.ph) % 26 + 26) % 26 - 13) : o.type === 'roll' ? Math.sin((s.t - o.z / 7.2) * o.w + o.ph) * o.amp : o.x; if (Math.abs(c - x) < o.r + rad) v -= 6 * (1 - Math.abs(c - x) / (o.r + rad + 1)) } }
       if (skill > .2) { for (const z of s.zones) { if (z.d !== undefined && z.z < -9) continue; const d = Math.abs(z.x - x), R = (z.w || z.r) + rad; if (d < R) v -= 11 * (1 - d / (R + .6)) * (.4 + skill) } for (const b of s.balls) { const d = Math.abs(b.x - x); if (d < b.r + rad) v -= 11 * (1 - d / (b.r + rad + .6)) } }
       if (s.boss) v -= Math.abs(s.boss.x - x) * .9; if (v > best) { best = v; bx = x } }
     return tx = bx } }
+// 무한 모드: 목숨을 다 쓸 때까지 (맵마다 이어서)
+export function endless(o, skill, seed) { let s, f = null, lives = 3, g = 0; for (;;) { s = play({ ...o, endless: true, seed, from: f }, skill, seed + g++ * 31); if (s.state === 'won' || --lives <= 0) return s; f = { ...s.snap, lives, ends: g } } }
 export function play(o, skill, seed) { let q = seed * 9301 + 7; const rnd = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff; const s = new Sim(o), bot = makeBot(skill, rnd), pr = ['rescue', 'power', 'rapid', 'boom', 'chain', 'pierce', 'crit', 'breed', 'drone', 'gate', 'guard', 'frost']; let g = 0;
-  while (!['won', 'lost'].includes(s.state) && g++ < 30 * 60 * 25) { if (s.state === 'perk') s.choose(skill > .5 ? s.offer.sort((a, b) => pr.indexOf(a) - pr.indexOf(b))[0] : s.offer[Math.floor(rnd() * s.offer.length)]); s.step(1 / 30, bot(s)); s.ev.length = 0; if (s.ult >= 100 && (s.en.length > 8 || s.boss) && rnd() < .05) s.useUlt() } return s }
+  while (!['won', 'lost'].includes(s.state) && g++ < 30 * 60 * (o.endless ? 60 : 25)) { if (s.state === 'perk') s.choose(skill > .5 ? s.offer.sort((a, b) => pr.indexOf(a) - pr.indexOf(b))[0] : s.offer[Math.floor(rnd() * s.offer.length)]); s.step(1 / 30, bot(s)); s.ev.length = 0; if (s.ult >= 100 && (s.en.length > 8 || s.boss) && rnd() < .05) s.useUlt() } return s }
 const { isMainThread, parentPort, workerData, Worker } = await import('node:worker_threads');
 const NAMES = [['초보', .15], ['보통', .5], ['고수', .9]], CAPT = 12;
 function career(skill, r) {
