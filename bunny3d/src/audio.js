@@ -31,7 +31,7 @@ export function tick() {
 // ── 효과음 ──
 const last = {}; const arp = (n, t0, d, type, v, g = .07) => n.forEach((m, i) => osc(t0 + i * g, mtof(m), d, type, v, fxg));
 const P = {
-  shot: [.05, (t, w) => { const f = { carrot: 720, pop: 420, gat: 980, beam: 1500, rocket: 240, ice: 1250 }[w] || 720; osc(t, f * (.95 + Math.random() * .1), .055, w === 'beam' ? 'sine' : 'triangle', .07, fxg, f * .45); if (w === 'pop' || w === 'rocket') nz(t, .06, .05, fxg, 'lowpass', 1400, 300) }],
+  shot: [.05, (t, w) => { const f = { carrot: 720, pop: 420, gat: 980, beam: 1500, rocket: 240, ice: 1250, bee: 560, rang: 480, chili: 200, bolt: 1700, bubble: 880, melon: 170 }[w] || 720; osc(t, f * (.95 + Math.random() * .1), .055, w === 'beam' ? 'sine' : 'triangle', .07, fxg, f * .45); if (w === 'pop' || w === 'rocket' || w === 'chili' || w === 'melon') nz(t, .06, .05, fxg, 'lowpass', 1400, 300) }],
   hit: [.045, t => nz(t, .035, .07, fxg, 'bandpass', 2400, 1200, 1.4)], kill: [.03, t => { const f = 380 + Math.random() * 240; osc(t, f, .1, 'triangle', .14, fxg, f * 2.1); nz(t, .07, .07, fxg, 'lowpass', 1800, 400) }],
   clank: [.07, t => { osc(t, 1500, .06, 'square', .035, fxg, 1100); osc(t, 2350, .05, 'sine', .05, fxg) }], knock: [.06, t => { osc(t, 240, .05, 'triangle', .13, fxg, 140); nz(t, .03, .05, fxg, 'bandpass', 900) }], grow: [.04, (t, v) => osc(t, mtof(66 + (v | 0) * 1.2), .09, 'triangle', .13, fxg)],
   coin: [.035, t => { osc(t, 1318, .05, 'square', .035, fxg); osc(t + .05, 1760, .12, 'square', .035, fxg) }], good: [.1, t => arp([72, 76, 79, 84], t, .2, 'triangle', .16, .055)], bad: [.1, t => { osc(t, 330, .32, 'sawtooth', .1, fxg, 95) }], weapon: [.1, t => { arp([67, 72, 76, 79, 84], t, .22, 'square', .06, .06) }],
