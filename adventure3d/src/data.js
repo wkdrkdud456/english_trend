@@ -23,7 +23,42 @@ export const SK = {
   letter: { who: 1, lv: 14, cost: 5, el: 'heart', mul: 1.8, hits: 1, tgt: 'all', n: '10년 치 편지', d: '모두의 마음을 울려요.' },
   umbrella: { who: 1, lv: 17, cost: 4, tgt: 'party', hits: 1, shield: 2, n: '우산 씌우기', d: '2턴 동안 둘이 받는 피해 절반.' },
   wish: { who: 1, lv: 22, cost: 7, tgt: 'party', hits: 1, heal: .5, energy: 3, n: '별빛 소원', d: '체력 50%와 기력 3을 되찾아요.' },
+  // 직업 기술: 승급할 때마다 하나씩
+  wash1: { who: 0, lv: 10, job: 'wash', jt: 1, cost: 2, el: 'soap', mul: .4, hits: 5, tgt: 'one', melee: 1, n: '고압 세척', d: '다섯 번 연달아 씻어 내요.' },
+  wash2: { who: 0, lv: 20, job: 'wash', jt: 2, cost: 4, el: 'soap', mul: .58, hits: 6, tgt: 'rand', n: '거품 폭풍', d: '여섯 번, 아무에게나 거품을 날려요.' },
+  wash3: { who: 0, lv: 30, job: 'wash', jt: 3, cost: 6, el: 'soap', mul: .72, hits: 4, tgt: 'all', n: '식기세척의 신', d: '모두를 네 번 씻어 내요.' },
+  pot1: { who: 0, lv: 10, job: 'pot', jt: 1, cost: 3, el: 'heat', mul: 1.15, hits: 1, tgt: 'all', burn: 2, n: '압력솥 폭발', d: '모두에게 피해를 주고 2턴 동안 뜨겁게 해요.' },
+  pot2: { who: 0, lv: 20, job: 'pot', jt: 2, cost: 3, el: 'heat', mul: .6, hits: 4, tgt: 'one', melee: 1, soft: 2, n: '누룽지 긁기', d: '네 번 긁고 2턴 동안 받는 피해 +25%.' },
+  pot3: { who: 0, lv: 30, job: 'pot', jt: 3, cost: 6, el: 'heat', mul: 2.4, hits: 1, tgt: 'all', burn: 3, weak: 2, n: '가마솥 대마법', d: '모두 뜨거워지고 2턴 동안 공격력 -30%.' },
+  knight1: { who: 0, lv: 10, job: 'knight', jt: 1, cost: 2, tgt: 'party', hits: 1, shield: 1, gauge: 10, n: '칼퇴 선언', d: '이번 턴 둘이 받는 피해 절반. 함께 게이지 +10.' },
+  knight2: { who: 0, lv: 20, job: 'knight', jt: 2, cost: 4, el: 'heart', mul: 2, hits: 1, tgt: 'one', melee: 1, lost: 1, n: '야근 수당 청구', d: '잃은 체력이 많을수록 세져요.' },
+  knight3: { who: 0, lv: 30, job: 'knight', jt: 3, cost: 5, el: 'heart', mul: 3.7, hits: 1, tgt: 'one', melee: 1, pen: 1, brk: 2, n: '사표 투척', d: '방어를 무시하고 빈틈을 크게 깎아요.' },
+  photo1: { who: 1, lv: 10, job: 'photo', jt: 1, cost: 2, el: 'mind', mul: .45, hits: 4, tgt: 'one', reveal: 1, n: '연속 촬영', d: '네 번 찰칵. 약점도 알아내요.' },
+  photo2: { who: 1, lv: 20, job: 'photo', jt: 2, cost: 4, el: 'mind', mul: 1.55, hits: 1, tgt: 'all', weak: 2, n: '역광 사진', d: '눈부셔서 모두 2턴 동안 공격력 -30%.' },
+  photo3: { who: 1, lv: 30, job: 'photo', jt: 3, cost: 5, el: 'mind', mul: 3.2, hits: 1, tgt: 'one', brk: 3, reveal: 1, gauge: 15, n: '인생 사진', d: '큰 피해와 빈틈 -3. 함께 게이지 +15.' },
+  chef1: { who: 1, lv: 10, job: 'chef', jt: 1, cost: 3, tgt: 'party', hits: 1, heal: .22, atk: 2, n: '김밥 나눠 먹기', d: '둘 다 체력 22%, 2턴 동안 공격력 +30%.' },
+  chef2: { who: 1, lv: 20, job: 'chef', jt: 2, cost: 4, el: 'heat', mul: 1.5, hits: 1, tgt: 'all', burn: 3, n: '매운 떡볶이', d: '모두가 3턴 동안 뜨거워해요.' },
+  chef3: { who: 1, lv: 30, job: 'chef', jt: 3, cost: 6, tgt: 'party', hits: 1, heal: .65, revive: 1, energy: 2, n: '10첩 반상', d: '쓰러진 사람도 일으키고 체력 65%, 기력 +2.' },
+  star1: { who: 1, lv: 10, job: 'star', jt: 1, cost: 0, tgt: 'party', hits: 1, atk: 2, energy: 3, gauge: 10, cd: 3, n: '응원가', d: '기력 +3, 2턴 동안 공격력 +30%. 3턴에 한 번.' },
+  star2: { who: 1, lv: 20, job: 'star', jt: 2, cost: 4, el: 'heart', mul: .8, hits: 2, tgt: 'all', gauge: 10, n: '앙코르', d: '모두를 두 번 울려요. 함께 게이지 +10.' },
+  star3: { who: 1, lv: 30, job: 'star', jt: 3, cost: 6, el: 'heart', mul: 2.3, hits: 1, tgt: 'all', soft: 3, gauge: 15, n: '월드 투어', d: '모두 3턴 동안 받는 피해 +25%. 함께 게이지 +15.' },
   duo: { who: 2, lv: 1, cost: 0, el: 'heart', mul: 3.2, hits: 1, tgt: 'all', brk: 9, n: '둘이서 한 번에', d: '함께 게이지를 모두 써서 모두에게. 빈틈도 바로 열려요.' },
+};
+// 직업: 레벨 10에 고르고 20·30에 승급. ps = 차수마다 커지는 특기
+export const JOBLV = [10, 20, 30];
+export const JOBS = {
+  wash: { who: 0, c: 0x4fb0e8, n: ['설거지 장인', '식기세척의 달인', '식기세척의 신'], ps: t => `연타 피해 +${t * 10}%, 딱 맞추면 +${t * 6}% 더`, d: '연달아 때려요. 손이 빠른 사람에게 좋아요.', say: '나 고무장갑 새로 샀어. 이제 진짜야.' },
+  pot: { who: 0, c: 0x8a5fd0, n: ['불림술사', '가마솥 마법사', '가마솥 대마법사'], ps: t => `모두에게 주는 피해 +${t * 10}%, 뜨거움 피해 +${t * 30}%`, d: '여럿을 한꺼번에 뜨겁게 해요.', say: '눌어붙은 건 서두르면 안 돼. 불려야지.' },
+  knight: { who: 0, c: 0xd9a52a, n: ['야근 기사', '철야의 방패', '칼퇴의 수호자'], ps: t => `체력 +${t * 8}%, 받는 피해 -${t * 7}%, 완벽하게 막으면 반격`, d: '튼튼해요. 막는 재미가 있어요.', say: '오늘부터 내 방패 뒤는 네 자리야.' },
+  photo: { who: 1, c: 0xe2574c, n: ['동네 사진사', '여행 사진가', '전설의 사진가'], ps: t => `약점 피해 +${t * 10}%, 빈틈을 더 빨리 깎아요`, d: '약점을 찾아 크게 때려요.', say: '웃어 봐. 이번 건 안 흔들렸어.' },
+  chef: { who: 1, c: 0xff8a3c, n: ['도시락 요리사', '이동 식당 셰프', '별 다섯 셰프'], ps: t => `회복 +${t * 15}%, 턴마다 둘 다 체력 ${(t * 1.5).toFixed(1)}% 회복`, d: '둘을 든든하게 먹여요. 지기 싫을 때 좋아요.', say: '밥은 먹고 싸워야지. 한 입만 더!' },
+  star: { who: 1, c: 0xff5f9e, n: ['응원단장', '무대 가수', '월드 스타'], ps: t => `둘의 공격력 +${t * 4}%, 함께 게이지 +${t * 15}%`, d: '둘이서 한 번에 쓰는 기술이 자주 나와요.', say: '1열 관객은 평생 너 하나면 돼.' },
+};
+// 직업 조합마다 다른 '둘이서 한 번에'
+export const DUO = {
+  wash_photo: ['반짝반짝 촬영회', '모두 3턴 동안 받는 피해 +25%', { soft: 3 }], wash_chef: ['거품 달걀말이', '둘 다 체력 30% 회복', { dheal: .3 }], wash_star: ['설거지 콘서트', '3턴 동안 둘의 공격력 +30%', { datk: 3 }],
+  pot_photo: ['김 서린 사진관', '모두 3턴 동안 공격력 -30%', { weak: 3 }], pot_chef: ['둘이 끓인 찌개', '모두 뜨거워지고 둘은 체력 20% 회복', { burn: 3, dheal: .2, el: 'heat' }], pot_star: ['한강 불꽃놀이', '가장 센 한 방, 모두 뜨거워져요', { burn: 3, plus: .7, el: 'heat' }],
+  knight_photo: ['증명사진 결계', '2턴 동안 둘이 받는 피해 절반', { dshield: 2 }], knight_chef: ['야식 배달', '둘 다 체력 45% 회복', { dheal: .45 }], knight_star: ['칼퇴 축제', '기력 +5', { energy: 5 }],
 };
 export const ITEMS = {
   candy: { n: '뽀뽀사탕', d: '한 명 체력 40% 회복', heal: .4, tgt: 'ally', cost: 30 }, ramen: { n: '컵라면', d: '둘 다 체력 60% 회복', heal: .6, tgt: 'party', cost: 90 }, coffee: { n: '캔커피', d: '기력 +4', energy: 4, tgt: 'self', cost: 60 },
@@ -71,3 +106,17 @@ export const HIDDEN = [['첫 월급날', '첫 월급으로 산 건 양말 두 �
 export const OPENING = [['office', '새벽 3시 · 서울', '결혼 10주년을 일주일 앞둔 밤. 사무실에 불이 켜진 자리는 하나뿐이었다.', '소현: 언제 와? 오늘은 일찍 온다며.'], ['ring', '책상 서랍 속', '동훈은 작은 상자를 서랍 깊숙이 넣었다. "D♥S 10". 다음 주에 꼭 건네려고.', '동훈: (이번 일만 끝나면. 정말로.)'], ['fall', '그리고', '모니터 불빛이 흐려지고, 세상이 기울었다.', ''], ['bed', '병원 · 사흘 뒤', '눈을 떴을 때, 누군가 손을 꼭 잡고 있었다. 울어서 빨개진 눈.', '동훈: …누구세요?'], ['bed2', '소현이의 수첩', '동훈의 수첩 뒷장에 적힌 목록. "나중에 소현이랑 갈 곳, 열 군데." 의사는 말했다. 좋았던 곳을 다시 걸으면 돌아올지도 모른다고.', '소현: 그럼 가자. 열 군데 전부.'], ['book', '그림책이 펼쳐진다', '기억은 사라졌지만 약속은 남아 있었다. 열 개의 도시, 열 개의 기억. 그리고 아직 찾지 못한 반지 하나.', '']];
 export const QUIZ = [['파리에서 처음 대결한 상대가 휘두른 것은?', ['바게트', '우산', '서핑 보드'], 0], ['교토 등불에 그려져 있던 것은?', ['도시의 명소', '고양이', '버스'], 0], ['반지에 새겨진 글자는?', ['D♥S 10', 'LOVE', 'J.D.H.'], 0], ['결혼식 날 동훈이 한 서약은?', ['설거지는 평생 내가 할게', '매일 꽃을 줄게', '라면을 끓여 줄게'], 0], ['로마에서 동전을 던지는 방법은?', ['뒤로, 오른손으로', '앞으로, 왼손으로', '눈 감고 두 번'], 0], ['소현이 생일은?', ['3월 14일', '2월 14일', '10월 10일'], 0], ['낡은 우산 손잡이에 있던 글자는?', ['J.D.H.', 'LONDON', 'S♥D'], 0], ['회색 코트의 남자는 누구였을까?', ['과거의 동훈', '보석상', '의사 선생님'], 0], ['별을 보러 간 도시는?', ['레이캬비크', '카이로', '시드니'], 0]];
 export const CASES = [{ q: '정류장에 우산을 두고 간 사람은?', c: ['키가 커요', '모자를 썼어요', '안경은 안 썼어요'], p: [['헨리', 1, 1, 0], ['톰', 1, 0, 0], ['그레이', 1, 1, 1], ['윌', 0, 1, 0]], a: 0 }, { q: '꽃집에 들른 사람은?', c: ['모자는 없었어요', '안경을 꼈어요', '키는 작았어요'], p: [['메리', 0, 0, 1], ['앤', 1, 0, 1], ['로즈', 0, 1, 1], ['케이트', 0, 0, 0]], a: 0 }, { q: '우체국에서 편지를 부친 사람은?', c: ['키가 컸어요', '안경을 썼어요', '모자는 안 썼어요'], p: [['에드', 0, 0, 1], ['올리버', 1, 0, 1], ['샘', 1, 1, 1], ['존', 1, 0, 0]], a: 1 }];
+
+// 꼬마 친구: 캡슐에서 나와 뒤를 따라다닌다. r 0 보통 · 1 희귀 · 2 특급 · 3 전설
+export const RAR = [['보통', '#8aa0b0', 60], ['희귀', '#3a9ae0', 29], ['특급', '#a05ae0', 9], ['전설', '#e8a020', 2]];
+const PB = ['atk', 'hp', 'tough', 'coin', 'xp', 'duo'];
+export const PBN = { atk: '공격력', hp: '체력', tough: '받는 피해 감소', coin: '여행비', xp: '경험치', duo: '함께 게이지' };
+export const PETS = [...CITIES.flatMap((c, i) => c.mobs.map((m, k) => ({ id: m.m, m: m.m, c: i, n: '꼬마 ' + m.n, r: k === 0 ? 0 : k === 1 ? (i % 2 ? 0 : 1) : i % 2 ? 1 : 2, b: PB[(i * 3 + k * 2 + i) % 6] }))),
+  { id: 'mini0', m: '!hero', c: 0, n: '꼬마 동훈', r: 3, b: 'atk' }, { id: 'mini1', m: '!wife', c: 0, n: '꼬마 소현', r: 3, b: 'duo' }, { id: 'mini2', m: 'future', c: 0, n: '꼬마 내일의 동훈', r: 3, b: 'hp' }];
+export const petV = (p, l) => [.04, .06, .09, .13][p.r] * (p.b === 'coin' || p.b === 'xp' || p.b === 'duo' ? 2 : p.b === 'tough' ? .7 : 1) * (1 + .2 * (l - 1));
+export const capCost = far => 80 + far * 25;
+// 한 번 뽑기. 10번 안에 희귀, 40번 안에 특급 이상이 꼭 나온다
+export function draw(sv, rnd = Math.random) {
+  sv.pity = sv.pity || [0, 0]; sv.pity[0]++; sv.pity[1]++; let x = rnd() * 100, r = x < 2 ? 3 : x < 11 ? 2 : x < 40 ? 1 : 0; if (sv.pity[1] >= 40) r = Math.max(r, 2); if (sv.pity[0] >= 10) r = Math.max(r, 1);
+  if (r >= 1) sv.pity[0] = 0; if (r >= 2) sv.pity[1] = 0; const L = PETS.filter(p => p.r === r && p.c <= sv.far), p = L[Math.floor(rnd() * L.length)], l = sv.pets[p.id] | 0; let stone = 0; if (l >= 5) { stone = 1 + r; sv.stones += stone } else sv.pets[p.id] = l + 1; return { p, isNew: !l, lv: Math.min(5, l + 1), stone };
+}
