@@ -61,7 +61,7 @@ export class Game {
 export function spec(l, seed) {
   if (seed === undefined && PICK.length === 320 && l > 320) l = 161 + (l - 161) % 160;        // 고른 단계가 다 끝나면 어려운 뒤쪽 160단계를 다시 돈다        // l 은 1부터
   const tag = l % 5 === 0 ? 2 : l % 5 === 3 ? 1 : 0, t = Math.min(1, (l - 1) / 50);
-  return { key: KEYS[(l - 1) % KEYS.length], tag, K: 2, seed: seed ?? l * 7919 + (PICK[l - 1] || 0) * 131, n: Math.round(66 + t * 24 + tag * 6), C: tag ? 9 : 8 + Math.round(t), d: 4, w: .45 + t * .2, dig: 1, deep: 2 + t, ice: 2 + Math.floor(t * 3) + tag, hid: 4 + Math.floor(t * 5) + tag * 2, lock: 1 + Math.floor(t * 2) };
+  return { key: KEYS[(l - 1) % KEYS.length], tag, K: 2, seed: seed ?? l * 7919 + (PICK[l - 1] || 0) * 131, n: Math.round(84 + t * 12 + tag * 6), C: 9, d: 4, w: .6 + t * .1, dig: 1, deep: 2 + t, ice: 4 + Math.floor(t * 2) + tag, hid: 8 + Math.floor(t * 3) + tag * 2, lock: 2 + Math.floor(t * 2) };
 }
 // 봇: 0 눈에 보이는 대로, 1 빈칸을 아끼며 생각하는 사람
 export function play(L, skill, r) {
