@@ -27,10 +27,35 @@ export function spots(part, thin) {
     if (o.k === 't' && s[1] > (thin ? .1 : .2)) { const n = Math.floor((s[0] + s[1]) * 6.28 / .8); for (let i = 0; i < n; i++) { const a = i / n * 6.283; for (const [b, c] of [[1, 0], [0, 1], [0, -1]]) put(o, [Math.cos(a) * (s[0] + b * s[1]), c * s[1], Math.sin(a) * (s[0] + b * s[1])], [Math.cos(a) * b, c, Math.sin(a) * b]) } }
   } return out;
 }
-const OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
-// 나사 앞쪽으로 곧게 뻗은 길을 막는 부품들. 자기 부품이 막으면 -1
+const OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], LEN = .8, DIRS = [[0, 1]];        // LEN: 나사가 빠져나오는 데 필요한 길이
+for (const [t, n] of [[.35, 5], [.7, 8], [1.02, 11], [1.28, 13]]) for (let i = 0; i < n; i++) DIRS.push([t, i / n * 6.2832 + t]);
+const ball = P => P.bs = P.bs || P.pr.map(o => o.k === 't' ? o.s[0] + o.s[1] : o.k === 'c' ? H(Math.max(o.s[0], o.s[1]), o.s[2]) : o.k === 's' ? Math.max(...o.s) : H(...o.s));
+function hits(P, x, y, z, a, b, c, far, eps) { const R = ball(P); for (let k = 0; k < P.pr.length; k++) { const o = P.pr[k], X = o.p[0] - x, Y = o.p[1] - y, Z = o.p[2] - z, d = X * a + Y * b + Z * c, r = R[k] + .02, q = X * X + Y * Y + Z * Z - d * d; if (q > r * r || d < -r || d - r > far) continue; let t = 0, g = 0; while (t < far && g++ < 80) { const v = sd(o, x + a * t, y + b * t, z + c * t); if (v < eps) return true; t += Math.max(.02, v * .92) } } return false }
+const frame = n => { const a = Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], u = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], L = H(...u); u[0] /= L; u[1] /= L; u[2] /= L; return [u, [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]] };
+// 나사가 빠져나올 길(나사 길이만큼)을 막는 부품들. 자기 부품이 막으면 -1
 export function blockers(parts, self, p, n) {
-  const a = Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], u = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], L = H(...u); u[0] /= L; u[1] /= L; u[2] /= L; const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], r = HR * .82, out = [];
-  for (let j = 0; j < parts.length; j++) { let hit = false; for (const [e, f] of OFF) { const x = p[0] + (u[0] * e + v[0] * f) * r, y = p[1] + (u[1] * e + v[1] * f) * r, z = p[2] + (u[2] * e + v[2] * f) * r; let t = .06, g = 0; while (t < 10 && g++ < 90) { const d = sdP(parts[j], x + n[0] * t, y + n[1] * t, z + n[2] * t); if (d < (j === self ? -.012 : .004)) { hit = true; break } t += Math.max(.02, d * .92) } if (hit) break } if (hit) { if (j === self) return -1; out.push(j) } }
+  const [u, v] = frame(n), r = HR * .82, out = []; for (let j = 0; j < parts.length; j++) for (const [e, f] of OFF) if (hits(parts[j], p[0] + (u[0] * e + v[0] * f) * r + n[0] * .06, p[1] + (u[1] * e + v[1] * f) * r + n[1] * .06, p[2] + (u[2] * e + v[2] * f) * r + n[2] * .06, ...n, LEN, j === self ? -.012 : .004)) { if (j === self) return -1; out.push(j); break } return out;
+}
+// 밖에서 들여다볼 수 있는 방향들. 방향마다 치워야 할 부품 묶음을 돌려준다 (하나라도 다 치워지면 보인다)
+export function views(parts, self, p, n) {
+  const [u, v] = frame(n), out = [], x = p[0] + n[0] * .16, y = p[1] + n[1] * .16, z = p[2] + n[2] * .16; for (const [t, a] of DIRS) { const s = Math.sin(t), c = Math.cos(t), e = s * Math.cos(a), f = s * Math.sin(a), d = [0, 1, 2].map(k => n[k] * c + u[k] * e + v[k] * f); if (hits(parts[self], x, y, z, ...d, 12, .002)) continue; const L = []; for (let j = 0; j < parts.length; j++) if (j !== self && hits(parts[j], x, y, z, ...d, 12, .002)) L.push(j); if (!L.length) return [[]]; if (!out.some(o => o.every(q => L.includes(q)))) out.push(L) }
+  return out.filter((o, i) => !out.some((q, j) => j !== i && q.length < o.length && q.every(w => o.includes(w)))).sort((a, b) => a.length - b.length).slice(0, 14);
+}
+// 살짝 떨어져 있는 부품은 가장 가까운 부품에 붙여 준다
+export function snug(parts) {
+  const N = parts.length; for (let round = 0; round < 12; round++) {
+    const sk = parts.map(skin), near = [], adj = parts.map(() => []); for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (i !== j) { let m = 9, p; for (const s of sk[i]) { const d = sdP(parts[j], ...s.p); if (d < m) { m = d; p = s.p } } near.push([m, i, j, p]); if (m < .14) { adj[i].push(j); adj[j].push(i) } }
+    const g = Array(N).fill(-1); let c = 0; for (let i = 0; i < N; i++) if (g[i] < 0) { const q = [i]; g[i] = c; while (q.length) for (const t of adj[q.pop()]) if (g[t] < 0) { g[t] = c; q.push(t) } c++ } if (c < 2) return parts;
+    const n = Array(c).fill(0); for (const v of g) n[v]++; const big = n.indexOf(Math.max(...n)); near.sort((a, b) => a[0] - b[0]); const [d, i, j, p] = near.find(e => g[e[1]] !== g[e[2]] && (g[e[1]] === big || g[e[2]] === big)), P = parts[j], e = .01, G = [0, 1, 2].map(k => { const a = [...p], b = [...p]; a[k] += e; b[k] -= e; return sdP(P, ...a) - sdP(P, ...b) }), L = H(...G) || 1, mv = g[i] === big ? g[j] : g[i], sg = g[i] === big ? 1 : -1;
+    for (let k = 0; k < N; k++) if (g[k] === mv) for (const o of parts[k].pr) for (let a = 0; a < 3; a++) o.p[a] += sg * G[a] / L * (d + .03);
+  } return parts;
+}
+// 겉면을 촘촘히 훑은 점들: 맞닿은 부품 찾기와 이음매 나사 자리에 쓴다
+export function skin(part) {
+  const out = [], put = (o, l, n) => { const p = mul(o.m, ...l), N = mul(o.m, ...n), L = H(...N); p[0] += o.p[0]; p[1] += o.p[1]; p[2] += o.p[2]; for (const q of part.pr) if (q !== o && sd(q, ...p) < -.01) return; out.push({ p, n: N.map(v => v / L) }) }, st = h => { const n = Math.max(1, Math.round(2 * h / .3)); return Array.from({ length: n }, (_, i) => -h + (i + .5) * 2 * h / n) };
+  for (const o of part.pr) { const s = o.s; if (o.k === 'b') for (let ax = 0; ax < 3; ax++) { const u = (ax + 1) % 3, v = (ax + 2) % 3; for (const g of [-1, 1]) for (const a of st(s[u])) for (const b of st(s[v])) { const l = [0, 0, 0], n = [0, 0, 0]; l[ax] = s[ax] * g; n[ax] = g; l[u] = a; l[v] = b; put(o, l, n) } }
+    if (o.k === 'c') { const [r1, r2, h] = s; for (const [y, r, g] of [[-h, r1, -1], [h, r2, 1]]) for (let q = 0; q < r; q += .28) { const n = Math.max(1, Math.round(q * 6.28 / .32)); for (let i = 0; i < n; i++) put(o, [Math.cos(i / n * 6.283) * q, y, Math.sin(i / n * 6.283) * q], [0, g, 0]) } const L = H(2 * h, r1 - r2); for (const y of st(h)) { const r = r1 + (r2 - r1) * (y + h) / (2 * h), n = Math.max(4, Math.round(r * 6.28 / .32)); for (let i = 0; i < n; i++) { const a = i / n * 6.283; put(o, [Math.cos(a) * r, y, Math.sin(a) * r], [Math.cos(a) * 2 * h / L, (r1 - r2) / L, Math.sin(a) * 2 * h / L]) } } }
+    if (o.k === 's') { const n = Math.round((s[0] * s[1] + s[1] * s[2] + s[0] * s[2]) * 4.2 / .09) + 14; for (let i = 0; i < n; i++) { const y = 1 - (i + .5) / n * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996, u = [Math.cos(a) * r, y, Math.sin(a) * r]; put(o, u.map((v, k) => v * s[k]), u.map((v, k) => v / s[k])) } }
+    if (o.k === 't') { const n = Math.round((s[0] + s[1]) * 6.28 / .3); for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const a = i / n * 6.283, b = k * 1.047, c = Math.cos(b), e = Math.sin(b); put(o, [Math.cos(a) * (s[0] + c * s[1]), e * s[1], Math.sin(a) * (s[0] + c * s[1])], [Math.cos(a) * c, e, Math.sin(a) * c]) } } }
   return out;
 }
