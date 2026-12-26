@@ -15,6 +15,8 @@ export const EN = {
   slime: { hp: 3.4, spd: 1.5, r: .52, cost: 2, s: 1.15 }, mini: { hp: 1, spd: 2.6, r: .3, cost: 1, s: .62, m: 'slime' }, thief: { hp: 11, spd: 3, r: .5, cost: 0, s: 1.1 }, bull: { hp: 9, spd: .8, r: .62, cost: 3, s: 1.3 },
   ghost: { hp: 2.4, spd: 2.2, r: .45, cost: 1, s: 1.05 }, frog: { hp: 2.6, spd: .5, r: .46, cost: 1, s: 1.05 }, nurse: { hp: 6, spd: .9, r: .46, cost: 1, s: 1.05 }, bat: { hp: .9, spd: 3.6, r: .36, cost: 1, s: .95 },
   mole: { hp: 3, spd: 3.2, r: .48, cost: 1, s: 1.05 }, balloon: { hp: 2, spd: 1.4, r: .5, cost: 1, s: 1.05 }, turtle: { hp: 8, spd: 1.1, r: .58, cost: 2, s: 1.15 }, mummy: { hp: 3.2, spd: 1.6, r: .45, cost: 1, s: 1.08 },
+  snail: { hp: 12, spd: .7, r: .6, cost: 2, s: 1.2 }, archer: { hp: 4, spd: .5, r: .45, cost: 1, s: 1.05 }, magic: { hp: 5, spd: 1.8, r: .45, cost: 2, s: 1.08 }, roller: { hp: 6, spd: 1.3, r: .55, cost: 2, s: 1.1 },
+  kanga: { hp: 6, spd: 2.4, r: .5, cost: 2, s: 1.15 }, cannon: { hp: 13, spd: .2, r: .7, cost: 3, s: 1.2 }, umbr: { hp: 8, spd: 1.2, r: .5, cost: 1, s: 1.12 }, kslime: { hp: 26, spd: 1, r: 1.05, cost: 5, s: 2.3, m: 'slime' },
   drum: { hp: 7, spd: 1.2, r: .55, cost: 2, s: 1.15 }, witch: { hp: 6, spd: .4, r: .48, cost: 1, s: 1.1 }, skater: { hp: 1.8, spd: 4.4, r: .4, cost: 1 }, ufo: { hp: 15, spd: 1, r: .75, cost: 0, s: 1.15 },
 };
 export const UPS = {      // 영구 강화
@@ -22,15 +24,18 @@ export const UPS = {      // 영구 강화
   guard: { max: 8, base: 80, g: 1.5 }, ult: { max: 8, base: 80, g: 1.45 }, magnet: { max: 5, base: 60, g: 1.6 }, income: { max: 10, base: 100, g: 1.45 },
 };
 export const upCost = (id, l) => Math.round(UPS[id].base * Math.pow(UPS[id].g, l) / 5) * 5;
+// 난이도: 체력 · 마릿수 · 달리는 빠르기 · 몬스터 빠르기 · 보스 쉬는 시간 · 당근
+export const DIFF = [{ hp: 1, n: 1, run: 1, spd: 1, cd: 1, coin: 1 }, { hp: 1.25, n: 1.07, run: 1.09, spd: 1.1, cd: .92, coin: 1.25 }, { hp: 1.7, n: 1.16, run: 1.19, spd: 1.22, cd: .82, coin: 1.7 }, { hp: 2.35, n: 1.26, run: 1.3, spd: 1.36, cd: .72, coin: 2.5 }];
 export const PERKS = { power: 5, rapid: 5, pierce: 2, crit: 3, boom: 3, frost: 2, rescue: 9, guard: 9, breed: 3, drone: 3, gate: 2, chain: 3, wup: 2, luck: 1 };
 // 스테이지 대본. 글자 하나가 한 구간: g 게이트 · b 쏘면 자라는 게이트 · x 좋은 것과 나쁜 것 · w 무리 · W 큰 무리 · r 달리기 · B 거인 · s 방패 · m 폭탄 · p 침 뱉기 · c 당근 · K 우리 · C 무기 상자 · P 특전 · h 함정 · H 함정+무리
 //   z 쪼개지는 젤리 · t 도둑 · u 황소 · o 유령 · f 개구리 · e 간호사 · v 박쥐 떼 · l 두더지 · n 풍선 · a 거북이 · y 미라 · j 북치기 · q 마녀 · k 스케이터 · i 비행접시
+//   A 달팽이 · D 활잡이 · E 마술사 · F 공 굴리기 · G 캥거루 · I 대포 · J 왕젤리 · L 우산
 export const STAGES = [
-  'cgwcbwbKvgwcW', 'gwbzcKlvxrPtbbW', 'gnCzxWcbzvPrKbzW', 'gCvBcbzKtPtxBclW', 'gzKrCcbnbvPBvWx',
-  'ghucbsKzyuPhCtcxW', 'gsuCHcbyabPshKzuW', 'gpubhCaPyvspcKxCHW', 'gBhsCbyPaupHKtbsW', 'guCHbsPycpKxuBW',
-  'gmobhKfPkfmCcxbWm', 'gHmCbjkPohfKpcrW', 'gjBbHCfPkbosKhfxW', 'gphkCbBPoHfKtCmW', 'gmCbHjPkBKxofW',
-  'gheCbHuPqesKhBbxW', 'gHpCbeHPqvBKhuaW', 'guhBCbHPzqeKHcxW', 'gHaeCbhBbPqHKetW', 'gHCbeBPeHjKqxW',
-  'ghoCbHePiouKBhbxW', 'gHlpCbHBfPeiKcHW', 'gBHCbioPjHeKtuxW', 'gHBeCbfHiPBqKbHW', 'gHCbBiPybHuKxqBW',
+  'cgwcbwbKvgwcW', 'gwbzcKlvxrPAtbbW', 'gnCzxWcbzvPrKbzW', 'gCvBcbzKtPtxFBclW', 'gzKrCcbnbvPABvWx',
+  'ghucbsKzyuPhCDtcxW', 'gsuCHcbyabPshFKzuW', 'gpubhCaPyvspcKAxCHW', 'gBhsCbyPaupHKDtbsW', 'guCHbsPycpKFxuBW',
+  'gmobhKfPkfmCcExbWm', 'gHmCbjkPohfKGpcrW', 'gjBbHCfPkbosKFhfxW', 'gphkCbBPoHfKEtCmW', 'gmCbHjPkBKLxofW',
+  'gheCbHuPqesKhIBbxW', 'gHpCbeHPqvBKDhuaW', 'guhBCbHPzqeKLHcxW', 'gHaeCbhBbPqHGKetW', 'gHCbeBPeHjIKqxW',
+  'ghoCbHePiouKBJhbxW', 'gHlpCbHBfPeiEKcHW', 'gBHCbioPjHeKItuxW', 'gHBeCbfHiPBqLKbHW', 'gHCbBiPybHuKJxqBW',
 ];
 // ── 뽑기: 무기 카드와 친구 ── r 0 보통 · 1 희귀 · 2 특급 · 3 전설. 번 당근으로만 뽑는다
 export const RATE = [58, 29, 10.5, 2.5], CAPCOST = 120, MAXL = 5, PITY = [10, 40];
@@ -41,7 +46,7 @@ export function draw(sv, rnd = Math.random) {
   sv.pity[0]++; sv.pity[1]++; let x = rnd() * 100, r = x < 2.5 ? 3 : x < 13 ? 2 : x < 42 ? 1 : 0; if (sv.pity[1] >= PITY[1]) r = Math.max(r, 2); if (sv.pity[0] >= PITY[0]) r = Math.max(r, 1); if (r >= 1) sv.pity[0] = 0; if (r >= 2) sv.pity[1] = 0;
   const L = [...Object.keys(CARD).filter(k => CARD[k] === r).map(k => ['cards', k]), ...Object.keys(BUD).filter(k => BUD[k] === r).map(k => ['buds', k])], [box, id] = L[Math.floor(rnd() * L.length)], l = sv[box][id] | 0; let back = 0; if (l >= MAXL) { back = 70 * (r + 1); sv.coins += back } else sv[box][id] = l + 1; return { box, id, r, isNew: !l, l: Math.min(MAXL, l + 1), back };
 }
-const KINDS = Object.keys(WEAPONS).slice(1), BOSSGAP = 500;
+const KINDS = Object.keys(WEAPONS).slice(1), BOSSGAP = 620;
 export const GOAL = MAPS.length, LIVES = 3;
 // 무한 모드에서만 끝없이 겹치는 특전의 한도
 const CAPE = { power: 99, rapid: 99, rescue: 99, guard: 99, wup: 99, crit: 6, boom: 6, chain: 6, drone: 8, pierce: 4, frost: 5, breed: 3, gate: 4, luck: 4 };
@@ -51,8 +56,9 @@ export const MODS = ['none', 'fast', 'tough', 'crowd', 'trap', 'elite'];
 const M0 = (t, d) => t.mapAt(d).mix[0];
 const k0 = k => !['mini', 'thief', 'ufo', 'brute', 'bat', 'balloon'].includes(k);
 export class Sim {
-  constructor({ stage = 0, seed = 1, up = {}, endless = false, cheer = 0, weapon = 'carrot', cards = {}, buddy = '', bl = 1, from = null }) {
-    this.cheer = Math.min(8, cheer);        // 같은 판에서 지면 다음 도전 때 조금씩 응원해 준다
+  constructor({ stage = 0, seed = 1, up = {}, endless = false, cheer = 0, weapon = 'carrot', cards = {}, buddy = '', bl = 1, from = null, diff = 0 }) {
+    this.D = { ...(DIFF[diff] || DIFF[0]) }; if (endless) this.D.hp = this.D.hp ** 1.35; this.diff = diff;
+    this.cheer = Math.min(8, Math.round(cheer * [1, .7, .4, .25][diff]));        // 같은 판에서 지면 다음 도전 때 조금씩 응원해 준다
     this.r = mulberry(seed * 7919 + stage * 104729 + 17); this.up = up; this.stage = stage; this.endless = endless; this.world = endless ? 5 : Math.floor(stage / 5); this.from = from;
     this.t = 0; this.dist = 0; this.x = 0; this.vx = 0; this.ev = []; this.id = 1; this.state = 'run';     // run · perk · boss · won · lost
     this.b = []; this.en = []; this.items = []; this.bl = []; this.zones = []; this.balls = [];
@@ -63,20 +69,23 @@ export class Sim {
   }
   E(type, o) { this.ev.push(Object.assign({ type }, o)) }
   get s() { return this.endless ? this.sAt(this.dist) : this.sc }
+  // 갈수록 빨라진다: 스테이지 안에서도, 다음 스테이지로 갈수록, 무한 모드는 맵마다
+  get pace() { return this.D.run * (this.endless ? 1 + Math.min(.62, this.dist / BOSSGAP * .021) + .1 * (this.dist % BOSSGAP) / BOSSGAP : 1 + this.sc * .006 + .2 * Math.min(1, this.dist / this.len)) }
   sAt(d) { return 2 + d / BOSSGAP * 1.14 }
   get map() { return this.endless ? MAPS[this.order[this.bn % GOAL]] : null }
   mapAt(d) { return MAPS[this.order[Math.floor(d / BOSSGAP) % GOAL]] }
   // 새 맵에 들어설 때: 이어하기용으로 지금 모습을 적어 둔다
-  enter() { this.world = 5 + this.order[this.bn % GOAL]; this.snap = { order: this.oseed, bn: this.bn, n: Math.max(this.b.length, 22), pk: { ...this.pk }, w: this.weapon, wl: this.wl, rateB: this.rateB, dmgB: this.dmgB, guard: this.guard, coins: this.coins, kills: this.kills, tk: this.tk, t: this.t, lives: this.lives, ult: this.ult, ms: this.ms } }
+  enter() { this.world = 5 + this.order[this.bn % GOAL]; this.snap = { order: this.oseed, bn: this.bn, n: Math.max(this.b.length, 22), pk: { ...this.pk }, w: this.weapon, wl: this.wl, diff: this.diff, rateB: this.rateB, dmgB: this.dmgB, guard: this.guard, coins: this.coins, kills: this.kills, tk: this.tk, t: this.t, lives: this.lives, ult: this.ult, ms: this.ms } }
   load(f) { this.bn = f.bn; this.dist = f.bn * BOSSGAP; this.genB = this.bossAt = (f.bn + 1) * BOSSGAP; this.b = []; this.addB(f.n); this.pk = { ...f.pk }; this.weapon = f.w; this.wl = f.wl; this.rateB = f.rateB; this.dmgB = f.dmgB; this.guard = f.guard; this.coins = f.coins; this.kills = f.kills; this.tk = f.tk; this.t = f.t; this.lives = f.lives; this.ult = f.ult; this.ms = f.ms; this.order = mapOrder(f.order) }
   hpS(s) { if (this.endless) { const m = (s - 2) / 1.14; return 1.35 * Math.exp(.23 * m - .0022 * m * m) } if (!this.endless && s > 19) s = 19 + (s - 19) * .35; return Math.pow(1.066, s) * (1 + s * .025) }
   // ── 스테이지 만들기 ──
   put(o) { o.id = this.id++; o.seg = this.seg; this.items.push(o) }
-  spawn(kind, d, x, el) { const md = this.endless ? this.modAt(d) : ''; if (md === 'elite' && !el && k0(kind) && this.r() < .13) el = 1; const k = EN[kind], h = (el ? 4 : 1) * (md === 'tough' ? 1.45 : 1) * this.hpS(this.endless ? this.next / BOSSGAP * 1.14 + 2 : this.sc); this.put({ type: 'en', kind, el, d, x: clamp(x, -HW + .4, HW - .4), hp: k.hp * h, sh: (k.sh || 0) * h }) }
+  spawn(kind, d, x, el) { const md = this.endless ? this.modAt(d) : ''; if (md === 'elite' && !el && k0(kind) && this.r() < .13) el = 1; const k = EN[kind], h = (el ? 4 : 1) * (md === 'tough' ? 1.45 : 1) * this.D.hp * this.hpS(this.endless ? this.next / BOSSGAP * 1.14 + 2 : this.sc); this.put({ type: 'en', kind, el, d, x: clamp(x, -HW + .4, HW - .4), hp: k.hp * h, sh: (k.sh || 0) * h }) }
   mk(kind, x, z, h) { const k = EN[kind]; return { id: this.id++, kind, x: clamp(x, -HW + .4, HW - .4), z, hp: k.hp * h, hp0: k.hp * h, sh: 0, sh0: 0, r: k.r, ph: this.r() * 6, fl: 0, slow: 0, cd: .6 + this.r(), age: 0, tint: Math.floor(this.r() * 6) } }
   static at(f) { return mapOrder(f.order)[f.bn % GOAL] }
   modAt(d) { const z = Math.floor(d / BOSSGAP); return z < 1 ? 'none' : MODS[1 + (z * 7 + this.ms) % 5] }
   wave(kind, n, d, shape) {
+    n = Math.round(n * this.D.n);
     if (this.endless) n = Math.round(n * (1 + Math.min(.35, d / 30000)) * (this.modAt(d) === 'crowd' ? 1.4 : 1));
     const r = this.r, cx = (r() - .5) * 4;
     for (let i = 0; i < n; i++) {
@@ -106,6 +115,14 @@ export class Sim {
       case 'o': this.wave('ghost', Math.round(n * .8), d, 'blob'); len = 25; break;
       case 'f': this.wave('frog', Math.round(n * .7), d, 'line'); len = 25; break;
       case 'e': for (let i = 0; i < 1 + Math.floor(s / 10); i++) this.spawn('nurse', d + 6 + i * 1.5, (r() - .5) * 6); this.wave('walker', Math.round(n * .8), d, 'blob'); if (s > 10) this.wave('shield', 3, d - 1, 'line'); len = 28; break;
+      case 'A': this.wave('snail', 2 + Math.floor(s / 7), d + 2, 'line'); this.wave('walker', Math.round(n * .6), d, 'blob'); len = 27; break;
+      case 'D': for (let i = 0; i < 2 + Math.floor(s / 8); i++) this.spawn('archer', d + 7 + i, (i % 2 ? 1 : -1) * (.6 + r() * 3)); this.wave('walker', Math.round(n * .6), d, 'line'); len = 27; break;
+      case 'E': this.wave('magic', Math.round(n * .3), d + 2, 'line'); this.wave('runner', Math.round(n * .4), d, 'blob'); len = 26; break;
+      case 'F': for (let i = 0; i < 2 + Math.floor(s / 9); i++) this.spawn('roller', d + 3 + i * 3, (i % 2 ? 1 : -1) * (1 + r() * 2)); this.wave('walker', Math.round(n * .5), d, 'blob'); len = 27; break;
+      case 'G': this.wave('kanga', 3 + Math.floor(s / 4), d + 2, 'line'); this.wave('walker', Math.round(n * .4), d, 'line'); len = 26; break;
+      case 'I': for (let i = 0; i < 1 + Math.floor(s / 12); i++) this.spawn('cannon', d + 8 + i * 2, (i % 2 ? 1 : -1) * (1.2 + r() * 1.8)); this.wave('walker', Math.round(n * .8), d, 'blob'); len = 28; break;
+      case 'J': this.spawn('kslime', d + 6, (r() - .5) * 3); this.wave('slime', Math.round(n * .3), d, 'line'); len = 29; break;
+      case 'L': for (let i = 0; i < 1 + Math.floor(s / 11); i++) this.spawn('umbr', d + 2 + i * 3, (r() - .5) * 5); this.wave('walker', Math.round(n * 1.05), d, 'blob'); len = 27; break;
       case 'l': this.wave('mole', Math.round(n * .6), d, 'blob'); len = 24; break;
       case 'n': this.wave('balloon', 3 + Math.floor(s / 4), d + 3, 'line'); this.wave('walker', Math.round(n * .6), d, 'blob'); len = 26; break;
       case 'a': this.wave('turtle', 2 + Math.floor(s / 5), d + 2, 'line'); this.wave('walker', Math.round(n * .6), d, 'blob'); len = 27; break;
@@ -138,11 +155,11 @@ export class Sim {
     else if (w === 3) for (let i = 0; i < 3; i++) this.put({ type: 'jet', d: d + i * 6.5, x: (r() - .5) * 6.4, r: 1.25, per: 2.4, ph: r() * 2.4 });                                    // 불기둥
     else for (let i = 0; i < 3; i++) this.put({ type: 'meteor', d: d + i * 5, x: (r() - .5) * 6.6, r: 1.45 });
   }
-  endlessSeg() {     // 500m마다 보스, 그 사이는 갈수록 여러 종류가 섞인다
+  endlessSeg() {     // 620m마다 보스, 그 사이는 갈수록 여러 종류가 섞인다
     if (this.next > this.genB - 26) { this.next = this.genB + 64; this.genB += BOSSGAP; this.lastSeg = ''; this.mid = 0; this.gq = ['P', M0(this, this.next)]; this.segment('g'); return } const D = this.next;
     const z = D % BOSSGAP, M = this.mapAt(D), m = Math.floor(D / BOSSGAP); let c;
-    if (this.gq?.length) c = this.gq.shift(); else if (z > 235 && !this.mid) { this.mid = 1; c = 'P' }
-    else { const pool = 'wWgbxKCrc' + 'gb' + M.mix.repeat(3) + 'hHh' + (m > 3 ? 'BsW' : '') + (m > 9 ? 'HWum' : '') + (m > 17 ? 'BWqa' : '') + (this.modAt(D) === 'trap' ? 'HHhH' : ''); c = pool[Math.floor(this.r() * pool.length)]; if (c === this.lastSeg) c = M.mix[Math.floor(this.r() * 3)] }
+    if (this.gq?.length) c = this.gq.shift(); else if (z > 290 && !this.mid) { this.mid = 1; c = 'P' }
+    else { const pool = 'wWgbxKCrc' + 'gb' + M.mix.repeat(3) + 'hHh' + (m > 1 ? 'ADF' : '') + (m > 3 ? 'BsWEL' : '') + (m > 7 ? 'GIJ' : '') + (m > 11 ? 'HWumFG' : '') + (m > 17 ? 'BWqaIJEL' : '') + (this.modAt(D) === 'trap' ? 'HHhH' : ''); c = pool[Math.floor(this.r() * pool.length)]; if (c === this.lastSeg) c = M.mix[Math.floor(this.r() * 3)] }
     this.lastSeg = c; this.segment(c) }
 
   // ── 토끼 ──
@@ -156,7 +173,7 @@ export class Sim {
 
   step(dt, tx) {
     if (this.state === 'perk' || this.state === 'won' || this.state === 'lost') return;
-    this.t += dt; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush; const wd = dt * this.spd, ice = this.world === 2 || this.endless && !!this.map.ice;
+    this.t += dt; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush * (run ? this.pace / (1 + (this.rush - 1) * .25) : 1); const wd = dt * this.spd, ice = this.world === 2 || this.endless && !!this.map.ice;
     // 이동: 설원에선 미끄러진다
     tx = clamp(tx, -HW + .6, HW - .6); if (ice) { this.vx += ((tx - this.x) * 7 - this.vx) * Math.min(1, dt * 3.6); this.x += this.vx * dt; if (Math.abs(this.x) > HW - .5) { this.x = clamp(this.x, -HW + .5, HW - .5); this.vx = 0 } } else this.x += clamp((tx - this.x) * Math.min(1, dt * 13), -17 * dt, 17 * dt);
     if (run) { this.dist += wd; if (this.endless) { while (this.next < this.dist + 90) this.endlessSeg() } }
@@ -189,7 +206,7 @@ export class Sim {
     if (this.fireT > per) this.fireT = 0;
   }
   hurt(e, dmg, x, z, quiet) {
-    if (e.hide > 0) { dmg *= .12; if (this.r() < .3) this.E('clank', { x, z }) } let c = false; if (this.r() < this.critP) { dmg *= 3; c = true } if (e.sh > 0) { e.sh -= dmg; e.fl = .1; if (e.sh <= 0) this.E('shbreak', { x: e.x, z: e.z }); else this.E('clank', { x: e.x, z: e.z }); return }
+    if (this.umb && e.kind !== 'umbr' && e !== this.boss && this.en.some(o => o.kind === 'umbr' && o.hp > 0 && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < 8.5)) dmg *= .3; if (e.hide > 0) { dmg *= .12; if (this.r() < .3) this.E('clank', { x, z }) } let c = false; if (this.r() < this.critP) { dmg *= 3; c = true } if (e.sh > 0) { e.sh -= dmg; e.fl = .1; if (e.sh <= 0) this.E('shbreak', { x: e.x, z: e.z }); else this.E('clank', { x: e.x, z: e.z }); return }
     e.hp -= dmg; e.fl = .1; if (!quiet || c) this.E('hit', { x, z, dmg, c, big: e === this.boss || e.kind === 'brute' });
   }
   boomAt(x, z, rad, dmg, self) { this.E('boom', { x, z, r: rad }); for (const e of this.en) if ((e.x - x) ** 2 + (e.z - z) ** 2 < (rad + e.r) ** 2) this.hurt(e, dmg, e.x, e.z, true); if (this.boss && this.boss.in <= 0 && (this.boss.x - x) ** 2 + (this.boss.z - z) ** 2 < (rad + 1.7) ** 2) this.hurt(this.boss, dmg, x, z, true); for (const o of this.items) if (o.hp && o.type !== 'en' && Math.abs(o.x - x) < 1.2 + rad && Math.abs(o.z - z) < rad + .5) o.hp -= dmg; if (self) for (let i = this.b.length - 1; i >= 0; i--) if ((this.b[i].x - x) ** 2 + (this.b[i].z - z) ** 2 < rad * rad) this.killAt(i, 'boom') }
@@ -219,17 +236,23 @@ export class Sim {
   }
   reward(x, z) { this.kills++; const g = 1 + (this.up.ult | 0) * .08 + (this.bud === 'unicorn' ? this.bv / 100 : 0); this.ult = Math.min(100, this.ult + 1.15 * g); if (this.pk.breed && ++this.breedN >= 34 - this.pk.breed * 8) { this.breedN = 0; if (this.addB(1)) this.E('plus', { x: this.x, z: 0, n: 1 }) } }
   enemies(dt, run) {
-    this.hot = this.endless ? (1 + Math.min(.6, this.bn * .06)) * (this.modAt(this.dist) === 'fast' ? 1.35 : 1) : 1; const L = this.en, rad = .37 * Math.sqrt(this.b.length + .4) * 1.12 + 1;
+    this.umb = this.en.some(e => e.kind === 'umbr'); this.hot = this.endless ? (1 + Math.min(.6, this.bn * .06)) * (this.modAt(this.dist) === 'fast' ? 1.35 : 1) : 1; this.hot *= this.D.spd; const L = this.en, rad = .37 * Math.sqrt(this.b.length + .4) * 1.12 + 1;
     for (let i = L.length - 1; i >= 0; i--) {
       const e = L[i], k = EN[e.kind]; e.fl = Math.max(0, e.fl - dt); e.slow = Math.max(0, e.slow - dt); e.age += dt; const sl = e.slow > 0 ? .4 : 1; if (e.bn > 0) { e.bn -= dt; e.hp -= e.bd * dt * 2 }
       if (e.hp <= 0 && e.kind === 'mummy' && !e.rv) { e.rv = 1; e.dn = 1.5; e.hp = e.hp0 * .5; e.bn = 0; this.E('fall', { x: e.x, z: e.z }) }
-      if (e.hp <= 0) { L.splice(i, 1); this.reward(e.x, e.z); this.E('kill', { x: e.x, z: e.z, kind: e.kind }); if (e.kind === 'bomb') this.boomAt(e.x, e.z, 2.5, 7 * this.hpS(this.s), e.z > -3); if (e.el) { this.coins += 4; this.E('coin', { x: e.x, z: e.z, n: 4 }) } if (e.kind === 'ufo') { const n = this.addB((e.cap | 0) + 2, e.x, Math.max(e.z, -8)); if (n) this.E('plus', { x: e.x, z: e.z, n }); else this.full(e.x) } if (e.kind === 'slime') for (const q of [-1, 1]) L.push(this.mk('mini', e.x + q * .45, e.z - .3, this.hpS(this.s))); if (e.kind === 'thief') { const c = 8 + Math.round(this.s * .5); this.coins += c; this.E('coin', { x: e.x, z: e.z, n: c }) } if (e.kind === 'brute') { this.coins += 3; this.E('coin', { x: e.x, z: e.z, n: 3 }) } continue }
+      if (e.hp <= 0) { L.splice(i, 1); this.reward(e.x, e.z); this.E('kill', { x: e.x, z: e.z, kind: e.kind }); if (e.kind === 'bomb') this.boomAt(e.x, e.z, 2.5, 7 * this.hpS(this.s), e.z > -3); if (e.el) { this.coins += 4; this.E('coin', { x: e.x, z: e.z, n: 4 }) } if (e.kind === 'ufo') { const n = this.addB((e.cap | 0) + 2, e.x, Math.max(e.z, -8)); if (n) this.E('plus', { x: e.x, z: e.z, n }); else this.full(e.x) } if (e.kind === 'kslime') for (const q of [-1, 0, 1]) L.push(this.mk('slime', e.x + q * 1.1, e.z - .4, this.hpS(this.s) * this.D.hp)); if (e.kind === 'roller' && !e.rel) this.balls.push({ x: e.x, z: e.z, v: 9 + this.spd * .5, r: .85, k: 'snow' }); if (e.kind === 'slime') for (const q of [-1, 1]) L.push(this.mk('mini', e.x + q * .45, e.z - .3, this.hpS(this.s))); if (e.kind === 'thief') { const c = 8 + Math.round(this.s * .5); this.coins += c; this.E('coin', { x: e.x, z: e.z, n: c }) } if (e.kind === 'brute') { this.coins += 3; this.E('coin', { x: e.x, z: e.z, n: 3 }) } continue }
       e.hy = Math.max(0, (e.hy || 0) - dt); let v = k.spd * sl * (e.hy > 0 ? 1.8 : 1) * this.hot, base = run ? this.spd : 0; e.ph += dt * (3 + k.spd * 2.2) * sl;
       if (e.kind === 'thief') { if (e.age > 9) { base = 0; v = -13 } else if (e.z > -15) { base = 0; v = e.z > -12 ? -4 : 0 } e.x += Math.cos(e.age * 2.1 + e.ph * .02) * 4.6 * dt * sl; if (e.z < -58) { L.splice(i, 1); continue } }
       else if (e.kind === 'bull') { if (e.ch === undefined && e.z > -21) { e.ch = .95; this.E('snort', { x: e.x, z: e.z }) } if (e.ch > 0) { e.ch -= dt * sl; v = 0; base = run ? this.spd * .35 : 0; if (e.ch <= 0) e.ch = -1 } else if (e.ch < 0) v = 12 * sl }
       else if (e.kind === 'ghost') { const c = (e.age + e.tint * .4) % 2.6; e.gh = c > 1.7 && e.z < -4.5 }
       else if (e.kind === 'frog') { if ((e.cd -= dt * sl) <= 0) { e.cd = 1.25; e.hop = .5; e.hx = clamp((this.x - e.x) * .9, -4.5, 4.5) } if (e.hop > 0) { e.hop -= dt; v = 7.5 * sl; e.x += e.hx * dt * sl } }
       else if (e.kind === 'nurse') { if (e.z > -30 && (e.cd -= dt * sl) <= 0) { e.cd = 1.7; let n = 0; for (const o of L) if (o !== e && o.hp > 0 && o.hp < o.hp0 && (o.x - e.x) ** 2 + (o.z - e.z) ** 2 < 24) { o.hp = Math.min(o.hp0, o.hp + o.hp0 * .3); n++ } if (n) this.E('heal', { x: e.x, z: e.z }) } if (e.z > -9) v = 2.4 * sl }
+      else if (e.kind === 'snail') { if (e.z > -26 && (e.cd -= dt * sl) <= 0) { e.cd = 2.4; this.zones.push({ x: clamp(this.x + (this.r() - .5) * 2.4, -HW + 1, HW - 1), z: 0, r: 1.3, t: 1.5, tt: 1.5, max: 3, k: 'spit', fx: e.x, fz: e.z }); this.E('spit', { x: e.x, z: e.z }) } }
+      else if (e.kind === 'archer') { if (e.z > -24 && e.z < -6) base *= .5; if (e.z > -30 && e.z < -4 && (e.cd -= dt * sl) <= 0) { e.cd = 2.6; const X = clamp(this.x, -HW + .6, HW - .6); this.zones.push({ x: X, z: 0, r: .5, w: .5, t: 1, tt: 1, max: 4, k: 'bolt' }); this.E('spit', { x: e.x, z: e.z }) } }
+      else if (e.kind === 'magic') { if (e.z > -34 && (e.cd -= dt * sl) <= 0) { e.cd = 1.15; this.E('poof', { x: e.x, z: e.z }); e.x = clamp((this.r() - .5) * 8, -HW + .5, HW - .5); e.z = Math.min(-3.5, e.z + 1.4); this.E('poof', { x: e.x, z: e.z }) } }
+      else if (e.kind === 'roller') { if (e.z > -17 && !e.rel) { e.rel = 1; this.balls.push({ x: e.x, z: e.z + 1, v: 9 + this.spd * .5, r: .85, k: 'snow' }); this.E('snort', { x: e.x, z: e.z }) } if (e.rel) v *= 1.8 }
+      else if (e.kind === 'kanga') { if (e.z > -28 && (e.cd -= dt * sl) <= 0) { e.cd = 1.05; e.hop = .5; e.hx = (Math.abs(e.x - this.x) < 1.2 && e.z < -8 ? (e.x > this.x ? 1 : -1) * 6 : clamp((this.x - e.x) * 1.2, -5, 5)) } if (e.hop > 0) { e.hop -= dt; v = 8 * sl; e.x += e.hx * dt * sl } }
+      else if (e.kind === 'cannon') { if (e.z > -24 && e.z < -10) base *= .3; if (e.z > -33 && e.z < -5 && (e.cd -= dt * sl) <= 0) { e.cd = 3; for (const q of [-1.3, 1.3]) this.zones.push({ x: clamp(this.x + q + (this.r() - .5), -HW + .8, HW - .8), z: 0, r: 1.15, t: 1.35, tt: 1.35, max: 5, k: 'lava', fx: e.x, fz: e.z }); this.E('spit', { x: e.x, z: e.z }) } }
       else if (e.kind === 'mole') { const u = e.z < -12.5; if (e.gh && !u) { e.up = .45; this.E('pop', { x: e.x, z: e.z }) } e.gh = u; if (e.up > 0) { e.up -= dt; v = -this.spd * .6 * (run ? 1 : 0) } }
       else if (e.kind === 'balloon') { if (e.z > -11 && !e.dr) { e.dr = 1; this.zones.push({ x: clamp(this.x, -HW + 1, HW - 1), z: 0, r: 1.35, t: 1.3, tt: 1.3, max: 4, k: 'spit', fx: e.x, fz: e.z }); this.E('spit', { x: e.x, z: e.z }) } }
       else if (e.kind === 'turtle') { if (e.hp < e.hp0 * .62 && !e.hd) { e.hd = 1; e.hide = 2.1; this.E('clank', { x: e.x, z: e.z }) } if (e.hide > 0) { e.hide -= dt; v = 0; base *= .55 } }
@@ -240,7 +263,7 @@ export class Sim {
       else if (e.kind === 'ufo') { if (e.age > 15) { base = 0; v = -16 } else if (e.z > -14) { base = 0; v = e.z > -12 ? -3 : 0; e.x += clamp(this.x - e.x, -1, 1) * 2 * dt * sl; if ((e.cd -= dt * sl) <= 0 && this.b.length > 3) { e.cd = 2.3; const j = Math.floor(this.r() * this.b.length), b = this.b[j]; if (this.killAt(j, 'ufo')) { e.cap = (e.cap | 0) + 1; this.E('abduct', { x: b.x, z: b.z, x2: e.x, z2: e.z }) } } } if (e.z < -58) { L.splice(i, 1); continue } }
       else if (e.kind === 'bat') e.x += Math.cos(e.age * 4.2 + e.tint) * 3.4 * dt * sl;
       e.z += (base + v) * dt;
-      if (e.z > -16 && !['bull', 'thief', 'skater', 'ufo'].includes(e.kind)) e.x += clamp(this.x - e.x, -1, 1) * (e.kind === 'runner' ? 1.5 : .8) * dt * sl;
+      if (e.z > -16 && !['bull', 'thief', 'skater', 'ufo', 'cannon', 'archer'].includes(e.kind)) e.x += clamp(this.x - e.x, -1, 1) * (e.kind === 'runner' ? 1.5 : .8) * dt * sl;
       if (e.kind === 'spitter' && e.z > -27 && e.z < -3 && (e.cd -= dt * sl) <= 0) { e.cd = 2.7; this.zones.push({ x: clamp(this.x + (this.r() - .5) * 1.4, -HW + 1, HW - 1), z: (this.r() - .5), r: 1.15, t: 1.25, tt: 1.25, max: 3, k: 'spit', fx: e.x, fz: e.z }); this.E('spit', { x: e.x, z: e.z }) }
       // 겹치지 않게 살짝 밀어낸다
       for (let j = i - 1; j >= Math.max(0, i - 6); j--) { const o = L[j], dx = e.x - o.x, dz = e.z - o.z, m = e.r + o.r, q = dx * dx + dz * dz; if (q < m * m && q > 1e-4) { const f = (m - Math.sqrt(q)) * .08, w = Math.sqrt(q); e.x += dx / w * f; o.x -= dx / w * f } }
@@ -290,13 +313,13 @@ export class Sim {
     for (let i = this.balls.length - 1; i >= 0; i--) { const b = this.balls[i]; b.z += b.v * dt; b.n = b.n || 0; for (let j = this.b.length - 1; j >= 0 && b.n < 8; j--) { const q = this.b[j]; if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (b.r + .1) ** 2) { b.n++; this.killAt(j, 'ball') } } if (b.z > 9) this.balls.splice(i, 1) }
   }
   // ── 보스: 월드마다 다른 순서로 다른 공격 ──
-  startBoss() { this.state = 'boss'; const w = this.endless ? this.map.b : this.world, lp = this.endless ? .62 * this.hpS(this.s) / this.hpS(2) * (1 + Math.min(1, this.bn * .05)) * Math.min(1, .62 + this.bn * .14) : 1; this.boss = { id: this.id++, w, x: 0, z: -34, in: 1.6, hp: 0, cd: 2.2, n: 0, t: 0, fl: 0, r: 1.6 }; this.boss.hp = this.boss.hp0 = Math.round((this.endless ? 1000 : [900, 1600, 2500, 3950, 5000][w]) * lp); this.E('boss', { w }) }
+  startBoss() { this.state = 'boss'; const w = this.endless ? this.map.b : this.world, lp = this.endless ? .62 * this.hpS(this.s) / this.hpS(2) * (1 + Math.min(1, this.bn * .05)) * Math.min(1, .62 + this.bn * .14) : 1; this.boss = { id: this.id++, w, x: 0, z: -34, in: 1.6, hp: 0, cd: 2.2, n: 0, t: 0, fl: 0, r: 1.6 }; this.boss.hp = this.boss.hp0 = Math.round((this.endless ? 1000 : [900, 1600, 2500, 3950, 5000][w]) * lp * this.D.hp); this.E('boss', { w }) }
   bossStep(dt) {
     const B = this.boss, w = B.w, r = this.r; B.fl = Math.max(0, B.fl - dt); if (B.in > 0) { B.in -= dt; B.z = -22 - Math.max(0, B.in) * 7.5; return } if (B.hp <= 0 && this.endless) { this.boss = null; this.state = 'run'; this.coins += 40 + this.bn * 18; this.bn++; this.tk++; this.en = []; this.zones = []; this.balls = []; const n = this.addB(8); this.enter(); if (this.bn === GOAL && !this.from?.over) { this.state = 'won'; this.goal = 1 } this.E('bossdie', { x: B.x, z: B.z }); if (n) this.E('plus', { x: this.x, z: 0, n }); if (this.goal) this.E('won'); else this.E('clear', { n: this.bn, mod: this.modAt(this.dist + 30) }); return } if (B.hp <= 0) { this.state = 'won'; this.coins += 25 + w * 10; this.en = []; this.zones = []; this.balls = []; this.E('bossdie', { x: B.x, z: B.z }); this.E('won'); return }
     B.t += dt; const mad = B.hp < B.hp0 * .5; if (mad && !B.mad) { B.mad = 1; this.E('mad', { x: B.x, z: B.z }) }
     B.x = Math.sin(B.t * (.5 + w * .06)) * 2.5; B.z = -22 + Math.min(8, B.t * .1); if (B.t > 85) { B.z += (B.t - 85) * 4; if (B.z > -1) { this.killNear(B.x, 0, 99, 'boss'); return } }
-    if ((B.cd -= dt) > 0) return; const lv = this.endless ? Math.min(5, this.bn / 6) : w; B.cd = (mad ? 2 : 2.7) - lv * .08; const zone = (x, z, R, t, k) => this.zones.push({ x: clamp(x, -HW + .6, HW - .6), z, r: R, t, tt: t, max: 9, k, fx: B.x, fz: B.z }), lane = (x, W, t, k) => this.zones.push({ x, z: 0, r: W, w: W, t, tt: t, max: 14, k });
-    const add = (k, n) => { for (let i = 0; i < n; i++) { const e = EN[k], h = this.hpS(this.s) * .8; this.en.push({ id: this.id++, kind: k, x: clamp(B.x + (i - (n - 1) / 2) * 1.1, -HW + .5, HW - .5), z: B.z + 2 + (i % 2), hp: e.hp * h, hp0: e.hp * h, sh: (e.sh || 0) * h, sh0: (e.sh || 0) * h, r: e.r, ph: r() * 6, fl: 0, slow: 0, cd: 1, age: 0, tint: i % 6 }) } this.E('summon', { x: B.x, z: B.z }) };
+    if ((B.cd -= dt) > 0) return; const lv = this.endless ? Math.min(5, this.bn / 6) : w; B.cd = ((mad ? 2 : 2.7) - lv * .08) * this.D.cd; const zone = (x, z, R, t, k) => this.zones.push({ x: clamp(x, -HW + .6, HW - .6), z, r: R, t, tt: t, max: 9, k, fx: B.x, fz: B.z }), lane = (x, W, t, k) => this.zones.push({ x, z: 0, r: W, w: W, t, tt: t, max: 14, k });
+    const add = (k, n) => { for (let i = 0; i < n; i++) { const e = EN[k], h = this.hpS(this.s) * .8 * this.D.hp; this.en.push({ id: this.id++, kind: k, x: clamp(B.x + (i - (n - 1) / 2) * 1.1, -HW + .5, HW - .5), z: B.z + 2 + (i % 2), hp: e.hp * h, hp0: e.hp * h, sh: (e.sh || 0) * h, sh0: (e.sh || 0) * h, r: e.r, ph: r() * 6, fl: 0, slow: 0, cd: 1, age: 0, tint: i % 6 }) } this.E('summon', { x: B.x, z: B.z }) };
     const pat = [['Z', 'S', 'Z2'], ['Z3', 'S', 'L', 'Z2'], ['R', 'S', 'R2', 'Z2'], ['L', 'Z3', 'S', 'L2'], ['L2', 'Z3', 'S', 'R2', 'L'],
       ['R', 'Z2', 'S', 'R2'], ['Z3', 'W', 'S', 'L'], ['Z2', 'G', 'S', 'Z3'], ['L', 'W', 'S', 'L2'], ['Z3', 'R', 'S', 'G'], ['R', 'L', 'S', 'R2', 'Z3'], ['G', 'L2', 'S', 'R2'], ['W', 'Z3', 'S', 'S', 'L'], ['L', 'W', 'S', 'G', 'L2'], ['G', 'R2', 'W', 'S', 'L2', 'Z3']][w], a = pat[B.n++ % pat.length], x = this.x; B.act = .6; const T = (mad ? 1.05 : 1.3) - lv * .03, k = ['pumpkin', 'spike', 'snow', 'lava', 'star', 'toy', 'ink', 'candy', 'ghost', 'sand', 'bone', 'bolt', 'honey', 'fire', 'dark'][w];
     if (a === 'W') { const q = x > 0 ? 1 : -1; for (let i = 0; i < 5; i++) zone(q * (3.8 - i * 1.9), 0, 1.15, T + i * .3, k) } if (a === 'G') { const q = B.n % 2; for (let i = 0; i < 3; i++) zone([-3, 0, 3][i] + (q ? 0 : 1.5), 0, 1.2, T + .1, k) }
@@ -306,5 +329,5 @@ export class Sim {
     if (a[0] === 'R') { const m = a === 'R2' ? 2 : 1; for (let i = 0; i < m; i++) this.balls.push({ x: m > 1 ? (i ? 2.7 : -2.7) : clamp(x, -3.4, 3.4), z: B.z + 2, v: 11 + lv, r: 1.25, k }) }
     this.E('attack', { a, x: B.x, z: B.z });
   }
-  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk } }
+  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc * this.D.coin), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk } }
 }
