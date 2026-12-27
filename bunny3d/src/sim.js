@@ -9,6 +9,17 @@ export const WEAPONS = {
   bolt: { dmg: .95, rate: 1.5, spd: 54, range: 38, chain: 3 }, bubble: { dmg: .95, rate: 1.25, spd: 15, range: 34, pierce: 4, push: 1.5, slow: .8, rad: .3 }, melon: { dmg: 2.3, rate: .66, spd: 18, range: 40, pierce: 9, rad: .5 },
   beam: { dmg: 1.05, rate: 1.55, spd: 58, range: 46, pierce: 3 }, rocket: { dmg: 1.5, rate: .85, spd: 26, range: 44, aoe: 1.5 }, ice: { dmg: 1.15, rate: 1.75, spd: 34, range: 38, slow: 1.4 },
 };
+// 무기 진화: 무기 레벨 3 + 짝이 되는 특전 하나
+export const EVO = {
+  carrot: ['power', { dmg: 1.7, pierce: 2, big: 2 }], pop: ['boom', { n: 5, dmg: .8, aoe: .85 }], gat: ['rapid', { rate: 6.6, dmg: .66, pierce: 1 }], bee: ['breed', { n: 2, spread: 6, dmg: .85, pierce: 1, spd: 24 }], rang: ['crit', { n: 2, spread: 7, dmg: .95 }], chili: ['power', { n: 3, dmg: .46, range: 23, spd: 27, burn: 2.6 }],
+  bolt: ['chain', { chain: 7, dmg: 1.6 }], bubble: ['frost', { dmg: 1.7, pierce: 9, slow: 1.8, rad: .6, big: 1.5 }], melon: ['pierce', { dmg: 3.9, rad: .95, big: 1.8 }], beam: ['pierce', { n: 2, spread: 2, pierce: 7, dmg: 1.05 }], rocket: ['drone', { n: 3, spread: 5, dmg: 1.02, aoe: 1.7 }], ice: ['frost', { n: 3, spread: 3, dmg: .7, slow: 2.2, pierce: 1 }],
+};
+// 오늘의 도전 규칙: 날마다 두 가지. 모두 같은 준비물로 겨룬다
+export const RULES = {
+  giant: { rate: .34, dmg: 3.3 }, swarm: { n: 1.65, hp: .6 }, rush: { run: 1.22, coin: 1.5 }, crit: { crit: .3, hp: 1.2 }, gate: { gate: 2, hp: 1.35 }, boom: { pk: 'boom', lv: 3, hp: 1.15 }, ice: { ice: 1 }, zap: { pk: 'chain', lv: 3, hp: 1.15 }, few: { start: -9, dmg: 1.9 }, elite: { elite: .1 },
+};
+export const RUSHN = 15;
+export function daily(n) { const r = mulberry(n * 7717 + 3), K = Object.keys(RULES), a = K[Math.floor(r() * K.length)]; let b = a; while (b === a || a === 'giant' && b === 'few' || a === 'few' && b === 'giant') b = K[Math.floor(r() * K.length)]; const w = Math.floor(r() * 5), P = ['wrsWzfvknb', 'wtubsWpoCy', 'ofskwWlcay', 'mufwWBzeni', 'WjqikLeGAE'][w], W = Object.keys(WEAPONS); let sc = 'gPC'; for (let i = 0; i < 13; i++) sc += i === 4 || i === 8 ? 'P' : i % 4 === 1 ? 'gb'[Math.floor(r() * 2)] : i === 6 ? 'K' : i === 10 ? 'H' : P[Math.floor(r() * P.length)]; return { n, w, rules: [a, b], script: sc + 'gW', weapon: W[Math.floor(r() * W.length)] } }
 export const EN = {
   walker: { hp: 2, spd: 1.7, r: .42, cost: 1 }, runner: { hp: 1.3, spd: 5, r: .36, cost: 1 }, brute: { hp: 24, spd: 1.1, r: .85, cost: 6, s: 1.75 }, shield: { hp: 3, sh: 9, spd: 1.5, r: .48, cost: 2, s: 1.1 },
   bomb: { hp: 2.4, spd: 2.4, r: .45, cost: 4 }, spitter: { hp: 7, spd: .3, r: .5, cost: 2, s: 1.15 },
@@ -56,16 +67,17 @@ export const MODS = ['none', 'fast', 'tough', 'crowd', 'trap', 'elite'];
 const M0 = (t, d) => t.mapAt(d).mix[0];
 const k0 = k => !['mini', 'thief', 'ufo', 'brute', 'bat', 'balloon'].includes(k);
 export class Sim {
-  constructor({ stage = 0, seed = 1, up = {}, endless = false, cheer = 0, weapon = 'carrot', cards = {}, buddy = '', bl = 1, from = null, diff = 0 }) {
-    this.D = { ...(DIFF[diff] || DIFF[0]) }; if (endless) this.D.hp = this.D.hp ** 1.35; this.diff = diff;
+  constructor({ stage = 0, seed = 1, up = {}, endless = false, cheer = 0, weapon = 'carrot', cards = {}, buddy = '', bl = 1, from = null, diff = 0, day = null, rush = false }) {
+    this.day = day; this.rushM = rush; this.R = { rate: 1, dmg: 1, gate: 1, crit: 0, elite: 0 }; if (day) { stage = day.w * 5 + 4; seed = day.n; up = { dmg: 7, rate: 4, crit: 3, start: 4, ult: 2, magnet: 2, guard: 1 }; weapon = day.weapon; cards = {}; diff = 1; cheer = 0; buddy = '' }
+    this.D = { ...(DIFF[diff] || DIFF[0]) }; if (endless) this.D.hp = this.D.hp ** 1.35; this.diff = diff; if (day) this.D.hp *= 1.3; if (day) for (const k of day.rules) { const q = RULES[k]; for (const i of ['n', 'hp', 'run', 'coin']) if (q[i]) this.D[i] *= q[i]; for (const i of ['rate', 'dmg', 'gate']) if (q[i]) this.R[i] *= q[i]; for (const i of ['crit', 'elite']) this.R[i] += q[i] || 0 }
     this.cheer = Math.min(8, Math.round(cheer * [1, .7, .4, .25][diff]));        // 같은 판에서 지면 다음 도전 때 조금씩 응원해 준다
     this.r = mulberry(seed * 7919 + stage * 104729 + 17); this.up = up; this.stage = stage; this.endless = endless; this.world = endless ? 5 : Math.floor(stage / 5); this.from = from;
     this.t = 0; this.dist = 0; this.x = 0; this.vx = 0; this.ev = []; this.id = 1; this.state = 'run';     // run · perk · boss · won · lost
     this.b = []; this.en = []; this.items = []; this.bl = []; this.zones = []; this.balls = [];
     this.weapon = WEAPONS[weapon] ? weapon : 'carrot'; this.cards = cards; this.bud = buddy; this.bv = buddy ? budV(buddy, bl) : 0; this.budT = 3; this.rush = 1; this.spd = RUN; this.bn = 0; this.tk = 0; this.ms = Math.floor(this.r() * 5); this.genB = BOSSGAP; this.bossAt = BOSSGAP; this.wl = 1; this.rateB = 0; this.dmgB = 0; this.pk = {}; this.guard = (up.guard | 0) * 2 + (buddy === 'hog' ? this.bv : 0); this.ult = 0; this.coins = 0; this.kills = 0; this.lost = 0; this.peak = 0; this.boss = null; this.droneT = 0; this.breedN = 0; this.fireT = 0;
-    this.sc = stage; this.next = 42; this.seg = 0; this.nPerk = 0; this.wmul = 1;
-    this.addB(6 + (up.start | 0) * 2 + this.cheer + (buddy === 'chick' ? this.bv : 0));
-    if (endless) { this.len = 1e9; this.order = mapOrder(from ? from.order : this.ms * 101 + seed % 977 + 1); this.oseed = from ? from.order : this.ms * 101 + seed % 977 + 1; this.lives = LIVES; if (from) this.load(from); this.enter(); this.next = this.dist + 40; this.mid = 0; this.lastSeg = ''; this.gq = ['g', ...(this.bn && !from?.fresh ? [] : ['P']), this.map.mix[0]]; while (this.next < this.dist + 90) this.endlessSeg() } else { for (const c of STAGES[stage]) this.segment(c); this.len = this.next + (stage % 5 === 4 ? 12 : 26) }
+    this.sc = day ? 11 : stage; if (day) for (const k of day.rules) { const q = RULES[k]; if (q.pk) this.pk[q.pk] = q.lv; if (q.ice) this.icy = 1 } this.next = 42; this.seg = 0; this.nPerk = 0; this.wmul = 1;
+    this.addB((day ? day.rules.reduce((a, k) => a + (RULES[k].start || 0), 0) : 0) + (rush ? 14 : 0) + 6 + (up.start | 0) * 2 + this.cheer + (buddy === 'chick' ? this.bv : 0));
+    if (endless) { this.len = 1e9; this.order = mapOrder(from ? from.order : this.ms * 101 + seed % 977 + 1); this.oseed = from ? from.order : this.ms * 101 + seed % 977 + 1; this.lives = LIVES; if (rush) { this.lives = 1; const o = mapOrder(this.oseed), S = new Set(), A = [], B = []; for (const i of o) (S.has(MAPS[i].b) ? B : (S.add(MAPS[i].b), A)).push(i); this.order = [...A, ...B]; this.dist = BOSSGAP - 118; this.pk.power = 1 } if (from) this.load(from); this.enter(); this.next = this.dist + (rush ? 24 : 40); this.mid = 0; this.lastSeg = ''; if (rush) { this.gq = []; this.lead() } this.gq = rush ? [] : ['g', ...(this.bn && !from?.fresh ? [] : ['P']), this.map.mix[0]]; if (!rush) while (this.next < this.dist + 90) this.endlessSeg() } else { for (const c of day ? day.script : STAGES[stage]) this.segment(c); this.len = this.next + (stage % 5 === 4 ? 12 : 26) }
   }
   E(type, o) { this.ev.push(Object.assign({ type }, o)) }
   get s() { return this.endless ? this.sAt(this.dist) : this.sc }
@@ -76,11 +88,16 @@ export class Sim {
   mapAt(d) { return MAPS[this.order[Math.floor(d / BOSSGAP) % GOAL]] }
   // 새 맵에 들어설 때: 이어하기용으로 지금 모습을 적어 둔다
   enter() { this.world = 5 + this.order[this.bn % GOAL]; this.snap = { order: this.oseed, bn: this.bn, n: Math.max(this.b.length, 22), pk: { ...this.pk }, w: this.weapon, wl: this.wl, diff: this.diff, rateB: this.rateB, dmgB: this.dmgB, guard: this.guard, coins: this.coins, kills: this.kills, tk: this.tk, t: this.t, lives: this.lives, ult: this.ult, ms: this.ms } }
-  load(f) { this.bn = f.bn; this.dist = f.bn * BOSSGAP; this.genB = this.bossAt = (f.bn + 1) * BOSSGAP; this.b = []; this.addB(f.n); this.pk = { ...f.pk }; this.weapon = f.w; this.wl = f.wl; this.rateB = f.rateB; this.dmgB = f.dmgB; this.guard = f.guard; this.coins = f.coins; this.kills = f.kills; this.tk = f.tk; this.t = f.t; this.lives = f.lives; this.ult = f.ult; this.ms = f.ms; this.order = mapOrder(f.order) }
+  load(f) { this.bn = f.bn; this.evo = ''; this.dist = f.bn * BOSSGAP; this.genB = this.bossAt = (f.bn + 1) * BOSSGAP; this.b = []; this.addB(f.n); this.pk = { ...f.pk }; this.weapon = f.w; this.wl = f.wl; this.tryEvo(); this.rateB = f.rateB; this.dmgB = f.dmgB; this.guard = f.guard; this.coins = f.coins; this.kills = f.kills; this.tk = f.tk; this.t = f.t; this.lives = f.lives; this.ult = f.ult; this.ms = f.ms; this.order = mapOrder(f.order) }
   hpS(s) { if (this.endless) { const m = (s - 2) / 1.14; return 1.35 * Math.exp(.23 * m - .0022 * m * m) } if (!this.endless && s > 19) s = 19 + (s - 19) * .35; return Math.pow(1.066, s) * (1 + s * .025) }
   // ── 스테이지 만들기 ──
+  // 보스 연속전: 보스와 보스 사이엔 문 하나, 무기 상자, 특전 두 개뿐
+  lead() { this.next = this.dist + 22; for (const c of this.bn % 2 ? 'gPCP' : 'gPwP') this.segment(c); this.next = 1e9 }
+  get W() { return this.evo ? { ...WEAPONS[this.weapon], ...EVO[this.weapon][1] } : WEAPONS[this.weapon] }
+  // 진화 짝이 맞았나
+  tryEvo() { const on = this.wl >= 3 && (this.pk[EVO[this.weapon][0]] | 0) > 0; if (on && this.evo !== this.weapon) { this.evo = this.weapon; this.E('evo', { w: this.weapon, x: this.x, z: -.5 }) } else if (!on) this.evo = '' }
   put(o) { o.id = this.id++; o.seg = this.seg; this.items.push(o) }
-  spawn(kind, d, x, el) { const md = this.endless ? this.modAt(d) : ''; if (md === 'elite' && !el && k0(kind) && this.r() < .13) el = 1; const k = EN[kind], h = (el ? 4 : 1) * (md === 'tough' ? 1.45 : 1) * this.D.hp * this.hpS(this.endless ? this.next / BOSSGAP * 1.14 + 2 : this.sc); this.put({ type: 'en', kind, el, d, x: clamp(x, -HW + .4, HW - .4), hp: k.hp * h, sh: (k.sh || 0) * h }) }
+  spawn(kind, d, x, el) { const md = this.endless ? this.modAt(d) : ''; if (md === 'elite' && !el && k0(kind) && this.r() < .13) el = 1; if (this.R.elite && !el && k0(kind) && this.r() < this.R.elite) el = 1; const k = EN[kind], h = (el ? 4 : 1) * (md === 'tough' ? 1.45 : 1) * this.D.hp * this.hpS(this.endless ? this.next / BOSSGAP * 1.14 + 2 : this.sc); this.put({ type: 'en', kind, el, d, x: clamp(x, -HW + .4, HW - .4), hp: k.hp * h, sh: (k.sh || 0) * h }) }
   mk(kind, x, z, h) { const k = EN[kind]; return { id: this.id++, kind, x: clamp(x, -HW + .4, HW - .4), z, hp: k.hp * h, hp0: k.hp * h, sh: 0, sh0: 0, r: k.r, ph: this.r() * 6, fl: 0, slow: 0, cd: .6 + this.r(), age: 0, tint: Math.floor(this.r() * 6) } }
   static at(f) { return mapOrder(f.order)[f.bn % GOAL] }
   modAt(d) { const z = Math.floor(d / BOSSGAP); return z < 1 ? 'none' : MODS[1 + (z * 7 + this.ms) % 5] }
@@ -167,16 +184,16 @@ export class Sim {
   killAt(i, why) { const b = this.b[i]; if (this.guard > 0) { this.guard--; this.E('guard', { x: b.x, z: b.z }); return false } this.b.splice(i, 1); this.lost++; (this.why = this.why || {})[why] = (this.why[why] | 0) + 1; this.E('die', { x: b.x, z: b.z, why }); return true }
   killNear(x, z, n, why) { for (let k = 0; k < n && this.b.length; k++) { let j = 0, m = 1e9; this.b.forEach((b, i) => { const q = (b.x - x) ** 2 + (b.z - z) ** 2; if (q < m) { m = q; j = i } }); this.killAt(j, why) } }
   slot(i) { const r = .37 * Math.sqrt(i + .4), a = i * 2.39996; return [Math.cos(a) * r * .84, Math.sin(a) * r * 1.12] }
-  get dmgMul() { return (1 + this.cheer * .07) * (1 + (this.up.dmg | 0) * .08) * (1 + this.dmgB / 100) * (1 + (this.pk.power | 0) * .28) * (1 + (this.wl - 1) * .3) * (1 + Math.max(0, (this.cards[this.weapon] | 0) - 1) * .08) }
-  get rateMul() { return (1 + (this.up.rate | 0) * .05) * (1 + this.rateB / 100) * (1 + (this.pk.rapid | 0) * .22) }
-  get critP() { return (this.up.crit | 0) * .025 + (this.pk.crit | 0) * .12 + (this.bud === 'fox' ? this.bv / 100 : 0) }
+  get dmgMul() { return this.R.dmg * (1 + this.cheer * .07) * (1 + (this.up.dmg | 0) * .08) * (1 + this.dmgB / 100) * (1 + (this.pk.power | 0) * .28) * (1 + (this.wl - 1) * .3) * (1 + Math.max(0, (this.cards[this.weapon] | 0) - 1) * .08) }
+  get rateMul() { return this.R.rate * (1 + (this.up.rate | 0) * .05) * (1 + this.rateB / 100) * (1 + (this.pk.rapid | 0) * .22) }
+  get critP() { return this.R.crit + (this.up.crit | 0) * .025 + (this.pk.crit | 0) * .12 + (this.bud === 'fox' ? this.bv / 100 : 0) }
 
   step(dt, tx) {
     if (this.state === 'perk' || this.state === 'won' || this.state === 'lost') return;
-    this.t += dt; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush * (run ? this.pace / (1 + (this.rush - 1) * .25) : 1); const wd = dt * this.spd, ice = this.world === 2 || this.endless && !!this.map.ice;
+    this.t += dt; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush * (run ? this.pace / (1 + (this.rush - 1) * .25) : 1); const wd = dt * this.spd, ice = this.icy || this.world === 2 && !this.day || this.endless && !!this.map.ice;
     // 이동: 설원에선 미끄러진다
     tx = clamp(tx, -HW + .6, HW - .6); if (ice) { this.vx += ((tx - this.x) * 7 - this.vx) * Math.min(1, dt * 3.6); this.x += this.vx * dt; if (Math.abs(this.x) > HW - .5) { this.x = clamp(this.x, -HW + .5, HW - .5); this.vx = 0 } } else this.x += clamp((tx - this.x) * Math.min(1, dt * 13), -17 * dt, 17 * dt);
-    if (run) { this.dist += wd; if (this.endless) { while (this.next < this.dist + 90) this.endlessSeg() } }
+    if (run) { this.dist += wd; if (this.endless && !this.rushM) { while (this.next < this.dist + 90) this.endlessSeg() } }
     for (let i = 0; i < this.b.length; i++) { const b = this.b[i], [ox, oz] = this.slot(i), k = Math.min(1, dt * 9); b.x += (clamp(this.x + ox, -HW + .15, HW - .15) - b.x) * k; b.z += (oz - b.z) * k; b.age += dt }
     if (this.gust) { this.x = clamp(this.x + this.gust * dt, -HW + .6, HW - .6); this.gust = 0 }
     this.fire(dt); this.items_(dt, run); if (this.state !== 'run' && this.state !== 'boss') return; this.enemies(dt, run); this.bullets(dt); this.hazards(dt); if (this.boss) this.bossStep(dt); if (this.bud) this.buddy(dt);
@@ -197,10 +214,10 @@ export class Sim {
     else if (this.bud === 'dragon') { const t = this.target(); this.budT = t ? 3 : .4; if (t) { this.E('breath', { x: this.x - 1.7, z: -.4, x2: t.x, z2: t.z }); this.boomAt(t.x, t.z, 2.6, v * d); for (const e of this.en) if ((e.x - t.x) ** 2 + (e.z - t.z) ** 2 < 8) { e.bn = 2; e.bd = v * d * .12 } } } else this.budT = 1e9;
   }
   fire(dt) {
-    if (!this.b.length) return; const w = WEAPONS[this.weapon], N = this.b.length, em = Math.min(N, 22), per = 1 / (w.rate * this.rateMul * em); this.fireT += dt; let g = 0;
+    if (!this.b.length) return; const w = this.W, N = this.b.length, em = Math.min(N, 22), per = 1 / (w.rate * this.rateMul * em); this.fireT += dt; let g = 0;
     while (this.fireT > per && g++ < 8) {
       this.fireT -= per; this.fi = ((this.fi | 0) + 7) % N; const b = this.b[this.fi]; b.sh = .12; const n = w.n || 1, dmg = w.dmg * this.dmgMul * N / em;
-      for (let k = 0; k < n; k++) this.bl.push({ x: b.x, z: b.z - .8, vx: (n > 1 ? (k - (n - 1) / 2) * w.spread : 0) + (w.jit ? (this.r() - .5) * w.jit * 2 : 0), sp: w.spd, dmg, pierce: (w.pierce | 0) + (this.pk.pierce | 0), aoe: w.aoe || 0, slow: w.slow || 0, life: w.range / w.spd, k: this.weapon, rad: w.rad || 0, push: w.push || 0, chain: w.chain || 0, burn: w.burn || 0, back: w.back || 0, hm: w.home || 0 });
+      for (let k = 0; k < n; k++) this.bl.push({ x: b.x, z: b.z - .8, vx: (n > 1 ? (k - (n - 1) / 2) * w.spread : 0) + (w.jit ? (this.r() - .5) * w.jit * 2 : 0), sp: w.spd, dmg, pierce: (w.pierce | 0) + (this.pk.pierce | 0), aoe: w.aoe || 0, slow: w.slow || 0, life: w.range / w.spd, k: this.weapon, rad: w.rad || 0, push: w.push || 0, chain: w.chain || 0, burn: w.burn || 0, back: w.back || 0, hm: w.home || 0, ev: this.evo ? w.big || 1 : 0 });
       this.E('shot', { x: b.x, z: b.z });
     }
     if (this.fireT > per) this.fireT = 0;
@@ -300,22 +317,22 @@ export class Sim {
   full(x) { this.coins += 5; this.E('coin', { x, z: -.5, n: 5 }) }        // 토끼가 꽉 찼으면 당근으로
   passGate(g) {
     const N = this.b.length, x = this.x; let v = g.v;
-    if (g.op === 'add') { if (v > 0) { if (this.pk.gate) v = Math.round(v * (1 + .3 * this.pk.gate)); const a = this.addB(v); if (a) this.E('gate', { x, good: 1, op: 'add', v: a }); else this.full(x) } else if (v < 0) { this.killNear(x, 0, Math.min(-v, N - 1), 'gate'); this.E('gate', { x, good: 0, op: 'add', v }) } }
+    if (g.op === 'add') { if (v > 0) { v *= this.R.gate; if (this.pk.gate) v = Math.round(v * (1 + .3 * this.pk.gate)); const a = this.addB(v); if (a) this.E('gate', { x, good: 1, op: 'add', v: a }); else this.full(x) } else if (v < 0) { this.killNear(x, 0, Math.min(-v, N - 1), 'gate'); this.E('gate', { x, good: 0, op: 'add', v }) } }
     else if (g.op === 'mul') { const a = this.addB(Math.max(1, Math.round(N * (v - 1)))); if (a) this.E('gate', { x, good: 1, op: 'add', v: a }); else this.full(x) }
     else if (g.op === 'div') { this.killNear(x, 0, Math.floor(N / 2), 'gate'); this.E('gate', { x, good: 0, op: 'div', v }) }
     else { this[g.op + 'B'] += v; this.E('gate', { x, good: 1, op: g.op, v }) }
   }
-  takeWeapon(w, x, z) { if (this.weapon === w) this.wl++; else { this.weapon = w; this.wl = Math.max(1, this.wl) } this.E('weapon', { w, x, z, l: this.wl }) }
-  choose(id) { this.pk[id] = (this.pk[id] | 0) + 1; if (id === 'rescue') { const n = this.addB(12); if (n) this.E('plus', { x: this.x, z: 0, n }) } if (id === 'guard') this.guard += this.endless ? 8 + Math.floor(this.bn / 3) : 8; if (id === 'wup') this.wl++; this.state = this.boss ? 'boss' : 'run' }
+  takeWeapon(w, x, z) { if (this.weapon === w) this.wl++; else { this.weapon = w; this.wl = Math.max(1, this.wl) } this.evo = ''; this.tryEvo(); this.E('weapon', { w, x, z, l: this.wl }) }
+  choose(id) { this.pk[id] = (this.pk[id] | 0) + 1; if (id === 'rescue') { const n = this.addB(12); if (n) this.E('plus', { x: this.x, z: 0, n }) } if (id === 'guard') this.guard += this.endless ? 8 + Math.floor(this.bn / 3) : 8; if (id === 'wup') this.wl++; this.tryEvo(); this.state = this.boss ? 'boss' : 'run' }
   useUlt() { if (this.ult < 100 || (this.state !== 'run' && this.state !== 'boss')) return false; this.ult = 0; const d = 16 * (1 + (this.up.ult | 0) * .2) * this.dmgMul * (1 + this.b.length * .02); for (const e of this.en) if (e.z > -40) { e.sh = 0; this.hurt(e, d, e.x, e.z, true) } if (this.boss && this.boss.in <= 0) this.hurt(this.boss, d * 3, this.boss.x, this.boss.z, true); this.zones = this.zones.filter(z => z.k === 'meteor'); this.balls = []; this.E('ult'); return true }
   hazards(dt) {
     for (let i = this.zones.length - 1; i >= 0; i--) { const z = this.zones[i]; z.t -= dt; if (z.d !== undefined) z.z = -(z.d - this.dist); if (z.t > 0) continue; this.zones.splice(i, 1); let n = 0; for (let j = this.b.length - 1; j >= 0 && n < z.max; j--) { const b = this.b[j]; if (z.w ? Math.abs(b.x - z.x) < z.w : (b.x - z.x) ** 2 + (b.z - z.z) ** 2 < z.r * z.r) { n++; this.killAt(j, z.k) } } this.E('land', { x: z.x, z: z.z, r: z.r, w: z.w, k: z.k }) }
     for (let i = this.balls.length - 1; i >= 0; i--) { const b = this.balls[i]; b.z += b.v * dt; b.n = b.n || 0; for (let j = this.b.length - 1; j >= 0 && b.n < 8; j--) { const q = this.b[j]; if ((q.x - b.x) ** 2 + (q.z - b.z) ** 2 < (b.r + .1) ** 2) { b.n++; this.killAt(j, 'ball') } } if (b.z > 9) this.balls.splice(i, 1) }
   }
   // ── 보스: 월드마다 다른 순서로 다른 공격 ──
-  startBoss() { this.state = 'boss'; const w = this.endless ? this.map.b : this.world, lp = this.endless ? .62 * this.hpS(this.s) / this.hpS(2) * (1 + Math.min(1, this.bn * .05)) * Math.min(1, .62 + this.bn * .14) : 1; this.boss = { id: this.id++, w, x: 0, z: -34, in: 1.6, hp: 0, cd: 2.2, n: 0, t: 0, fl: 0, r: 1.6 }; this.boss.hp = this.boss.hp0 = Math.round((this.endless ? 1000 : [900, 1600, 2500, 3950, 5000][w]) * lp * this.D.hp); this.E('boss', { w }) }
+  startBoss() { this.state = 'boss'; const w = this.endless ? this.map.b : this.world, lp = this.endless ? .62 * this.hpS(this.s) / this.hpS(2) * (1 + Math.min(1, this.bn * .05)) * Math.min(1, .62 + this.bn * .14) : 1; this.boss = { id: this.id++, w, x: 0, z: -34, in: 1.6, hp: 0, cd: 2.2, n: 0, t: 0, fl: 0, r: 1.6 }; this.boss.hp = this.boss.hp0 = Math.round((this.endless ? 1000 : [900, 1600, 2500, 3950, 5000][w]) * lp * this.D.hp * (this.rushM ? .74 : this.day ? .8 : 1)); this.E('boss', { w }) }
   bossStep(dt) {
-    const B = this.boss, w = B.w, r = this.r; B.fl = Math.max(0, B.fl - dt); if (B.in > 0) { B.in -= dt; B.z = -22 - Math.max(0, B.in) * 7.5; return } if (B.hp <= 0 && this.endless) { this.boss = null; this.state = 'run'; this.coins += 40 + this.bn * 18; this.bn++; this.tk++; this.en = []; this.zones = []; this.balls = []; const n = this.addB(8); this.enter(); if (this.bn === GOAL && !this.from?.over) { this.state = 'won'; this.goal = 1 } this.E('bossdie', { x: B.x, z: B.z }); if (n) this.E('plus', { x: this.x, z: 0, n }); if (this.goal) this.E('won'); else this.E('clear', { n: this.bn, mod: this.modAt(this.dist + 30) }); return } if (B.hp <= 0) { this.state = 'won'; this.coins += 25 + w * 10; this.en = []; this.zones = []; this.balls = []; this.E('bossdie', { x: B.x, z: B.z }); this.E('won'); return }
+    const B = this.boss, w = B.w, r = this.r; B.fl = Math.max(0, B.fl - dt); if (B.in > 0) { B.in -= dt; B.z = -22 - Math.max(0, B.in) * 7.5; return } if (B.hp <= 0 && this.endless) { this.boss = null; this.state = 'run'; this.coins += this.rushM ? 25 + this.bn * 7 : 40 + this.bn * 18; this.bn++; this.tk++; this.en = []; this.zones = []; this.balls = []; const n = this.addB(8); this.enter(); if (this.rushM) { this.items = []; this.dist = this.bossAt - 118; this.lead() } if (this.bn === (this.rushM ? RUSHN : GOAL) && !this.from?.over) { this.state = 'won'; this.goal = 1 } this.E('bossdie', { x: B.x, z: B.z }); if (n) this.E('plus', { x: this.x, z: 0, n }); if (this.goal) this.E('won'); else this.E('clear', { n: this.bn, mod: this.modAt(this.dist + 30) }); return } if (B.hp <= 0) { this.state = 'won'; this.coins += 25 + w * 10; this.en = []; this.zones = []; this.balls = []; this.E('bossdie', { x: B.x, z: B.z }); this.E('won'); return }
     B.t += dt; const mad = B.hp < B.hp0 * .5; if (mad && !B.mad) { B.mad = 1; this.E('mad', { x: B.x, z: B.z }) }
     B.x = Math.sin(B.t * (.5 + w * .06)) * 2.5; B.z = -22 + Math.min(8, B.t * .1); if (B.t > 85) { B.z += (B.t - 85) * 4; if (B.z > -1) { this.killNear(B.x, 0, 99, 'boss'); return } }
     if ((B.cd -= dt) > 0) return; const lv = this.endless ? Math.min(5, this.bn / 6) : w; B.cd = ((mad ? 2 : 2.7) - lv * .08) * this.D.cd; const zone = (x, z, R, t, k) => this.zones.push({ x: clamp(x, -HW + .6, HW - .6), z, r: R, t, tt: t, max: 9, k, fx: B.x, fz: B.z }), lane = (x, W, t, k) => this.zones.push({ x, z: 0, r: W, w: W, t, tt: t, max: 14, k });
@@ -329,5 +346,5 @@ export class Sim {
     if (a[0] === 'R') { const m = a === 'R2' ? 2 : 1; for (let i = 0; i < m; i++) this.balls.push({ x: m > 1 ? (i ? 2.7 : -2.7) : clamp(x, -3.4, 3.4), z: B.z + 2, v: 11 + lv, r: 1.25, k }) }
     this.E('attack', { a, x: B.x, z: B.z });
   }
-  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc * this.D.coin), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk } }
+  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.rushM ? this.bn * 45 : this.day ? (won ? 160 : 30) : this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc * this.D.coin), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk } }
 }
