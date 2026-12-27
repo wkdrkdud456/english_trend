@@ -4,7 +4,7 @@ import subprocess, base64, os, re, io, zipfile, sys
 R = os.path.dirname(os.path.abspath(__file__)); NM = os.environ.get('NODE_PATH', R+'/node_modules')
 from fontTools import subset
 from fontTools.ttLib import TTFont
-src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('sim.js', 'world.js', 'game.js', 'view.js', 'gfx.js', 'page.html'))
+src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('sim.js', 'world.js', 'game.js', 'skins.js', 'view.js', 'gfx.js', 'page.html'))
 def font(name, chars):
     f = TTFont(f'{NM}/@fontsource/jua/files/{name}.woff2'); o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern']; s = subset.Subsetter(o); s.populate(text=chars); s.subset(f); b = io.BytesIO(); f.flavor = 'woff2'; f.save(b); return base64.b64encode(b.getvalue()).decode()
 ko = ''.join(sorted({c for c in src if ord(c) > 0x2fff})); la = ''.join(chr(i) for i in range(32, 127))+'·×÷…—▲♥’★☆♥·'

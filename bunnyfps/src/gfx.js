@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import M1 from '../../bunny3d/src/models.js';
 import M2 from './models2.js';
+import { GSK } from './skins.js';
 const MODELS = { ...M1, ...M2 };
 export { THREE };
 export const BEND = '0.0';            // 총알이 똑바로 날아가야 하니 땅을 휘지 않는다
@@ -9,7 +10,7 @@ THREE.ShaderChunk.project_vertex = THREE.ShaderChunk.project_vertex.replace('gl_
 
 const cache = {};
 export function geo(name) {
-  if (cache[name]) return cache[name];
+  if (cache[name]) return cache[name]; if (name.includes('@')) return cache[name] = paint(...name.split('@'));
   const [nv, ni, sc, b64] = MODELS[name], bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
   let o = 0; const cut = n => { const r = u.buffer.slice(o, o + n); o += n; return r };
   const ps = new Int16Array(cut(nv * 6)), ix = new Uint16Array(cut(ni * 2)), nm = new Int8Array(cut(nv * 3)), cl = new Uint8Array(cut(nv * 3)), me = new Uint8Array(cut(nv * 3));
@@ -18,6 +19,13 @@ export function geo(name) {
   for (let i = 0; i < nv; i++) { c.setRGB(cl[i * 3] / 255, cl[i * 3 + 1] / 255, cl[i * 3 + 2] / 255, THREE.SRGBColorSpace); C.set([c.r, c.g, c.b], i * 3) }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 3));
   g.setIndex(new THREE.BufferAttribute(ix, 1)); g.computeBoundingBox(); return cache[name] = g;
+}
+// 총 스킨: 원래 색의 밝기와 앞뒤 자리로 새 빛깔을 정한다
+const HUE = [0xff5d7e, 0xffa23c, 0xffe04a, 0x5fd06a, 0x4fa8ff, 0xa87aff];
+function paint(base, sk) {
+  const g = geo(base).clone(), [, , , pal, tip, em] = GSK[sk], C = g.attributes.color.array.slice(), M = g.attributes.aM.array.slice(), P = g.attributes.position.array, a = new THREE.Color(), b = new THREE.Color(), n = C.length / 3; let lo = 9, hi = 0; const Y = i => Math.pow(C[i * 3] * .3 + C[i * 3 + 1] * .59 + C[i * 3 + 2] * .11, .45); for (let i = 0; i < n; i++) { const y = Y(i); lo = Math.min(lo, y); hi = Math.max(hi, y) } g.computeBoundingBox(); const z0 = g.boundingBox.min.z, zl = g.boundingBox.max.z - z0;
+  for (let i = 0; i < n; i++) { const k = (Y(i) - lo) / (hi - lo || 1), z = (P[i * 3 + 2] - z0) / zl; if (!pal) { const h = z * 4.99, j = h | 0; a.set(HUE[j]).lerp(b.set(HUE[j + 1]), h - j).multiplyScalar(.72 + k * .5) } else { if (k < .5) a.set(pal[0]).lerp(b.set(pal[1]), k * 2); else a.set(pal[1]).lerp(b.set(pal[2]), k * 2 - 1); a.lerp(b.set(tip), Math.max(0, z - .55) * 1.1) } C[i * 3] = Math.min(1, a.r); C[i * 3 + 1] = Math.min(1, a.g); C[i * 3 + 2] = Math.min(1, a.b); M[i * 3 + 1] = 0; M[i * 3 + 2] = Math.max(M[i * 3 + 2], (em || 0) * (.3 + k * .7)) }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('aM', new THREE.BufferAttribute(M, 3)); return g;
 }
 // 부드러운 두 톤 명암
 const rampA = new Uint8Array(64 * 4); for (let i = 0; i < 64; i++) { const t = i / 63, s = Math.min(1, Math.max(0, (t - .46) / .13)), v = .36 + .64 * s * s * (3 - 2 * s) - (t < .46 ? (.46 - t) * .22 : 0); rampA.set([v * 255, v * 255, v * 255, 255], i * 4) }
@@ -58,12 +66,12 @@ export class Crowd {
     this.m = new THREE.InstancedMesh(g, patch(new THREE.MeshToonMaterial({ gradientMap: ramp, vertexColors: true, fog: o.fog !== false }), piv), max);
     this.m.frustumCulled = false; this.m.castShadow = o.shadow !== false; this.m.receiveShadow = !!o.receive; this.m.count = 0; scene.add(this.m);
     if (o.outline) { this.o = new THREE.InstancedMesh(g, patch(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }), piv, o.outline), max); this.o.instanceMatrix = this.m.instanceMatrix; this.o.frustumCulled = false; this.o.count = 0; scene.add(this.o) }
-    this.c = new THREE.Color(); crowds.push(this);
+    this.c = new THREE.Color(); this.ord = o.ord || 'XYZ'; crowds.push(this);
   }
   begin() { this.n = 0 }
   add(x, y, z, ry = 0, s = 1, ph = 0, am = 0, fl = 0, sq = 0, tint, rx = 0, rz = 0, sy) {
     const i = this.n; if (i >= this.max) return; this.n++;
-    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(s, sy || s, s)); _m.toArray(this.m.instanceMatrix.array, i * 16);
+    _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, this.ord)), _s.set(s, sy || s, s)); _m.toArray(this.m.instanceMatrix.array, i * 16);
     const a = this.iA.array; a[i * 4] = ph; a[i * 4 + 1] = am; a[i * 4 + 2] = fl; a[i * 4 + 3] = sq;
     if (tint !== undefined) { this.c.set(tint); this.iT.array[i * 3] = this.c.r; this.iT.array[i * 3 + 1] = this.c.g; this.iT.array[i * 3 + 2] = this.c.b }
   }
