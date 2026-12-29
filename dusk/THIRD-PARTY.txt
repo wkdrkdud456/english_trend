@@ -1,0 +1,7 @@
+이 게임에 든 다른 사람의 작업
+
+three.js 0.170.0 - MIT License - Copyright 2010-2024 three.js authors
+Black Han Sans - SIL Open Font License 1.1 - Copyright The Black Han Sans Project Authors
+IBM Plex Sans KR - SIL Open Font License 1.1 - Copyright IBM Corp.
+
+그림, 소리, 모형은 모두 이 저장소의 코드로 만든다.
