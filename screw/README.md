@@ -25,3 +25,5 @@
     sh tools/pick.sh 24         # 320단계의 난이도 맞추기 (src/pick.js)
 
 `src/shape.js` 도형과 가림 · `src/models.js` 장난감 · `src/sim.js` 규칙과 단계 · `src/view.js` 화면 · `src/hud.js` 위쪽 상자 · `src/real.js` 재질과 방 · `src/post.js` 마지막 그림 처리 · `src/town.js` 마을 · `src/game.js` 조작과 메뉴
+
+나사 자리 규칙: 나사 머리는 완전히 드러나 있거나, 다른 조각 뒤에 완전히 숨어 있어야 한다. 일부만 걸친 자리는 쓰지 않는다(`shape.js` 의 `blockers`). 모형이나 이 규칙을 고치면 `sh tools/merge.sh`(작은 장식 합치기) → `sh tools/pick.sh` → `sh tools/refine.sh 0..2`(난이도 고르기) 순서로 다시 만든다. 같은 색 상자가 둘이면 많이 찬 상자부터 채운다(`tools/slot.mjs`).
