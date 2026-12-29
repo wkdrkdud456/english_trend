@@ -4,7 +4,7 @@ import subprocess, base64, os, re, io, zipfile, sys
 R = os.path.dirname(os.path.abspath(__file__)); NM = os.environ.get('NODE_PATH', R+'/node_modules')
 from fontTools import subset
 from fontTools.ttLib import TTFont
-src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('sim.js', 'models.js', 'game.js', 'town.js', 'view.js', 'hud.js', 'real.js', 'page.html'))
+src = ''.join(open(f'{R}/src/{f}', encoding='utf-8').read() for f in ('sim.js', 'models.js', 'game.js', 'town.js', 'view.js', 'hud.js', 'real.js', 'party.js', 'page.html'))
 def font(name, chars):
     f = TTFont(f'{NM}/@fontsource/ibm-plex-sans-kr/files/{name}.woff2'); o = subset.Options(); o.flavor = 'woff2'; o.layout_features = ['kern']; s = subset.Subsetter(o); s.populate(text=chars); s.subset(f); [n.__setattr__('string', 'Gongbang') for n in f['name'].names if n.nameID in (1, 3, 4, 6, 16)]; b = io.BytesIO(); f.flavor = 'woff2'; f.save(b); miss = set(chars) - {chr(c) for c in f.getBestCmap()}; return base64.b64encode(b.getvalue()).decode(), miss
 ko, miss = font('ibm-plex-sans-kr-korean-600-normal', ''.join(sorted({c for c in src if ord(c) > 0x2fff})))
