@@ -45,7 +45,7 @@ export const BD = {
 // 함께 버티는 네 사람: [이름, 소개, 솜씨, 가진 것, 재주, 겉모습 번호]
 export const CREW = ['dong', 'myeong', 'jisu', 'byung'];
 export const JOB = {
-  dong: ['동훈', '해병', { melee: 1, gun: 1 }, ['knife', 'band*2', 'pack', 'bean*2'], { st: 1.3, hurt: .8, cap: 4 }, 100, '지치지 않고 덜 다친다. 짐도 더 든다'],
+  dong: ['동훈', '주인공, 해병', { melee: 3, gun: 3 }, ['axe', 'pistol', 'a9*36', 'hike', 'band*3', 'bean*2'], { st: 1.8, hurt: .5, cap: 10, md: 1.7, ms: .45, gd: 1.4, spr: .55, rel: .6, sp: 1.1, rg: 1.2, tug: .1 }, 100, '귀신 잡는 해병. 세고, 빠르고, 상처도 저절로 아문다'],
   myeong: ['명열', '명사수', { gun: 2 }, ['pistol', 'a9*24', 'cell'], { spr: .7, rel: .65, gd: 1.1 }, 101, '총이 잘 맞고 장전이 빠르다'],
   jisu: ['지수', '목수', { wood: 2 }, ['hammer', 'saw', 'nail*24', 'plank*4'], { mk: .6, bhp: 1.4 }, 102, '빨리 만들고 더 튼튼하게 짓는다'],
   byung: ['병윤', '싸움꾼', { melee: 2 }, ['bat', 'soda', 'rag*2'], { md: 1.2, ms: .72 }, 103, '맞붙으면 세게 치고 덜 지친다'],
