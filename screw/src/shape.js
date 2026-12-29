@@ -32,9 +32,13 @@ for (const [t, n] of [[.35, 5], [.7, 8], [1.02, 11], [1.28, 13]]) for (let i = 0
 const ball = P => P.bs = P.bs || P.pr.map(o => o.k === 't' ? o.s[0] + o.s[1] : o.k === 'c' ? H(Math.max(o.s[0], o.s[1]), o.s[2]) : o.k === 's' ? Math.max(...o.s) : H(...o.s));
 function hits(P, x, y, z, a, b, c, far, eps) { const R = ball(P); for (let k = 0; k < P.pr.length; k++) { const o = P.pr[k], X = o.p[0] - x, Y = o.p[1] - y, Z = o.p[2] - z, d = X * a + Y * b + Z * c, r = R[k] + .02, q = X * X + Y * Y + Z * Z - d * d; if (q > r * r || d < -r || d - r > far) continue; let t = 0, g = 0; while (t < far && g++ < 80) { const v = sd(o, x + a * t, y + b * t, z + c * t); if (v < eps) return true; t += Math.max(.02, v * .92) } } return false }
 const frame = n => { const a = Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0], u = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], L = H(...u); u[0] /= L; u[1] /= L; u[2] /= L; return [u, [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]] };
-// 나사가 빠져나올 길(나사 길이만큼)을 막는 부품들. 자기 부품이 막으면 -1
-export function blockers(parts, self, p, n) {
-  const [u, v] = frame(n), r = HR * .82, out = []; for (let j = 0; j < parts.length; j++) for (const [e, f] of OFF) if (hits(parts[j], p[0] + (u[0] * e + v[0] * f) * r + n[0] * .06, p[1] + (u[1] * e + v[1] * f) * r + n[1] * .06, p[2] + (u[2] * e + v[2] * f) * r + n[2] * .06, ...n, LEN, j === self ? -.012 : .004)) { if (j === self) return -1; out.push(j); break } return out;
+// 나사가 빠져나올 길(나사 길이만큼)을 막는 부품들. 1.2 는 와셔까지의 반지름. 머리 전체가 가려져야 막힌 것이다
+// 머리 일부만 걸친 자리, 막혔는데 옆에서 훤히 보이는 자리, 자기 부품에 파묻힌 자리는 -1 (나사를 박지 않는다)
+const DISC = [[0, 0]]; for (const [q, n] of [[.62, 7], [1.2, 26]]) for (let i = 0; i < n; i++) DISC.push([Math.cos(i / n * 6.2832 + q) * q, Math.sin(i / n * 6.2832 + q) * q]);
+export function blockers(parts, self, p, n, h = HR) {
+  const [u, v] = frame(n), out = [], at = (e, f, t) => [0, 1, 2].map(k => p[k] + (u[k] * e + v[k] * f) * h + n[k] * t); for (let j = 0; j < parts.length; j++) { if (j === self) { if (DISC.some(([e, f]) => hits(parts[j], ...at(e, f, .06), ...n, LEN, -.004))) return -1; continue }
+    let c = 0; for (let i = 0; i < DISC.length; i++) { const [e, f] = DISC[i]; if (hits(parts[j], ...at(e, f, .015), ...n, LEN, .006)) c++; else if (c) return -1; } if (!c) continue; if (c < DISC.length) return -1; if (DISC.some(([e, f]) => !hits(parts[j], ...at(e, f, .16 * h / HR), ...n, LEN, .002))) return -1;
+    let w = 0; for (let i = 0; i < 8; i++) { const a = i * .7854, s = Math.sin(.8), C = Math.cos(.8), e = Math.cos(a) * s, f = Math.sin(a) * s; if (hits(parts[j], ...at(0, 0, .1), ...[0, 1, 2].map(k => n[k] * C + u[k] * e + v[k] * f), 3, .002)) w++ } if (w < 7) return -1; out.push(j) } return out;
 }
 // 밖에서 들여다볼 수 있는 방향들. 방향마다 치워야 할 부품 묶음을 돌려준다 (하나라도 다 치워지면 보인다)
 export function views(parts, self, p, n) {
