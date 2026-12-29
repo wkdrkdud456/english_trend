@@ -42,7 +42,14 @@ export const BD = {
   fire: ['모닥불', { stick: 4, stone: 2 }, 'match', 0, 60, 'tile', '요리하고 물을 끓인다. 불빛은 멀리서도 보인다'], crate: ['나무 상자', { plank: 3, nail: 4 }, 'hammer', 0, 80, 'tile', '40kg까지 넣어 둔다'], wall: ['나무 벽', { plank: 3, nail: 4 }, 'hammer', 1, 260, 'edge', '좀비가 부수려면 한참 걸린다'], door: ['나무 문', { plank: 3, nail: 5 }, 'hammer', 1, 180, 'edge', '여닫을 수 있다'], bed: ['간이침대', { plank: 3, nail: 4, cloth: 2 }, 'hammer', 0, 60, 'tile', '밖에서도 잘 수 있다'], barrel: ['빗물받이', { plank: 4, nail: 6, cloth: 1 }, 'hammer', 1, 80, 'tile', '비가 오면 물이 찬다'], plot: ['텃밭', { stick: 2 }, '', 0, 999, 'soil', '씨를 심고 물을 준다. 흙이나 풀밭에만'], trap: ['뾰족 말뚝', { stick: 6, rope: 1 }, '', 0, 90, 'tile', '지나가는 좀비가 다친다'], bench: ['작업대', { plank: 5, nail: 8 }, 'hammer', 0, 120, 'tile', '못, 톱, 총알까지 만든다'], torch: ['횃불', { stick: 2, rag: 1, fuel: 1 }, 'match', 0, 30, 'tile', '밤을 밝힌다'],
 };
 // 직업: [이름, 설명, 솜씨, 처음 가진 것, 성질]
+// 함께 버티는 네 사람: [이름, 소개, 솜씨, 가진 것, 재주, 겉모습 번호]
+export const CREW = ['dong', 'myeong', 'jisu', 'byung'];
 export const JOB = {
+  dong: ['동훈', '해병', { melee: 1, gun: 1 }, ['knife', 'band*2', 'pack', 'bean*2'], { st: 1.3, hurt: .8, cap: 4 }, 100, '지치지 않고 덜 다친다. 짐도 더 든다'],
+  myeong: ['명열', '명사수', { gun: 2 }, ['pistol', 'a9*24', 'cell'], { spr: .7, rel: .65, gd: 1.1 }, 101, '총이 잘 맞고 장전이 빠르다'],
+  jisu: ['지수', '목수', { wood: 2 }, ['hammer', 'saw', 'nail*24', 'plank*4'], { mk: .6, bhp: 1.4 }, 102, '빨리 만들고 더 튼튼하게 짓는다'],
+  byung: ['병윤', '싸움꾼', { melee: 2 }, ['bat', 'soda', 'rag*2'], { md: 1.2, ms: .72 }, 103, '맞붙으면 세게 치고 덜 지친다'],
+  // 예전 저장을 열기 위한 것. 고르는 화면에는 나오지 않는다
   carp: ['목수', '막고 짓는 데 자신 있다', { wood: 2 }, ['hammer', 'nail*20', 'plank*3'], {}], nurse: ['간호사', '다쳐도 스스로 치료한다', { med: 2 }, ['band*3', 'pain*2', 'anti'], {}], fire: ['소방관', '도끼를 들고 버티는 힘이 세다', { melee: 2 }, ['axe', 'soda'], { st: 1.25 }], cook: ['요리사', '적은 재료로 든든하게 먹는다', { cook: 2 }, ['knife', 'pot', 'match', 'rice*2'], {}], cop: ['경찰', '총을 다룰 줄 안다', { gun: 2 }, ['pistol', 'a9*18'], {}], farm: ['농부', '밭을 일구고 산나물을 안다', { farm: 2, sneak: 1 }, ['seed*4', 'seedc*3', 'bread'], { forage: 2 }], stud: ['학생', '솜씨가 빨리 는다', {}, ['pack', 'choco*2', 'soda', 'bat'], { xp: 1.6 }],
 };
 // 난이도: 좀비 수, 체력, 빠르기, 물건 양, 배고픔
