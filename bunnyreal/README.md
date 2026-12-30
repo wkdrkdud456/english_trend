@@ -12,3 +12,5 @@
 빌드: `python3 build.py`
 
 두 번째 보완: `src/fx2.js`(비, 새 떼, 탄피, 탄흔, 용수철 반동), `src/audio.js`(방향 있는 소리, 발소리, 섬의 소리), `src/post.js`에 구석 어둠과 렌즈 플레어, `src/lit.js`에 순간 조명과 젖은 바닥. 그래픽 켜고 끄기는 열여섯 가지.
+
+움직임: 달리다 미끄러지기(`bunnyfps/src/sim.js`의 `slide`), 같은 무기·같은 등급을 주우면 한 등급 위로 합체(`take`). PC에서 겨눈 채로 쏘기는 `mousedown`으로 받는다.
