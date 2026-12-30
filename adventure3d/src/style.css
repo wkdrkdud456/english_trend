@@ -83,3 +83,12 @@ svg{display:block;width:1em;height:1em;flex:none}b,h1,h2,h3{font-weight:400}h1,h
 .cap{cursor:pointer}.cb{width:150px;height:150px;position:relative;animation:shk .3s linear infinite}.cb i{position:absolute;left:0;right:0;height:78px;border:5px solid var(--ink);transition:transform .25s ease-out,opacity .25s}.cb i:first-child{top:0;border-radius:78px 78px 0 0;background:var(--rc)}.cb i:last-child{bottom:0;border-radius:0 0 78px 78px;background:var(--paper)}.cb.open{animation:none}.cb.open i:first-child{transform:translate(20px,-170px) rotate(40deg);opacity:0}.cb.open i:last-child{transform:translateY(150px);opacity:0}@keyframes shk{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg) translateY(-6px)}}
 .cg{display:flex;justify-content:center}.cg div{position:relative;border:4px solid var(--rc);border-radius:22px;background:#fff;padding:4px 8px 9px;animation:pop .3s ease-out backwards;width:190px}.cg img{width:100%;display:block}.cg b{display:block;font-size:20px;line-height:1.2}.cg small{display:block;color:#d8941a;font-size:16px}.cg u{position:absolute;right:-6px;top:-9px;background:#ff5d6e;color:#fff;text-decoration:none;font-size:14px;border-radius:9px;padding:1px 8px}.ten .cg{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 6px}.ten .cg div{width:auto;border-width:3px;border-radius:14px;padding:0 1px 5px}.ten .cg b{font-size:12.5px}.ten .cg small{font-size:11px;letter-spacing:-1px}.ten .cg u{font-size:10px;padding:0 4px;right:-3px}
 @media (prefers-reduced-motion:reduce){.rays,.cb{animation:none!important}}
+
+#chn{position:absolute;right:14px;top:118px;display:none;align-items:center;gap:7px;color:#fff;font-weight:700;text-shadow:0 2px 0 #7a3b10,0 0 8px #0006;pointer-events:none}
+#chn.on{display:flex;animation:chn .28s cubic-bezier(.2,1.8,.4,1)}
+#chn b{font-size:44px;line-height:1;color:#ffe04a}
+#chn span{font-size:15px;line-height:1.25}
+#chn small{display:block;font-size:12px;opacity:.95}
+#chn.hot b{color:#ff8a5c;font-size:52px}
+@keyframes chn{from{transform:scale(1.7);opacity:.3}}
+@media (orientation:portrait){#chn{top:39%}}

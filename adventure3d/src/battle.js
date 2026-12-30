@@ -12,12 +12,20 @@ const LV = c => 2 + c * 3.6;      // 도시별 기준 레벨
 const bA = l => 9 + l * 2.5, gA = c => [4, 11, 17, 21, 27, 31, 39, 48, 57, 68][Math.min(9, c)];
 export function makeEnemy(o) {   // {c 도시, k 몬스터 번호 또는 boss, lvl 보정, elite}
   const c = Math.min(9, o.c), C = CITIES[c], B = o.boss, d = B ? C.boss : C.mobs[o.k], a = (bA(LV(c)) + gA(c)) * (o.f || 1), first = c === 0 ? .72 : c === 1 ? .88 : 1;
-  const hp = Math.round(a * (B ? 48 + c * 2.6 : 6.6) * (B ? 1 : d.hp) * (o.elite ? 1.9 : 1) * (o.hpm || 1) * first), pw = (52 + LV(c) * 9 + [15, 30, 45, 70, 95, 130, 170, 205, 235, 270][c]) * (B ? .56 : c < 3 ? .21 + c * .015 : .265) * (o.f || 1) * (B ? 1 : d.pw) * (o.elite ? 1.15 : 1) * (c === 0 ? .8 : 1);
+  const hp = Math.round(a * (B ? (48 + c * 2.6) * (c ? 1.18 : 1.05) : 6.6) * (B ? 1 : d.hp) * (o.elite ? 1.9 : 1) * (o.hpm || 1) * first), pw = (52 + LV(c) * 9 + [15, 30, 45, 70, 95, 130, 170, 205, 235, 270][c]) * (B ? c ? .605 : .56 : c < 3 ? .21 + c * .015 : .265) * (o.f || 1) * (B ? 1 : d.pw) * (o.elite ? 1.15 : 1) * (c === 0 ? .8 : 1);
   return { n: (o.elite ? '사나운 ' : '') + d.n, an: d.atk, m: d.m, c, k: B ? -1 : o.k, boss: !!B, elite: !!o.elite, hp, mhp: hp, pw, weak: d.weak, tr: d.tr, pat: d.pat, t: 0, brk: B ? 8 + Math.floor(c / 3) : o.elite ? 5 : 3, mbrk: B ? 8 + Math.floor(c / 3) : o.elite ? 5 : 3, st: {}, seen: !!o.seen, xp: Math.round(needXp(LV(c)) * (B ? 1.05 : .215) * (o.elite ? 2 : 1)), coin: Math.round((14 + c * 9) * (B ? 6 : 1) * (o.elite ? 2.4 : 1)), id: 0 };
 }
 export class Battle {
-  constructor(sv, foes, o = {}) { this.sv = sv; this.s = stats(sv); this.o = o; this.p = [0, 1].map(i => ({ hp: Math.max(1, Math.min(this.s.mhp[i], Math.round(sv.hp ? sv.hp[i] * this.s.mhp[i] : this.s.mhp[i]))), mhp: this.s.mhp[i], st: {}, cd: {}, grd: 0 })); this.e = foes.map((f, i) => ({ ...f, id: i })); this.en = Math.min(10, 4 + this.s.en + (o.en | 0)); this.duo = o.duo | 0; this.bag = sv.bag; this.r = o.rnd || Math.random; this.round = 1; this.soak = []; this.perf = 0; this.fog = 0; this.stolen = 0; this.dk = duoSk(sv); this.pet = PETS.find(p => p.id === sv.pet); for (const e of this.e) this.plan(e); if (o.nag) this.e.forEach(e => e.st.weak = 3) }
+  constructor(sv, foes, o = {}) { this.sv = sv; this.s = stats(sv); this.o = o; this.p = [0, 1].map(i => ({ hp: Math.max(1, Math.min(this.s.mhp[i], Math.round(sv.hp ? sv.hp[i] * this.s.mhp[i] : this.s.mhp[i]))), mhp: this.s.mhp[i], st: {}, cd: {}, grd: 0 })); this.e = foes.map((f, i) => ({ ...f, id: i })); this.en = Math.min(10, 4 + this.s.en + (o.en | 0)); this.duo = o.duo | 0; this.bag = sv.bag; this.r = o.rnd || Math.random; this.round = 1; this.soak = []; this.perf = 0; this.fog = 0; this.stolen = 0; this.dk = duoSk(sv); this.ch = 0; this.mch = 0; this.more = -1; this.moreR = 0; this.pet = PETS.find(p => p.id === sv.pet); for (const e of this.e) this.plan(e); if (o.nag) this.e.forEach(e => e.st.weak = 3) }
   get alive() { return this.e.filter(e => e.hp > 0) } get over() { return !this.alive.length ? 'win' : this.p.every(p => p.hp <= 0) ? 'lose' : '' }
+  // 이어치기: 딱 맞출 때마다 쌓이고 놓치면 끊긴다. 피해 +4%씩, 최대 +40%
+  note(g) { if (g === 2) { this.ch++; this.mch = Math.max(this.mch, this.ch) } else if (g === 0) this.ch = 0; return g }
+  get chm() { return 1 + Math.min(.4, this.ch * .04) }
+  // 빈틈을 깬 사람은 한 라운드에 한 번, 곧바로 한 번 더 움직인다
+  broke(w) { if (this.moreR !== this.round) { this.moreR = this.round; this.more = w } }
+  again(w) { if (this.more !== w) return false; this.more = -1; return !this.over && this.p[w].hp > 0 }
+  // 딱 막은 뒤의 받아치기
+  counter(w, id, g) { const e = this.e[id], ev = []; if (e.hp <= 0 || this.p[w].hp <= 0 || !g) return ev; const v = Math.max(1, Math.round(this.atk(w) * [0, .5, .85][g] * this.chm)); e.hp = Math.max(0, e.hp - v); ev.push({ t: 'dmg', e: id, v, gr: g, big: g === 2, ko: e.hp <= 0 }); if (!e.broken && e.hp > 0) { e.brk = Math.max(0, e.brk - (g === 2 ? 1 : .5)); if (e.brk <= 0) { e.broken = 2; e.next = null; e.charge = 0; ev.push({ t: 'break', e: id }) } } return ev }
   j(w, k) { return this.sv.job?.[w] === k ? this.sv.jt[w] : 0 }
   sk(id) { return id === 'duo' ? this.dk : SK[id] }
   skills(w) { return Object.entries(SK).filter(([k, s]) => s.who === w && s.lv <= this.sv.lv && (!s.job || this.j(w, s.job) >= s.jt)).map(([id, s]) => ({ id, ...s, ok: s.cost <= this.en && !(this.p[w].cd[id] > 0) && !(s.revive && !this.p.some(p => p.hp < p.mhp)) })) }
@@ -25,7 +33,7 @@ export class Battle {
   atk(w) { let a = this.s.a[w]; if (this.p[w].st.atk) a *= 1.3; if (this.p[w].st.weak) a *= .72; return a }
   hit(e, w, sk, gr, ev, mul) {
     if (e.hp <= 0) return 0; const weak = e.weak.includes(sk.el); let d = this.atk(w) * mul * [.75, 1, 1.35 + this.s.perf][gr] * (.94 + this.r() * .12); if (weak) d *= 1.35 + this.s.weakb + this.j(w, 'photo') * .1; if (sk.hits > 1) d *= 1 + this.j(w, 'wash') * .1; if (gr === 2) d *= 1 + this.j(w, 'wash') * .06; if (sk.tgt === 'all') d *= 1 + this.j(w, 'pot') * .1; if (e.broken) d *= 1.5; if (e.st.soft) d *= 1.25; if (e.grd && !sk.pen) d *= .45;
-    d = Math.max(1, Math.round(d)); e.hp = Math.max(0, e.hp - d); let br = 0; if (!e.broken) { br = (weak ? 1 + this.j(w, 'photo') * .3 : 0) + (weak && gr === 2 ? 1 : 0); br = sk.hits > 1 ? br * .5 : br; if (sk.brk) br += sk.brk; if (br) { e.brk = Math.max(0, e.brk - br); if (e.brk <= 0) { e.broken = 2; e.next = null; e.charge = 0; ev.push({ t: 'break', e: e.id }) } } }
+    d = Math.max(1, Math.round(d * this.chm)); e.hp = Math.max(0, e.hp - d); let br = 0; if (!e.broken) { br = (weak ? 1 + this.j(w, 'photo') * .3 : 0) + (weak && gr === 2 ? 1 : 0); br = sk.hits > 1 ? br * .5 : br; if (sk.brk) br += sk.brk; if (br) { e.brk = Math.max(0, e.brk - br); if (e.brk <= 0) { e.broken = 2; e.next = null; e.charge = 0; this.broke(w); ev.push({ t: 'break', e: e.id }) } } }
     ev.push({ t: 'dmg', e: e.id, v: d, weak, gr, ko: e.hp <= 0 }); this.duo = Math.min(100, this.duo + (2 + gr * 1.6 + (weak ? 1 : 0)) * (sk.hits > 1 ? .6 : 1) * (1 + this.s.duo)); return d;
   }
   // 기술 쓰기: w 누가(0·1), ti 대상, gr 각 고리의 성적 [0 빗나감·1 좋아요·2 딱]
@@ -42,7 +50,7 @@ export class Battle {
   guard(w) { this.p[w].grd = 1; const ev = [{ t: 'grd', p: w }]; this.gain(2, ev); return ev }
   item(w, id, ti) {
     const it = ITEMS[id], ev = []; if (!(this.bag[id] > 0)) return ev; this.bag[id]--; for (const i of it.tgt === 'party' ? [0, 1] : it.tgt === 'ally' ? [ti] : it.tgt === 'self' ? [w] : []) { const q = this.p[i]; if (it.revive && q.hp <= 0) { q.hp = 1; ev.push({ t: 'rev', p: i }) } if (q.hp <= 0) continue; if (it.heal) this.heal(i, q.mhp * it.heal, ev); if (it.atk) { q.st.atk = it.atk + 1; ev.push({ t: 'st', p: i, s: '공격력 ↑' }) } }
-    if (it.energy) this.gain(it.energy, ev); if (it.film) { const e = this.e[ti]; e.seen = true; ev.push({ t: 'seen', e: e.id }); if (!e.broken) { e.brk = Math.max(0, e.brk - 3); if (!e.brk) { e.broken = 2; e.next = null; e.charge = 0; ev.push({ t: 'break', e: e.id }) } } } if (it.dmg) for (const e of this.alive) this.hit(e, w, { el: '', hits: 1 }, 1, ev, it.dmg); return ev;
+    if (it.energy) this.gain(it.energy, ev); if (it.film) { const e = this.e[ti]; e.seen = true; ev.push({ t: 'seen', e: e.id }); if (!e.broken) { e.brk = Math.max(0, e.brk - 3); if (!e.brk) { e.broken = 2; e.next = null; e.charge = 0; this.broke(w); ev.push({ t: 'break', e: e.id }) } } } if (it.dmg) for (const e of this.alive) this.hit(e, w, { el: '', hits: 1 }, 1, ev, it.dmg); return ev;
   }
   // 상대가 다음에 할 일을 미리 정해 머리 위에 보여 준다
   plan(e) {

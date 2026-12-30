@@ -3,12 +3,12 @@ import { build } from 'esbuild'; import { isMainThread, Worker, workerData, pare
 const f = tmpdir() + '/adv-battle.mjs'; if (isMainThread) await build({ stdin: { contents: "export * from './battle.js'; export * from './data.js'", resolveDir: new URL('../src', import.meta.url).pathname }, bundle: true, format: 'esm', outfile: f, logLevel: 'error' });
 const { Battle, makeEnemy, stats, addXp, NEW, GEAR, ITEMS, SK, enh, CITIES, JOBS, JOBLV, draw, capCost } = await import(pathToFileURL(f));
 function fight(sv, foes, sk, o) {
-  const b = new Battle(sv, foes, o), T = () => { const r = Math.random(); return r < sk.p ? 2 : r < sk.p + sk.g ? 1 : 0 }; let n = 0;
-  while (!b.over && n++ < 60) { for (const w of [0, 1]) { if (b.over || b.p[w].hp <= 0) continue; const L = b.skills(w).filter(s => s.ok), al = b.alive, low = b.p.findIndex(p => p.hp > 0 && p.hp < p.mhp * .4), dead = b.p.findIndex(p => p.hp <= 0), t = al.sort((a, c) => a.hp - c.hp)[0], has = id => L.find(s => s.id === id);
+  const b = new Battle(sv, foes, o), T = () => { const r = Math.random(); return b.note(r < sk.p ? 2 : r < sk.p + sk.g ? 1 : 0) }; let n = 0;
+  while (!b.over && n++ < 60) { for (const w0 of [0, .5, 1, 1.5]) { const w = Math.floor(w0); if (b.over || b.p[w].hp <= 0 || w0 !== w && !b.again(w)) continue; const L = b.skills(w).filter(s => s.ok), al = b.alive, low = b.p.findIndex(p => p.hp > 0 && p.hp < p.mhp * .4), dead = b.p.findIndex(p => p.hp <= 0), t = al.sort((a, c) => a.hp - c.hp)[0], has = id => L.find(s => s.id === id);
       if (b.duo >= 100) { b.use(w, 'duo', 0, [T()]); continue } if (dead >= 0 && has('hand')) { b.use(w, 'hand', dead, [T()]); continue } if (dead >= 0 && sv.bag.letter > 0) { b.item(w, 'letter', dead); continue } if (low >= 0) { if (has('wish')) { b.use(w, 'wish', 0, [T()]); continue } if (has('lunch')) { b.use(w, 'lunch', 0, [T()]); continue } if (sv.bag.ramen > 0) { b.item(w, 'ramen', 0); continue } if (sv.bag.candy > 0) { b.item(w, 'candy', low); continue } }
       const big = al.find(e => e.next === 'H!'); if (big && Math.random() < sk.s && b.p[w].hp < b.p[w].mhp * .6) { b.guard(w); continue } if (has('coffee') && b.en < 5) { b.use(w, 'coffee', w, [T()]); continue }
       let best = null, bs = -1; for (const s of L) { if (!s.el) continue; const cnt = s.tgt === 'all' ? al.length : 1; let v = s.mul * s.hits * cnt * (t.weak.includes(s.el) && (t.seen || Math.random() < sk.s) ? 1.6 : 1) * (s.delay ? .7 : 1) - s.cost * .16; v *= .8 + Math.random() * .4 * (1.4 - sk.s); if (v > bs) { bs = v; best = s } } b.use(w, best.id, t.id, Array.from({ length: best.hits }, T)) }
-    for (const e of b.alive) { for (const s of b.strikes(e)) { if (b.over) break; b.take(e, s, T()) } b.passive(e); b.done(e) } if (!b.over) b.endRound() }
+    for (const e of b.alive) { let pf = 1, tg = -1; for (const s of b.strikes(e)) { if (b.over) break; const g = T(); if (g < 2) pf = 0; tg = s.tg; b.take(e, s, g) } if (tg >= 0 && pf && !b.over && e.hp > 0) b.counter(tg, e.id, T()); b.passive(e); b.done(e) } if (!b.over) b.endRound() }
   return { win: b.over === 'win', b, n };
 }
 function trip(sk) {
