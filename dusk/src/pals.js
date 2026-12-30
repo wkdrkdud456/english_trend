@@ -11,6 +11,7 @@ const SAY = {
   jisu: { join: '혼자 만들던 거 다 쓸모 있었네', fight: ['저리 가!', '조심해!'], down: '손을 다쳤어…', up: '괜찮아, 움직일 수 있어', idle: ['저 문은 고칠 수 있겠다', '못 보이면 주워 줘', '집에 가면 창문부터 막자'] },
   byung: { join: '심심해 죽는 줄 알았어', fight: ['내 차례다', '한 방!'], down: '조금만 쉴게', up: '몸 풀렸다', idle: ['팔이 근질근질하네', '밤 오기 전에 가자', '뛸까?'] }
 };
+import { strong } from './story.js'; const hpM = (S, q) => Math.round(T[q.k][4] * strong(S, q)); export const palHp = hpM;
 const talk = (q, s, t = 3) => { q.say = s; q.sT = t };
 export const together = S => (S.fr || []).filter(q => q.s === 'with' && !(q.dn > 0));
 export const found = S => (S.fr || []).filter(q => q.s !== 'hide');
@@ -30,7 +31,7 @@ const BNK = { h1: '어느 집', h2: '어느 집', h3: '어느 집', mart: '마�
 export function hourPals(S, h) {
   if (h === 10) { const q = S.fr.find(q => q.s === 'hide' && !q.hint); if (q) { q.hint = 1; S.emit('pal', S.me.x, S.me.z, { q: 'hint', k: q.k, b: BNK[q.b] || '어느 건물' }) } }
   if (h !== 7) return; const w = S.w, hm = w.home, m = S.me, got = []; for (const q of found(S)) {
-    q.hp = T[q.k][4]; q.dn = 0; if (H(q.x - m.x, q.z - m.z) > 25) continue; const g = (k, n) => { if (S.load_() + W(k) * n > S.cap()) S.lay(S.mk(k, n), q.x, q.z); else S.give(k, n, 1); got.push(nm(k)) };
+    q.hp = hpM(S, q); q.dn = 0; if (H(q.x - m.x, q.z - m.z) > 25) continue; const g = (k, n) => { if (S.load_() + W(k) * n > S.cap()) S.lay(S.mk(k, n), q.x, q.z); else S.give(k, n, 1); got.push(nm(k)) };
     if (q.k === 'jisu') { let c = 0; for (const e of w.E.values()) { const i = w.i(e.x, e.z), j = e.d ? i - 1 : i - N; if (w.bd[i] !== hm.id && w.bd[j] !== hm.id) continue; if (e.pl && e.php < e.pl * 70) { e.php = e.pl * 70; c++ } if (e.mx && e.hp < e.mx && !e.brk) { e.hp = e.mx; c++ } if (c) S.eM(e.d, e.x, e.z) } g('nail', 4); g('plank', 1); if (c) S.say(`지수가 집에서 부서진 곳을 ${c}군데 고쳤다`, 'good') }
     if (q.k === 'myeong') g('a9', 3 + ri(3)); if (q.k === 'byung') g(pick(['bean', 'choco']), 1); if (q.k === 'dong') g('band', 1)
   }
@@ -39,8 +40,8 @@ export function hourPals(S, h) {
 // 말 걸기, 일으키기, 기다리게 하기
 export function nearPals(S, A) {
   const m = S.me; for (const q of S.fr) {
-    const d = H(q.x - m.x, q.z - m.z), n = nmP(q.k); if (d > 1.5 || !S.w.sees(m.x, m.z, q.x, q.z)) continue; if (q.dn > 0) { A('pal', q.x, q.z, n + ' 일으키기', () => S.start('w', 1.8, n + jo(n, '을', '를') + ' 일으키는 중', { fn: () => { if (!(q.dn > 0)) return; q.dn = 0; q.hp = T[q.k][4] * .6; talk(q, SAY[q.k].up) } }), { p: -1.2 }); continue }
-    if (q.s === 'hide') A('pal', q.x, q.z, n + jo(n, '과', '와') + ' 함께 가기', () => { q.s = 'with'; q.hint = 1; talk(q, SAY[q.k].join, 4); S.emit('pal', q.x, q.z, { q: 'join', k: q.k, d: T[q.k][5] }); S.did('pal'); S.ach('pal1'); if (found(S).length >= CREW.filter(k => k !== m.job).length) S.ach('pal4') }, { p: -1.5 });
+    const d = H(q.x - m.x, q.z - m.z), n = nmP(q.k); if (d > 1.5 || !S.w.sees(m.x, m.z, q.x, q.z)) continue; if (q.dn > 0) { A('pal', q.x, q.z, n + ' 일으키기', () => S.start('w', 1.8, n + jo(n, '을', '를') + ' 일으키는 중', { fn: () => { if (!(q.dn > 0)) return; q.dn = 0; q.hp = hpM(S, q) * .6; talk(q, SAY[q.k].up) } }), { p: -1.2 }); continue }
+    if (q.s === 'hide') A('pal', q.x, q.z, n + jo(n, '과', '와') + ' 함께 가기', () => { q.s = 'with'; q.hint = 1; talk(q, SAY[q.k].join, 4); S.emit('pal', q.x, q.z, { q: 'join', k: q.k, d: T[q.k][5] }); S.did('pal'); S.ach('pal1'); if (found(S).length >= S.fr.length) S.ach('pal4') }, { p: -1.5 });
     else if (q.s === 'wait') A('pal', q.x, q.z, n + jo(n, '과', '와') + ' 함께 가기', () => { q.s = 'with'; talk(q, '가자') }, { p: .1 }); else if (m.v < .3 && d < 1.1) A('palw', q.x, q.z, n + ' 여기 있으라고 하기', () => { q.s = 'wait'; talk(q, '여기서 지키고 있을게') }, { p: 1.6, sub: 1 })
   }
 }
@@ -53,14 +54,14 @@ export function updPals(S, dt) {
   S.fr.forEach((q, n) => {
     if (q.sT > 0) q.sT -= dt; for (const k of ['sw', 'cd', 'rec']) if (q[k] > 0) q[k] -= dt; q.in = 0; const d = H(q.x - m.x, q.z - m.z), C = T[q.k]; if (q.s === 'hide') { q.v = 0; if (d < 6 && w.sees(q.x, q.z, m.x, m.z)) { face(q, Math.atan2(m.x - q.x, m.z - q.z), dt, 4); if (!q.hi) { q.hi = 1; talk(q, nmP(m.job) + (m.job === 'jisu' || CREW.indexOf(m.job) < 0 ? '? 거기 누구야?' : '이야?'), 3) } } return }
     if (q.s === 'with' && S.drv) { q.x = m.x; q.z = m.z; q.in = 1; q.v = 0; q.far = 0; return } if (d > 48 && q.s === 'wait') { q.v = 0; return }
-    if (q.dn > 0) { q.v = 0; q.dn -= dt; if (q.dn <= 0) { q.hp = C[4] * .4; talk(q, SAY[q.k].up) } if (d < 40) return } else if (q.hp < C[4]) q.hp = Math.min(C[4], q.hp + dt * .9);
+    if (q.dn > 0) { q.v = 0; q.dn -= dt; if (q.dn <= 0) { q.hp = hpM(S, q) * .4; talk(q, SAY[q.k].up) } if (d < 40) return } else if (q.hp < hpM(S, q)) q.hp = Math.min(hpM(S, q), q.hp + dt * .9); else q.hp = hpM(S, q);
     // 너무 멀어지거나 길이 막히면 곁으로 온다
     if (q.s === 'with') { if (d > 9 && q.v < .4 || d > 26) q.far = (q.far || 0) + dt; else q.far = 0; if (q.far > 5 || d > 40) { const a = m.yaw + Math.PI + (n - 1) * .7, e = { x: m.x + Math.sin(a) * 1.1, z: m.z + Math.cos(a) * 1.1 }; w.push(e, .26); if (S.blockedStep(m.x, m.z, e.x, e.z)) { e.x = m.x; e.z = m.z } q.x = e.x; q.z = e.z; q.far = 0; q.v = 0; return } }
     // 싸울 상대. 숨어 다닐 때는 들킨 좀비만 친다
     const gun = q.k === 'myeong', rg = gun ? C[3] : 5.5; let b = null, bd = rg; if ((q.tT = (q.tT || 0) - dt) <= 0 || q.tg && q.tg.hp <= 0) { q.tT = .25; for (const e of S.zs) { const ez = H(e.x - q.x, e.z - q.z), hot = e.s === 'chase' || e.s === 'hunt'; if (ez > bd || !(hot || ez < 2.2 && !m.cr) || q.s === 'with' && !gun && H(e.x - m.x, e.z - m.z) > 7 || S.blockedStep(q.x, q.z, e.x, e.z)) continue; bd = ez; b = e } if (b && !q.tg && R() < .3 && !(q.sT > 0)) talk(q, pick(SAY[q.k].fight), 1.8); q.tg = b }
     const e = q.tg; if (e) {
       const dx = e.x - q.x, dz = e.z - q.z, l = H(dx, dz) || 1; if (gun ? l > 1.6 : l < C[3]) { q.v = 0; face(q, Math.atan2(dx, dz), dt, 14) } else if (gun) { step(S, q, q.x - dx, q.z - dz, 2.2, dt); face(q, Math.atan2(dx, dz), dt, 40) } else step(S, q, e.x, e.z, 3.7, dt);
-      if (q.cd <= 0 && l < C[3] + .1) { const k = 1 + Math.min(.6, S.day * .03); q.cd = C[2] * (.9 + R() * .25); if (gun) { q.rec = .16; S.noise(q.x, q.z, 12, 'gun'); S.emit('pshot', q.x, q.z, { a: Math.atan2(dx, dz), tx: e.x, tz: e.z }); if (R() < .82 - l * .03) S.hitZ(e, C[1] * k * (.85 + R() * .3), { kn: 2, dx: dx / l, dz: dz / l, stun: .25, kd: .1, gun: 1, pal: 1, cr: R() < .2 }) } else { q.sw = q.sT0 = C[2] * .8; q.swS = -(q.swS || 1); S.emit('swing', q.x, q.z, { k: q.hand }); S.hitZ(e, C[1] * k * (.85 + R() * .3), { kn: 3.4, dx: dx / l, dz: dz / l, stun: .5, kd: .2, cut: q.k === 'dong', pal: 1, cr: R() < .15 }) } }
+      if (q.cd <= 0 && l < C[3] + .1) { const k = (1 + Math.min(.6, S.day * .03)) * strong(S, q); q.cd = C[2] * (.9 + R() * .25); if (gun) { q.rec = .16; S.noise(q.x, q.z, 12, 'gun'); S.emit('pshot', q.x, q.z, { a: Math.atan2(dx, dz), tx: e.x, tz: e.z }); if (R() < .82 - l * .03) S.hitZ(e, C[1] * k * (.85 + R() * .3), { kn: 2, dx: dx / l, dz: dz / l, stun: .25, kd: .1, gun: 1, pal: 1, cr: R() < .2 }) } else { q.sw = q.sT0 = C[2] * .8; q.swS = -(q.swS || 1); S.emit('swing', q.x, q.z, { k: q.hand }); S.hitZ(e, C[1] * k * (.85 + R() * .3), { kn: 3.4, dx: dx / l, dz: dz / l, stun: .5, kd: .2, cut: q.k === 'dong', pal: 1, cr: R() < .15 }) } }
       return
     }
     if (q.s === 'wait' || S.slp) { q.v = 0; return }

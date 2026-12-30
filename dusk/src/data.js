@@ -26,6 +26,7 @@ export const IT = {
   bkc: ['목공 책', 'book', '#a8743c', .4, 'book', { sk: 'wood' }, '읽으면 목공이 는다'], bkf: ['농사 책', 'book', '#6a9a4a', .4, 'book', { sk: 'farm' }, '읽으면 농사가 는다'], bkm: ['응급 처치 책', 'book', '#c2443a', .4, 'book', { sk: 'med' }, '읽으면 치료가 는다'], bkk: ['요리책', 'book', '#d0a03c', .4, 'book', { sk: 'cook' }, '읽으면 요리가 는다'], bkg: ['사격 교본', 'book', '#4a5a6a', .4, 'book', { sk: 'gun' }, '읽으면 사격이 는다'],
   note: ['누군가의 일기', 'note', '#e0d4b0', .05, 'note', {}, '젖은 종이에 글씨가 남아 있다'],
 };
+import { IT2, RC2, BD2, LT2, ZK2, AC2 } from './data2.js'; export { GP } from './data2.js'; Object.assign(IT, IT2);
 export const W = k => IT[k][3], nm = k => IT[k][0], P = k => IT[k][5];
 // 솜씨: 쓰면 는다
 export const SK = { melee: ['근접 싸움', '피해가 늘고 덜 지친다'], gun: ['사격', '더 잘 맞는다'], wood: ['목공', '지은 것이 튼튼해지고 새로 지을 수 있다'], cook: ['요리', '더 배부르게 만든다'], farm: ['농사', '더 많이 거둔다'], med: ['치료', '약이 더 잘 듣는다'], sneak: ['은신', '발소리가 작아진다'] };
@@ -74,3 +75,4 @@ export const ZK = { walk: ['걷는 자', 62, .95, 8, 1], run: ['뛰는 자', 48,
 export const PART = ['머리', '몸통', '왼팔', '오른팔', '왼다리', '오른다리'], WK = { scr: ['긁힘', .35], cut: ['베임', .8], bite: ['물림', 1.1], frac: ['접질림', 0] };
 // 업적
 export const AC = { pal1: ['혼자가 아니다', '친구를 찾다'], pal4: ['다 모였다', '친구를 모두 찾다'], all4: ['함께 집으로', '친구들과 다 같이 마을을 벗어나다'], day3: ['사흘', '3일을 버티다'], day7: ['일주일', '7일을 버티다'], day15: ['보름', '15일을 버티다'], k25: ['청소부', '좀비 25마리'], k150: ['정리 전문가', '한 생에 좀비 150마리'], quiet: ['그림자', '몰래 10마리를 쓰러뜨리다'], horde: ['파도를 넘어', '무리의 밤을 버티다'], drive: ['시동', '차를 고쳐 몰다'], run30: ['과속', '차로 30마리를 치다'], farm: ['첫 수확', '밭에서 거두다'], chef: ['집밥', '요리 10번'], build: ['내 집', '벽이나 문을 8개 짓다'], cured: ['한 고비', '감염을 이겨내다'], notes: ['남은 글', '일기를 모두 읽다'], car: ['마을 끝으로', '차로 떠나다'], heli: ['날개 소리', '구조 헬기를 타다'] };
+RC.push(...RC2); Object.assign(BD, BD2); Object.assign(ZK, ZK2); Object.assign(AC, AC2); for (const k in LT2) LT[k][1].push(...LT2[k]); FN.locker = '철제 보관함'; FN.term = '냉장 보관함';
