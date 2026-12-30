@@ -56,6 +56,6 @@ export function lit(s, o = {}) {
     .replace('#include <lights_fragment_begin>', 'material.specularColor = mix(material.specularColor, vec3(.2), pud);\n' + LIGHTS)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       reflectedLight.indirectDiffuse *= bSk; reflectedLight.indirectSpecular *= bSk * bSk; reflectedLight.directDiffuse += diffuseColor.rgb * plit(vW, nW, .3);
-      ${o.sss ? `{ vec3 vv = normalize(cameraPosition - vW); float bk = pow(clamp(dot(-vv, uSunD), 0., 1.), 3.), wr = .25 + .75 * clamp(dot(nW, uSunD) * -.5 + .5, 0., 1.); reflectedLight.directDiffuse += diffuseColor.rgb * uSun * bSh * uSS * (bk * wr * ${o.sss.toFixed(2)} + ${(o.sss * .06).toFixed(3)}); }` : ''}`)
+      ${o.sss ? `{ vec3 vv = normalize(cameraPosition - vW); float bk = pow(clamp(dot(-vv, uSunD), 0., 1.), 3.), wr = .25 + .75 * clamp(dot(nW, uSunD) * -.5 + .5, 0., 1.); reflectedLight.directDiffuse += diffuseColor.rgb * uSun * bSh * uSS * (bk * wr * ${o.sss === true ? 'KS' : o.sss.toFixed(2)} + ${o.sss === true ? 'KS * .06' : (o.sss * .06).toFixed(3)}); }` : ''}`)
     .replace('#include <opaque_fragment>', `${o.out || ''}\n#include <opaque_fragment>\n${o.fl || ''}\ngl_FragColor.rgb = fogIt(gl_FragColor.rgb, vW);`).replace('#include <fog_fragment>', '');
 }
