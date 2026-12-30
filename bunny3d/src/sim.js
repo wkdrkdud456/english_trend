@@ -1,6 +1,6 @@
 import { MAPS, mapOrder } from './maps.js';
 // 게임 규칙만 담은 부분. 화면도 소리도 모른다 — 그래서 봇이 수백 판을 순식간에 돌려 난이도를 잴 수 있다.
-export const HW = 4.6, CAP = 80, RUN = 7.2;
+export const HW = 4.6, CAP = 80, RUN = 7.2, FEV = 45, FEVT = 6.5, GIN = 15, GIM = 6;       // 피버까지 연속 처치, 피버 시간, 대왕 토끼 한 마리에 드는 수, 많게는 몇 마리
 export const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const WEAPONS = {
@@ -72,7 +72,7 @@ export class Sim {
     this.D = { ...(DIFF[diff] || DIFF[0]) }; if (endless) this.D.hp = this.D.hp ** 1.35; this.diff = diff; if (day) this.D.hp *= 1.3; if (day) for (const k of day.rules) { const q = RULES[k]; for (const i of ['n', 'hp', 'run', 'coin']) if (q[i]) this.D[i] *= q[i]; for (const i of ['rate', 'dmg', 'gate']) if (q[i]) this.R[i] *= q[i]; for (const i of ['crit', 'elite']) this.R[i] += q[i] || 0 }
     this.cheer = Math.min(8, Math.round(cheer * [1, .7, .4, .25][diff]));        // 같은 판에서 지면 다음 도전 때 조금씩 응원해 준다
     this.r = mulberry(seed * 7919 + stage * 104729 + 17); this.up = up; this.stage = stage; this.endless = endless; this.world = endless ? 5 : Math.floor(stage / 5); this.from = from;
-    this.t = 0; this.dist = 0; this.x = 0; this.vx = 0; this.ev = []; this.id = 1; this.state = 'run';     // run · perk · boss · won · lost
+    this.t = 0; this.dist = 0; this.x = 0; this.vx = 0; this.cb = 0; this.cbT = 0; this.cbM = 0; this.fev = 0; this.nfev = 0; this.ov = 0; this.gi = 0; this.ev = []; this.id = 1; this.state = 'run';     // run · perk · boss · won · lost
     this.b = []; this.en = []; this.items = []; this.bl = []; this.zones = []; this.balls = [];
     this.weapon = WEAPONS[weapon] ? weapon : 'carrot'; this.cards = cards; this.bud = buddy; this.bv = buddy ? budV(buddy, bl) : 0; this.budT = 3; this.rush = 1; this.spd = RUN; this.bn = 0; this.tk = 0; this.ms = Math.floor(this.r() * 5); this.genB = BOSSGAP; this.bossAt = BOSSGAP; this.wl = 1; this.rateB = 0; this.dmgB = 0; this.pk = {}; this.guard = (up.guard | 0) * 2 + (buddy === 'hog' ? this.bv : 0); this.ult = 0; this.coins = 0; this.kills = 0; this.lost = 0; this.peak = 0; this.boss = null; this.droneT = 0; this.breedN = 0; this.fireT = 0;
     this.sc = day ? 11 : stage; if (day) for (const k of day.rules) { const q = RULES[k]; if (q.pk) this.pk[q.pk] = q.lv; if (q.ice) this.icy = 1 } this.next = 42; this.seg = 0; this.nPerk = 0; this.wmul = 1;
@@ -87,9 +87,9 @@ export class Sim {
   get map() { return this.endless ? MAPS[this.order[this.bn % GOAL]] : null }
   mapAt(d) { return MAPS[this.order[Math.floor(d / BOSSGAP) % GOAL]] }
   // 새 맵에 들어설 때: 이어하기용으로 지금 모습을 적어 둔다
-  enter() { this.world = 5 + this.order[this.bn % GOAL]; this.snap = { order: this.oseed, bn: this.bn, n: Math.max(this.b.length, 22), pk: { ...this.pk }, w: this.weapon, wl: this.wl, diff: this.diff, rateB: this.rateB, dmgB: this.dmgB, guard: this.guard, coins: this.coins, kills: this.kills, tk: this.tk, t: this.t, lives: this.lives, ult: this.ult, ms: this.ms } }
-  load(f) { this.bn = f.bn; this.evo = ''; this.dist = f.bn * BOSSGAP; this.genB = this.bossAt = (f.bn + 1) * BOSSGAP; this.b = []; this.addB(f.n); this.pk = { ...f.pk }; this.weapon = f.w; this.wl = f.wl; this.tryEvo(); this.rateB = f.rateB; this.dmgB = f.dmgB; this.guard = f.guard; this.coins = f.coins; this.kills = f.kills; this.tk = f.tk; this.t = f.t; this.lives = f.lives; this.ult = f.ult; this.ms = f.ms; this.order = mapOrder(f.order) }
-  hpS(s) { if (this.endless) { const m = (s - 2) / 1.14; return 1.35 * Math.exp(.23 * m - .0022 * m * m) } if (!this.endless && s > 19) s = 19 + (s - 19) * .35; return Math.pow(1.066, s) * (1 + s * .025) }
+  enter() { this.world = 5 + this.order[this.bn % GOAL]; this.snap = { order: this.oseed, bn: this.bn, n: Math.max(this.b.length, 22), pk: { ...this.pk }, w: this.weapon, wl: this.wl, diff: this.diff, rateB: this.rateB, dmgB: this.dmgB, guard: this.guard, coins: this.coins, kills: this.kills, tk: this.tk, t: this.t, lives: this.lives, ult: this.ult, ms: this.ms, gi: this.gi, ov: this.ov } }
+  load(f) { this.bn = f.bn; this.evo = ''; this.dist = f.bn * BOSSGAP; this.genB = this.bossAt = (f.bn + 1) * BOSSGAP; this.b = []; this.addB(f.n); this.pk = { ...f.pk }; this.weapon = f.w; this.wl = f.wl; this.tryEvo(); this.rateB = f.rateB; this.dmgB = f.dmgB; this.guard = f.guard; this.coins = f.coins; this.kills = f.kills; this.tk = f.tk; this.t = f.t; this.lives = f.lives; this.gi = f.gi | 0; this.ov = f.ov | 0; this.ult = f.ult; this.ms = f.ms; this.order = mapOrder(f.order) }
+  hpS(s) { if (this.endless) { const m = (s - 2) / 1.14; return 1.44 * (1 + 1.2 * Math.min(1, m / 15)) * Math.exp(.23 * m - .0022 * m * m) } if (!this.endless && s > 19) s = 19 + (s - 19) * .35; return Math.pow(1.066, s) * (1 + s * .025) * (1 + .07 * Math.min(1, s / 12)) }
   // ── 스테이지 만들기 ──
   // 보스 연속전: 보스와 보스 사이엔 문 하나, 무기 상자, 특전 두 개뿐
   lead() { this.next = this.dist + 22; for (const c of this.bn % 2 ? 'gPCP' : 'gPwP') this.segment(c); this.next = 1e9 }
@@ -180,17 +180,17 @@ export class Sim {
     this.lastSeg = c; this.segment(c) }
 
   // ── 토끼 ──
-  addB(n, x = this.x, z = 0) { n = Math.min(n, CAP - this.b.length); for (let i = 0; i < n; i++) this.b.push({ x: x + (this.r() - .5) * .5, z: z + (this.r() - .5) * .5, ph: this.r() * 6.28, id: this.id++, age: 0 }); this.peak = Math.max(this.peak, this.b.length); return n }
+  addB(n, x = this.x, z = 0) { const m = n; n = Math.min(n, CAP - this.b.length); if (m > n && this.gi < GIM) { this.ov += m - n; while (this.ov >= GIN && this.gi < GIM) { this.ov -= GIN; this.gi++; this.E('giant', { x: this.x, z: 1, n: this.gi }) } } for (let i = 0; i < n; i++) this.b.push({ x: x + (this.r() - .5) * .5, z: z + (this.r() - .5) * .5, ph: this.r() * 6.28, id: this.id++, age: 0 }); this.peak = Math.max(this.peak, this.b.length); return n }
   killAt(i, why) { const b = this.b[i]; if (this.guard > 0) { this.guard--; this.E('guard', { x: b.x, z: b.z }); return false } this.b.splice(i, 1); this.lost++; (this.why = this.why || {})[why] = (this.why[why] | 0) + 1; this.E('die', { x: b.x, z: b.z, why }); return true }
   killNear(x, z, n, why) { for (let k = 0; k < n && this.b.length; k++) { let j = 0, m = 1e9; this.b.forEach((b, i) => { const q = (b.x - x) ** 2 + (b.z - z) ** 2; if (q < m) { m = q; j = i } }); this.killAt(j, why) } }
   slot(i) { const r = .37 * Math.sqrt(i + .4), a = i * 2.39996; return [Math.cos(a) * r * .84, Math.sin(a) * r * 1.12] }
-  get dmgMul() { return this.R.dmg * (1 + this.cheer * .07) * (1 + (this.up.dmg | 0) * .08) * (1 + this.dmgB / 100) * (1 + (this.pk.power | 0) * .28) * (1 + (this.wl - 1) * .3) * (1 + Math.max(0, (this.cards[this.weapon] | 0) - 1) * .08) }
-  get rateMul() { return this.R.rate * (1 + (this.up.rate | 0) * .05) * (1 + this.rateB / 100) * (1 + (this.pk.rapid | 0) * .22) }
+  get dmgMul() { return this.R.dmg * (1 + this.cheer * .07) * (1 + (this.up.dmg | 0) * .08) * (1 + this.dmgB / 100) * (1 + (this.pk.power | 0) * .28) * (1 + this.gi * .1) * (1 + (this.wl - 1) * .3) * (1 + Math.max(0, (this.cards[this.weapon] | 0) - 1) * .08) }
+  get rateMul() { return this.R.rate * (1 + (this.up.rate | 0) * .05) * (1 + this.rateB / 100) * (1 + (this.pk.rapid | 0) * .22) * (this.fev > 0 ? 1.45 : 1) }
   get critP() { return this.R.crit + (this.up.crit | 0) * .025 + (this.pk.crit | 0) * .12 + (this.bud === 'fox' ? this.bv / 100 : 0) }
 
   step(dt, tx) {
     if (this.state === 'perk' || this.state === 'won' || this.state === 'lost') return;
-    this.t += dt; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush * (run ? this.pace / (1 + (this.rush - 1) * .25) : 1); const wd = dt * this.spd, ice = this.icy || this.world === 2 && !this.day || this.endless && !!this.map.ice;
+    this.t += dt; if (this.fev > 0) { if ((this.fev -= dt) <= 0) { this.fev = 0; this.cb = 0; this.E('fevend') } } else if (this.cb && (this.cbT -= dt) <= 0) this.cb = 0; const run = this.state === 'run', r = this.r; if (run) { const busy = this.en.some(e => e.z > -37 && e.z < 1) || this.items.some(o => o.z !== undefined && !o.done && !o.gone && o.z > -21 && o.z < .5); this.rush += ((busy ? 1 : 2.9) - this.rush) * Math.min(1, dt * (busy ? 9 : 5)) } else this.rush = 1; this.spd = RUN * this.rush * (run ? this.pace / (1 + (this.rush - 1) * .25) : 1); const wd = dt * this.spd, ice = this.icy || this.world === 2 && !this.day || this.endless && !!this.map.ice;
     // 이동: 설원에선 미끄러진다
     tx = clamp(tx, -HW + .6, HW - .6); if (ice) { this.vx += ((tx - this.x) * 7 - this.vx) * Math.min(1, dt * 3.6); this.x += this.vx * dt; if (Math.abs(this.x) > HW - .5) { this.x = clamp(this.x, -HW + .5, HW - .5); this.vx = 0 } } else this.x += clamp((tx - this.x) * Math.min(1, dt * 13), -17 * dt, 17 * dt);
     if (run) { this.dist += wd; if (this.endless && !this.rushM) { while (this.next < this.dist + 90) this.endlessSeg() } }
@@ -251,7 +251,9 @@ export class Sim {
       if (dead) L.splice(i, 1);
     }
   }
-  reward(x, z) { this.kills++; const g = 1 + (this.up.ult | 0) * .08 + (this.bud === 'unicorn' ? this.bv / 100 : 0); this.ult = Math.min(100, this.ult + 1.15 * g); if (this.pk.breed && ++this.breedN >= 34 - this.pk.breed * 8) { this.breedN = 0; if (this.addB(1)) this.E('plus', { x: this.x, z: 0, n: 1 }) } }
+  // 끊기지 않고 잡으면 피버: 빨리 쏘고, 잡을 때마다 당근
+  combo(x, z) { this.cb++; this.cbT = 2.6; this.cbM = Math.max(this.cbM, this.cb); if (this.fev > 0) { if (this.cb % 3 === 0) { this.coins++; this.E('coin', { x, z, n: 1 }) } } else if (this.cb >= FEV) { this.fev = FEVT; this.nfev++; this.E('fever', { x: this.x, z: 0 }) } }
+  reward(x, z) { this.kills++; this.combo(x, z); const g = 1 + (this.up.ult | 0) * .08 + (this.bud === 'unicorn' ? this.bv / 100 : 0); this.ult = Math.min(100, this.ult + 1.15 * g); if (this.pk.breed && ++this.breedN >= 34 - this.pk.breed * 8) { this.breedN = 0; if (this.addB(1)) this.E('plus', { x: this.x, z: 0, n: 1 }) } }
   enemies(dt, run) {
     this.umb = this.en.some(e => e.kind === 'umbr'); this.hot = this.endless ? (1 + Math.min(.6, this.bn * .06)) * (this.modAt(this.dist) === 'fast' ? 1.35 : 1) : 1; this.hot *= this.D.spd; const L = this.en, rad = .37 * Math.sqrt(this.b.length + .4) * 1.12 + 1;
     for (let i = L.length - 1; i >= 0; i--) {
@@ -346,5 +348,5 @@ export class Sim {
     if (a[0] === 'R') { const m = a === 'R2' ? 2 : 1; for (let i = 0; i < m; i++) this.balls.push({ x: m > 1 ? (i ? 2.7 : -2.7) : clamp(x, -3.4, 3.4), z: B.z + 2, v: 11 + lv, r: 1.25, k }) }
     this.E('attack', { a, x: B.x, z: B.z });
   }
-  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.rushM ? this.bn * 45 : this.day ? (won ? 160 : 30) : this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc * this.D.coin), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk } }
+  result() { const n = this.b.length, w = this.world, won = this.state === 'won'; const stars = !won ? 0 : this.endless ? 3 : 1 + (n >= 14 + w * 2 ? 1 : 0) + (n >= 28 + w * 4 ? 1 : 0), inc = 1 + (this.pk.luck | 0) * .25 + (this.up.income | 0) * .1 + (this.bud === 'dog' ? this.bv / 100 : 0); const base = this.rushM ? this.bn * 45 : this.day ? (won ? 160 : 30) : this.endless ? Math.floor(this.dist / 9) : won ? 40 + this.stage * 9 : Math.floor(18 * Math.min(1, this.dist / this.len) + this.stage * 2); return { won, stars, n, coins: Math.round((this.coins * (1 + this.stage * .06) + base) * inc * this.D.coin), kills: this.kills, dist: Math.floor(this.dist), lost: this.lost, bosses: this.bn, tk: this.tk, cb: this.cbM, fev: this.nfev, gi: this.gi } }
 }
