@@ -62,3 +62,5 @@ header button,.hd button,.coins{background:var(--gl);color:var(--cream);box-shad
 #app.low #party{padding-top:6px}#app.low .bigt{font-size:60px}#app.low .sts i{width:42px;height:42px}#app.low .cap{margin-top:62px}#app.low .gb{zoom:.62}#app.low .res .card{gap:6px;padding:10px 14px 4px;width:310px}#app.low #ov.low{place-items:center end}#app.low .tz img{width:42px;height:42px}#app.low #h-rk{min-height:30px;align-self:flex-start}
 #t-hi .coin{width:17px;height:17px;margin:3px 0 0 3px}
 #app.low #party:not(.see):not(.lvup){padding-right:46%}#app.low #party:not(.see):not(.lvup) .ray{left:66%}
+
+.tm{margin:6px 0 2px;font-size:15px;line-height:1.55}.tm em{font-style:normal;font-weight:700;color:#c2410c}.bragt textarea{width:100%;box-sizing:border-box;margin-top:6px;font:inherit;font-size:14px;resize:none;border-radius:10px;padding:8px;user-select:text;-webkit-user-select:text}
