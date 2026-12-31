@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """웹 게임을 안드로이드 앱으로 싼다. 안드로이드 SDK 없이 자바와 파이썬만 쓴다.
-  사용법: python3 apk3d/build.py bunny 1        (게임, 버전 번호)
+  사용법: python3 apk3d/build.py duo 1        (게임 bunny·adventure·duo, 버전 번호)
   필요한 것: JDK, cryptography, Maven Central 의 dalvik-dx 9.0.0_r3 와 robolectric android-all 14 (환경 변수 DX, ANDROID_JAR)
   서명 키는 저장소에 없다: godot/keys/key.pem, cert.der"""
 import struct, sys, os, subprocess, zipfile, shutil, re, tempfile
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(H)
 GAMES = {'bunny': dict(pkg='org.littlejourney.bunny3d', name='토끼총 대전 3D', web='bunny3d/dist/bunny-brigade-web.zip', bg=0xff8fd3f4, out='sohyun-bunny-3d'),
-         'adventure': dict(pkg='org.littlejourney.adventure3d', name='장동훈의 모험 3D', web='adventure3d/dist/donghun-adventure-web.zip', bg=0xfff2c078, out='donghun-adventure-3d')}
+         'adventure': dict(pkg='org.littlejourney.adventure3d', name='장동훈의 모험 3D', web='adventure3d/dist/donghun-adventure-web.zip', bg=0xfff2c078, out='donghun-adventure-3d'),
+         'duo': dict(pkg='org.littlejourney.duo', name='해거름·나사공방', web={'dusk/': 'dusk/dist/dusk-web.zip', 'screw/': 'screw/dist/screw-shop-web.zip'}, bg=0xff2b2130, out='dusk-and-screw')}  # 고르는 화면은 apk3d/duo
 MIN, TARGET = 24, 35
 u16, u32 = (lambda v: struct.pack('<H', v)), (lambda v: struct.pack('<I', v & 0xffffffff))
 def chunk(t, head, body): return u16(t)+u16(8+len(head))+u32(8+len(head)+len(body))+head+body
@@ -66,10 +67,14 @@ def main():
             ('activity', {A+'name': act, A+'label': g['name'], A+'exported': True, A+'launchMode': 2, A+'screenOrientation': 13, A+'configChanges': Hex(0x40003fb4)}, [
                 ('intent-filter', {}, [('action', {A+'name': 'android.intent.action.MAIN'}, []), ('category', {A+'name': 'android.intent.category.LAUNCHER'}, [])])])])]))
     icon = axml(('adaptive-icon', {}, [('background', {A+'drawable': Ref(0x7f030000)}, []), ('foreground', {A+'drawable': Ref(0x7f020000)}, [])]))
-    raw = W+'/raw.apk'; z = zipfile.ZipFile(raw, 'w', zipfile.ZIP_DEFLATED, compresslevel=9); web = zipfile.ZipFile(f"{R}/{g['web']}")
+    raw = W+'/raw.apk'; z = zipfile.ZipFile(raw, 'w', zipfile.ZIP_DEFLATED, compresslevel=9); webs = g['web'] if isinstance(g['web'], dict) else {'': g['web']}
     z.writestr('AndroidManifest.xml', man); z.writestr('resources.arsc', table(g['pkg'], g['bg']), zipfile.ZIP_STORED); z.write(W+'/classes.dex', 'classes.dex')
     z.write(f'{H}/icons/{sys.argv[1]}.png', 'res/icon.png', zipfile.ZIP_STORED); z.write(f'{H}/icons/{sys.argv[1]}-fg.png', 'res/fg.png', zipfile.ZIP_STORED); z.writestr('res/icon26.xml', icon)
-    for n in web.namelist(): z.writestr('assets/'+n, web.read(n))
+    for d, f in webs.items():
+        web = zipfile.ZipFile(f'{R}/{f}')
+        for n in web.namelist(): z.writestr('assets/'+d+n, web.read(n))
+    if len(webs) > 1:
+        for n in sorted(os.listdir(f'{H}/{sys.argv[1]}')): z.write(f'{H}/{sys.argv[1]}/{n}', 'assets/'+n)
     z.close(); out = f"{H}/out/{g['out']}-v{ver}.apk"; os.makedirs(H+'/out', exist_ok=True); T = f'{R}/godot/tools'
     subprocess.run([sys.executable, '-I', T+'/zipalign.py', raw, W+'/al.apk'], check=True); subprocess.run([sys.executable, '-I', T+'/v2sign.py', W+'/al.apk', out, f'{R}/godot/keys/key.pem', f'{R}/godot/keys/cert.der'], check=True)
     shutil.rmtree(W); print(out, os.path.getsize(out)//1024, 'KB')
