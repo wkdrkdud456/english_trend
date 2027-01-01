@@ -1,0 +1,5 @@
+// 단계마다 씨앗 여러 개를 시험해 알맞게 어려운 것을 고른다: node tools/tune.mjs 시작 끝 [씨앗 수]
+import { make, spec, play, rng } from '../src/sim.js'; const [a, b, k = 1] = process.argv.slice(2).map(Number), quiet = process.argv[5];
+// 목표: 첫 단계부터 어렵게. 생각하며 두는 봇이 도구 없이 이기는 비율이 want 근처, 막 누르는 봇은 거의 못 이기게
+const rate = (L, sk, n, s) => { const r = rng(s); let w = 0; for (let i = 0; i < n; i++) if (play(L, sk, r) === 1) w++; return w / n };
+for (let l = a; l <= b; l++) { const o = spec(l), t = Math.min(1, l / 60), want = [.13, .09, .06][o.tag]; let best = null; for (let i = 0; i < (k || 1); i++) { const L = make(spec(l, k === 0 ? undefined : l * 7919 + i * 131)), z = rate(L, 0, 20, 3); if (best && z * 1.5 > best.q) continue; const s = rate(L, 1, 30, 9), q = Math.abs(s - want) + z * 1.5 + (s ? 0 : .1); if (!best || q < best.q) best = { q, i, s, z, L }; if (q < .045) break } console.log(quiet ? best.i : `${l} ${o.key} ${o.tag} 나사 ${best.L.S.length} 원함 ${want.toFixed(2)} 생각봇 ${best.s.toFixed(2)} 막봇 ${best.z.toFixed(2)} #${best.i}`) }

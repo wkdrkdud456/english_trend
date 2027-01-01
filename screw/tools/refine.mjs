@@ -1,0 +1,5 @@
+// 고른 판을 더 많이 돌려 보고, 아직 쉽거나 아예 안 풀리는 단계는 후보를 더 뒤진다: node tools/refine.mjs 나머지 나눔수 [회차]
+import { make, spec, play, rng } from '../src/sim.js'; import { PICK } from '../src/pick.js'; const [R, P] = process.argv.slice(2).map(Number);
+const rate = (L, sk, n, s) => { const r = rng(s); let w = 0; for (let i = 0; i < n; i++) if (play(L, sk, r) === 1) w++; return w / n }, T0 = Date.now(), at = (l, i) => make(spec(l, l * 7919 + i * 131));
+const good = L => { if (rate(L, 0, 20, 3) > .05) return null; const a = rate(L, 1, 20, 9); if (a > .25) return null; const s = rate(L, 1, 80, 5); return s };
+for (let l = 1; l <= 320; l++) if (l % P === R) { let best = [PICK[l - 1], good(at(l, PICK[l - 1]))]; const q = s => s === null ? 9 : s < .02 ? 1 : Math.max(0, s - .12); for (let i = 400 * (+process.argv[4] || 0) + 24; i < 400 * (+process.argv[4] || 0) + 400 && q(best[1]) > 0 && Date.now() - T0 < 100000; i++) { const s = good(at(l, i)); if (q(s) < q(best[1])) best = [i, s] } console.log(l, best[0], best[1] ?? 'x') }

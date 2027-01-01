@@ -1,0 +1,40 @@
+// 두 번째 보완: 비, 탄피, 탄흔, 쓰러지는 몸, 새 떼
+import { THREE, U, use, lit, SHADOW, SHU, FOG, FOGU } from './lit.js';
+const hash = i => { const s = Math.sin(i * 91.7 + 3.1) * 43758.5453; return s - Math.floor(s) }, R = Math.random;
+// ── 비 ── 카메라 둘레 상자 안에서만 내린다. 하늘에서 찍은 지도를 보고 지붕 밑에는 안 내린다
+export function rain(n) {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const o = new Float32Array(n * 3); for (let i = 0; i < o.length; i++) o[i] = hash(i); g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 3)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...use('uT', 'uAmb', 'uFogC', 'uTop', 'uTopM', 'uRain') }, vertexShader: `attribute vec3 iO; uniform float uT, uRain; uniform highp sampler2DShadow uTop; uniform mat4 uTopM; varying float a; varying float v;
+    void main() { vec3 S = vec3(22., 15., 22.), b = iO * S; float sp = 15. + iO.x * 5.; b.y -= uT * sp; b.xz += uT * vec2(1.6, .8); vec3 c = cameraPosition + vec3(0., 2.5, 0.); vec3 w = b + S * floor((c - b) / S + .5); vec3 dir = normalize(vec3(1.6 / sp, -1., .8 / sp)), to = w - cameraPosition; float d = length(to); vec3 sd = normalize(cross(dir, to)); float L = .55 + iO.z * .5; w += sd * position.x * (.0035 + d * .0007) - dir * position.y * L;
+      vec3 p = (uTopM * vec4(w, 1.)).xyz; float op = texture(uTop, vec3(p.xy, p.z - .0008)); a = uRain * op * smoothstep(.7, 2.2, d) * (1. - smoothstep(8., 11., d)) * step(iO.y, uRain * 1.1); v = position.y; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.); if (a < .02) gl_Position = vec4(2., 2., 2., 1.); }`,
+    fragmentShader: 'varying float a, v; uniform vec3 uAmb, uFogC; void main() { gl_FragColor = vec4((uFogC + .25) * 1.2, a * .22 * sin(v * 3.14)); }' });
+  const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 6; q.visible = false; return q;
+}
+// ── 새 떼 ── 날갯짓도 그래픽 칩이 한다
+export function birds() {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .42, 0, 0, -.35, 1.1, 0, -.18, 0, 0, .42, 0, 0, -.35, -1.1, 0, -.18, 0, 0, -.3, .16, 0, -.62, -.16, 0, -.62], 3)); const n = 26, o = new Float32Array(n * 4); for (let i = 0; i < n; i++) o.set([Math.floor(i / 9) + hash(i) * .22, 34 + hash(i + 40) * 9 + Math.floor(i / 9) * 24, 26 + hash(i + 80) * 5 + Math.floor(i / 9) * 7, hash(i + 120)], i * 4); g.setAttribute('iO', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...use('uT', 'uAmb', ...FOGU) }, vertexShader: `attribute vec4 iO; uniform float uT; varying vec3 vW; varying float vL; void main() { float a = iO.x * 2.1 + uT * 5. / iO.y, f = sin(uT * (7. + iO.w * 3.) + iO.w * 30.) * smoothstep(-.4, .5, sin(uT * .7 + iO.w * 9.)); vec3 p = position; p.y += abs(p.x) * f * .75; p.x *= 1. - abs(f) * .2; float c = cos(a), s = sin(a); vec3 q = vec3(c, 0., s) * iO.y; q.y = iO.z + sin(uT * .5 + iO.w * 20.) * 1.6; vec3 fw = vec3(-s, 0., c), rt = vec3(c, 0., s); vW = q + rt * p.x + vec3(0., p.y + p.x * .25, 0.) + fw * p.z; vL = .5 + p.y * .4; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.); }`,
+    fragmentShader: `varying vec3 vW; varying float vL; uniform vec3 uAmb; ${FOG} void main() { gl_FragColor = vec4(fogIt(uAmb * mix(vec3(.25, .26, .32), vec3(.9), vL), vW), 1.); }` }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; return q;
+}
+// ── 탄피와 탄흔 ──
+export class Bits {
+  constructor(scene) {
+    const cy = new THREE.CylinderGeometry(.013, .015, .055, 8), M = new THREE.MeshStandardMaterial({ roughness: .3, metalness: .35, fog: false }); M.onBeforeCompile = s => lit(s, { ds: .1, k: 3, bump: 0 }); this.N = 64; this.m = new THREE.InstancedMesh(cy, M, this.N); this.L = []; this.i = 0;
+    const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 30); g.addColorStop(0, 'rgba(12,8,10,.95)'); g.addColorStop(.28, 'rgba(24,18,18,.85)'); g.addColorStop(.42, 'rgba(60,48,44,.4)'); g.addColorStop(1, 'rgba(60,48,44,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.strokeStyle = 'rgba(20,14,14,.6)'; for (let i = 0; i < 7; i++) { const a = i * .9 + (i % 3) * .3; x.lineWidth = 1.6; x.beginPath(); x.moveTo(32 + Math.cos(a) * 8, 32 + Math.sin(a) * 8); x.lineTo(32 + Math.cos(a + .2) * (16 + i % 3 * 4), 32 + Math.sin(a + .2) * (16 + i % 3 * 4)); x.stroke() }
+    this.dn = 120; this.d = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), this.dn); this.D = []; this.di = 0; this.H = new THREE.Object3D(); this.V = new THREE.Vector3();
+    for (const q of [this.m, this.d]) { q.frustumCulled = false; q.count = 0; scene.add(q) } this.m.setColorAt(0, new THREE.Color(1, 1, 1)); this.d.renderOrder = 2;
+  }
+  clear() { this.L.length = this.D.length = 0; this.d.count = 0 }
+  shell(x, y, z, vx, vy, vz, col) { const o = { x, y, z, vx, vy, vz, a: R() * 6, b: R() * 6, w: 14 + R() * 14, t: 0, c: new THREE.Color(col) }; if (this.L.length < this.N) this.L.push(o); else this.L[this.i++ % this.N] = o }
+  hole(w, x, y, z, s) {      // 맞은 곳의 벽 방향을 알아내 그 면에 붙인다
+    let nx = 0, ny = 0, nz = 0, b = .3; const g = w.ground(x, z); if (Math.abs(y - g) < .22) { b = Math.abs(y - g); const e = .6; nx = w.ground(x - e, z) - w.ground(x + e, z); nz = w.ground(x, z - e) - w.ground(x, z + e); ny = 2 * e } if (g < 0 && y < .1) return false;
+    for (const q of w.near(x, z, .5)) { if (y < q.y0 - .2 || y > q.y1 + .2) continue; const t = Math.abs(y - q.y1); if (q.t) { const d = Math.hypot(x - q.x, z - q.z), k = Math.abs(d - q.r); if (k < b) { b = k; nx = (x - q.x) / d; nz = (z - q.z) / d; ny = 0 } } else { const kx = Math.abs(Math.abs(x - q.x) - q.hx), kz = Math.abs(Math.abs(z - q.z) - q.hz), ix = Math.abs(x - q.x) < q.hx + .2, iz = Math.abs(z - q.z) < q.hz + .2; if (!ix || !iz) continue; if (kx < b) { b = kx; nx = Math.sign(x - q.x); ny = nz = 0 } if (kz < b) { b = kz; nz = Math.sign(z - q.z); nx = ny = 0 } if (t < b) { b = t; ny = 1; nx = nz = 0 } } }
+    if (b >= .3) return false; const H = this.H, n = this.V.set(nx, ny, nz).normalize(); H.position.set(x + n.x * .015, y + n.y * .015, z + n.z * .015); H.up.set(0, Math.abs(n.y) > .9 ? 0 : 1, Math.abs(n.y) > .9 ? 1 : 0); H.lookAt(x + n.x, y + n.y, z + n.z); H.rotateZ(R() * 6); H.scale.setScalar(s); H.updateMatrix(); const i = this.di++ % this.dn; this.d.setMatrixAt(i, H.matrix); this.d.count = Math.min(this.dn, Math.max(this.d.count, i + 1)); this.d.instanceMatrix.needsUpdate = true; return n;
+  }
+  step(dt, w) {
+    let n = 0; const H = this.H, tk = []; for (const o of this.L) { o.t += dt; if (o.t > 7) continue; if (!o.st) { o.vy -= 13 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; o.a += o.w * dt; o.b += o.w * .6 * dt; const f = w.floor ? Math.max(w.ground(o.x, o.z), w.floor(o.x, o.z, o.y + .3, .05) ?? -9) : w.ground(o.x, o.z); if (o.y < f + .02) { o.y = f + .02; if (Math.abs(o.vy) > 1.2) { if (!o.rung) { o.rung = 1; tk.push(o) } o.vy *= -.38; o.vx *= .55; o.vz *= .55; o.w *= .5 } else { o.st = 1; o.a = Math.PI / 2 } } } H.position.set(o.x, o.y, o.z); H.rotation.set(o.a, o.b, 0); H.scale.setScalar(Math.min(1, (7 - o.t) * 2)); H.updateMatrix(); this.m.setMatrixAt(n, H.matrix); this.m.setColorAt(n++, o.c) }
+    this.m.count = n; this.m.visible = n > 0; this.m.instanceMatrix.needsUpdate = true; if (this.m.instanceColor) this.m.instanceColor.needsUpdate = true; return tk;
+  }
+}
+// 용수철: 총이 튀었다가 제자리로 돌아온다
+export class Spring { constructor(k = 180, c = 15) { this.k = k; this.c = c; this.x = this.v = 0 } hit(v) { this.v += v } step(dt) { for (let i = 0; i < 3; i++) { const h = dt / 3; this.v += (-this.k * this.x - this.c * this.v) * h; this.x += this.v * h } return this.x } }

@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>게임 고르기</title>
+<style>
+@font-face{font-family:T;src:url(title.woff2)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#17120f}
+body{display:flex;color:#fff4e0;font:500 15px/1.4 sans-serif;user-select:none;-webkit-user-select:none;word-break:keep-all}
+@media(orientation:portrait){body{flex-direction:column}}
+a{flex:1;min-width:0;min-height:0;position:relative;display:flex;align-items:flex-end;color:inherit;text-decoration:none;background-size:cover;background-position:center;overflow:hidden}
+a::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#120c08e8,#120c0855 38%,#0000 62%)}
+a:active::before{background:linear-gradient(0deg,#120c08f0,#120c0888)}
+#d{background-image:url(dusk.jpg);background-position:70% 75%}#s{background-image:url(screw.jpg)}
+div{position:relative;padding:0 calc(26px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(26px + env(safe-area-inset-left))}
+b{display:block;font:400 clamp(38px,9vmin,62px)/1.1 T,sans-serif;text-shadow:0 3px 16px #000a}p{color:#ecdcc2;margin-top:4px;font-size:16px;text-shadow:0 1px 5px #000}
+</style></head><body>
+<a id="d" href="dusk/index.html"><div><b>해거름</b><p>보름 안에 넷이 다 같이 집에 가기</p></div></a>
+<a id="s" href="screw/index.html"><div><b>나사 공방</b><p>나사를 풀어 장난감 마을 만들기</p></div></a>
+</body></html>

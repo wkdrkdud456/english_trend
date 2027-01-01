@@ -1,0 +1,4 @@
+// 겉나사가 다 빠졌는데 안쪽 나사 때문에 붙어 있는 조각이 얼마나 되는지: node tools/stuck.mjs [끝 단계]
+import { make, spec, Game, rng, play } from '../src/sim.js'; const E = +process.argv[2] || 32; let tot = 0, st = 0, parts = 0, ever = 0;
+for (let l = 1; l <= E; l++) for (let k = 0; k < 2; k++) { const L = make(spec(l)), g = new Game(L), r = rng(k), out = L.parts.map((_, p) => L.S.some(s => s.part === p && !s.b.length && s.v.some(v => !v.length))), seen = new Set(); g.spare = Array(300).fill(-1); while (true) { const A = g.moves(); if (!A.length) break; g.tap(A[Math.floor(r() * A.length)]); tot++; L.parts.forEach((_, p) => { if (!out[p] || !g.left[p]) return; const S = L.S.map((s, i) => i).filter(i => !g.out[i] && L.S[i].part === p); if (S.every(i => g.why(i) === 'cover')) { st++; seen.add(p) } }) } parts += out.filter(Boolean).length; ever += seen.size }
+console.log('한 순간에 평균', (st / tot).toFixed(2), '조각 / 겉조각 중', (ever / parts * 100).toFixed(0) + '%가 한 번은 그랬음');
