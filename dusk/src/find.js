@@ -12,4 +12,4 @@ export function where(S, k, deep = 0) {
   const pk = P[k] || {}, nt = NAT[k] || []; for (const o of w.objs) { if (o.gone) continue; let p = 0; if (nt.includes(o.k)) { if (o.ft > t || k === 'berry' && !o.berry || k === 'fuel' && o.n === 0) continue; p = k === 'herb' ? .28 : k === 'mush' ? .16 : .9 } else { const c = o.k === 'car' ? 'trunk' : o.k; if (!pk[c] || S.box.has(o.id)) continue; p = Math.min(.9, pk[c]) } const s = (H(o.x - m.x, o.z - m.z) + 5) / Math.pow(p, .75); if (s < bs) { bs = s; b = o } }
   if (!b && !deep) { const r = RC.find(q => q[0] === k); if (r) for (const q in r[2]) if (S.has(q) < r[2][q]) return where(S, q, 1) } return b && { x: b.x + .5, z: b.z + .5, id: b.id, k }
 }
-export const miss = (S, p) => { const o = []; if (p.tool && !S.tool(p.tool)) o.push([p.tool, 0, 1]); for (const k in p.need) if (S.has(k) < p.need[k]) o.push([k, S.has(k), p.need[k]]); return o };
+export const miss = (S, p) => { const o = []; if (p.tool && !S.toolN(p.tool)) o.push([p.tool, 0, 1]); for (const k in p.need) if (S.hasN(k) < p.need[k]) o.push([k, S.hasN(k), p.need[k]]); return o };

@@ -17,7 +17,7 @@ const N_ = k => JOB[k][0], withP = S => (S.fr || []).filter(q => q.s === 'with')
 export const has4 = S => 1 + S.fr.filter(q => q.s !== 'hide').length;
 export const tales = S => S.fr.filter(q => st(S)?.tale[q.k] === 3).length;
 export const truth = S => { const s = st(S); return s ? { n: tales(S) + (s.file ? 1 : 0), m: S.fr.length + 1 } : { n: 0, m: 4 } };
-export const strong = (S, q) => st(S)?.tale[q.k] === 3 ? 1.35 : 1;
+export const strong = (S, q) => st(S)?.tale[q.k] === 3 ? 1.25 : 1;
 export const left = S => { const s = st(S); return s ? Math.max(0, s.dl - S.day) : 99 };
 export const final = S => { const s = st(S); return !!s && (S.day === s.dl - 1 && S.h >= 18 || S.day >= s.dl) };
 const escCar = S => S.cars.find(c => c.esc);
